@@ -208,3 +208,97 @@ def test_solo_administracion_y_csrf(usuario, visitante, admin):
     assert usuario.get(API).status_code == 403
     assert visitante.get(f"{API}1/").status_code == 401
     assert _enviar(admin, "POST", API, {"numero": "2"}, csrf=False).status_code == 403
+
+
+# --- [004] T064, T109: origen, comparación, pérdida de datos e historial con origen ------------
+
+
+def _cargar_por_archivo(texto: str, nombre: str = "a.csv"):
+    """Carga ``texto`` como lo hace el trabajador (sin pasar por las pantallas)."""
+    from cargas import servicios as cargas
+    from cargas.models import Carga
+    from tests.fabricas import crear_archivo_cargado, crear_carga
+
+    autor = crear_usuario(f"carga-{uuid.uuid4().hex[:6]}@sorteos.local", admin=True)
+    carga = crear_carga(autor, estado=Carga.Estado.EN_CURSO)
+    crear_archivo_cargado(carga, nombre=nombre, contenido=texto.encode("utf-8"))
+    cargas.procesar_carga(carga)
+    return carga
+
+
+def _publicar_todo(numero: int):
+    from resultados import servicios
+    from resultados.models import EstadoVersion
+
+    autor = crear_usuario(f"pub-{uuid.uuid4().hex[:6]}@sorteos.local", admin=True)
+    for mc in Concurso.objects.get(numero=numero).modalidades.all():
+        for relacion in ("versiones_numeros", "versiones_premios"):
+            version = getattr(mc, relacion).filter(estado=EstadoVersion.BORRADOR).first()
+            if version is not None:
+                servicios.publicar(autor, version, True, True)
+
+
+def _bloque_api(panel: dict, slug: str, bloque: str) -> dict:
+    fila = next(f for f in panel["filas"] if f["modalidad"]["slug"] == slug)
+    return next(b for b in fila["bloques"] if b["bloque"] == bloque)
+
+
+def test_panel_con_origen_y_comparacion_en_un_bloque_cargado(admin):
+    from tests import cargas_muestras as muestras
+
+    texto = muestras.csv_3_0(muestras.sorteo_recuperado(3426))
+    _cargar_por_archivo(texto, "primera.csv")
+    _publicar_todo(3426)
+    _cargar_por_archivo(texto.replace("1450000000.00", "1500000000.00"), "segunda.csv")
+    panel = admin.get(f"{API}3426/").json()
+    revancha = _bloque_api(panel, "revancha", "premios")
+    assert revancha["origen"]["archivo"] == "segunda.csv"
+    assert revancha["origen"]["version_contrato"] == "3.0"
+    assert revancha["origen"]["cargado_en"].endswith("-03:00")
+    assert revancha["origen"]["descarga"].startswith("/administracion/cargas/")
+    cambia = [c for c in revancha["comparacion"] if c["cambia"]]
+    assert [c["clave"] for c in cambia] == ["UNICO.importe_categoria"]
+    assert cambia[0]["publicado"] == "$ 1.450.000.000,00"
+    revision = admin.get(f"{API}3426/revancha/premios/publicar/").json()
+    assert revision["origen"]["archivo"] == "segunda.csv" and revision["comparacion"]
+
+
+def test_panel_sin_origen_en_un_bloque_cargado_a_mano(admin):
+    concurso = crear_concurso(3300, FECHA)
+    cargar_numeros(concurso, Modalidad.PRIMER_SORTEO, {1, 2, 3, 4, 5, 6}, estado="BORRADOR")
+    panel = admin.get(f"{API}3300/").json()
+    bloque = _bloque_api(panel, "primer-sorteo", "numeros")
+    assert bloque["origen"] is None and bloque["comparacion"] is None
+
+
+def test_revision_con_advertencia_de_perdida_y_dato_cambiado_a_mano(admin):
+    from tests import cargas_muestras as muestras
+
+    texto = muestras.csv_3_0(muestras.sorteo_recuperado(3426))
+    _cargar_por_archivo(texto, "primera.csv")
+    _publicar_todo(3426)
+    filas = texto.split("\r\n")
+    for i, linea in enumerate(filas):
+        if ",Revancha," in linea:
+            celdas = linea.split(",")
+            celdas[19] = "Sin determinar"
+            filas[i] = ",".join(celdas)
+    _cargar_por_archivo("\r\n".join(filas), "segunda.csv")
+    revision = admin.get(f"{API}3426/revancha/premios/publicar/").json()
+    assert any(a.startswith("Se pierde un dato publicado:") for a in revision["advertencias"])
+    claves = [d["clave"] for d in revision["origen"]["datos"]]
+    assert "UNICO.importe_categoria" in claves
+
+
+def test_historial_con_la_accion_y_el_origen(admin):
+    from tests import cargas_muestras as muestras
+
+    carga = _cargar_por_archivo(muestras.csv_3_0(muestras.sorteo_recuperado(3420)), "a.csv")
+    cambios = admin.get(f"{API}3420/historial/").json()
+    del_archivo = [c for c in cambios if c["accion"] == "Cargar desde archivo"]
+    assert del_archivo
+    assert del_archivo[0]["origen"] == {
+        "carga": carga.pk,
+        "archivo": "a.csv",
+        "version_contrato": "3.0",
+    }

@@ -9,7 +9,7 @@
 - Reglas de negocio en **`dominio/`: funciones puras sin Django**; errores como valores, no excepciones. Vistas: cargan datos → llaman al dominio → renderizan.
 - Resultados como **versiones inmutables por bloque** (`VersionNumeros`, `VersionPremios`) + `RegistroCambio` de solo agregado. Comparaciones y estadísticas **no se guardan**: se calculan en cada consulta.
 - Importes siempre `Decimal` / `DecimalField(16,2)`; nunca `float`.
-- Auth: `cuentas.Usuario` con correo como identificador; bloqueo propio (5 fallos → 15 min); sesión 30 min de inactividad; `no-store` en páginas privadas. Admin = booleano + decorador `administrador_requerido`; se otorga con `manage.py otorgar_admin|quitar_admin`. **`django.contrib.admin` deshabilitado.**
+- Auth: `cuentas.Usuario` con correo como identificador; bloqueo propio (5 fallos → 15 min); sesión 30 min de inactividad; `no-store` en páginas privadas. Admin = booleano + decorador `administrador_requerido`; [004] se otorga y se quita desde "Administrar permisos" o con `manage.py otorgar_admin|quitar_admin`, siempre por `cuentas.servicios` (ver abajo). **`django.contrib.admin` deshabilitado.**
 - Config y secretos por variables de entorno `QUINI6_*` (lector propio de `.env` en `settings.py`); `.env` nunca se versiona.
 - Desde 360 px, contraste AA, ambos temas; gráfico de estadísticas en SVG generado en el servidor (también en Next.js, como componente de servidor; sin bibliotecas de gráficos).
 - [002] Tareas largas fuera de la solicitud web: proceso trabajador `manage.py procesar_extracciones` que usa la base como cola; **una sola instancia** (garantiza el ritmo por sitio) y reanuda lo que quedó en curso.
@@ -36,6 +36,17 @@
 - [003] E2E: un guion por historia con `getByRole`/`getByLabel` y textos del catálogo, axe sin incidencias críticas ni graves y sin desplazamiento horizontal a 360 px; corre contra Django y detrás de Caddy contra Next.js (`E2E_RUTAS_NEXT` = rutas conmutadas).
 - [003] Presupuesto de JavaScript (R-24, desviación aprobada): privadas ≤ 200 kB comprimidos; públicas, lo más bajo posible sobre el piso de Next.js (≈ 130 kB). Nada en la estructura común que no se use en todas las pantallas; lo pesado, bajo demanda (calendario, Sonner) y lo que no corre en el navegador, como componente de servidor. Medir con `npm run lhci -- --base <enrutador> --ingreso <Django directo>`.
 - [003] Formatos es-AR según `contracts/formatos.md` (filtros de Django y `lib/formato.ts`, con los casos compartidos de `contratos/formatos-casos.json`); fecha y hora siempre en America/Argentina/Buenos_Aires.
+- [004] La carga de CSV (`dominio/carga/` puro + app `cargas`) escribe en resultados **solo** por `resultados/servicios.py` (`crear_concurso_desde_archivo`, `cargar_bloque_desde_archivo`), siempre en Borrador u Observado: **nunca publica**. `dominio.carga.planificacion.planificar` es la única función que decide (la revisión previa, sin escrituras, y la carga al confirmar, con el estado de ese momento).
+- [004] `dominio/carga/gramaticas.py` lee las versiones 1.0, 2.0 y 3.0 del CSV de [002] por su encabezado exacto; una versión nueva del contrato exige su gramática y sus muestras en `tests/cargas_muestras.py` (los 3.0 se generan con `generar_csv`).
+- [004] `OrigenVersion` (archivo y metadatos por dato) y `RegistroCambio.origen` son **solo para administración**: ninguna consulta pública los lee (prueba estructural `tests/unit/carga/test_estructura_004.py`); un dato cambiado a mano se muestra sin la procedencia del archivo (P-02).
+- [004] Trabajador `manage.py procesar_cargas` (una sola instancia, aparte de `procesar_extracciones`; en el despliegue, un servicio más): un archivo por transacción, reanuda lo interrumpido y elimina las revisiones de más de 60 min.
+- [004] Límites de subida en `dominio/carga/limites.py` (5 MiB por archivo, 20 archivos, 50 MiB por lote; MiB binarios): el middleware `quini6.limite_cuerpo` (último de `MIDDLEWARE`) rechaza un cuerpo excedido sin leerlo, Caddy usa `request_body max_size 53MiB` (nunca `MB`, que es decimal) y Next.js `bodySizeLimit: "53mb"`; la subida desde Next.js es una Server Action que reenvía `multipart/form-data` con `llamarApiMultipart()`.
+- [004] El permiso de administrador cambia solo con `cuentas.servicios.otorgar_permiso`/`quitar_permiso` (pantalla y consola): la quita bloquea todas las cuentas administradoras y nunca deja cero (RN-18); cada cambio queda en `CambioPermiso`, de solo agregado.
+- [004] Toda pantalla bajo `/administracion/` lleva `RutaNavegacion` (`{% ruta_navegacion %}` / `ruta-navegacion.tsx`) además de su `BackLink`; "Administración" abre la entrada `/administracion/`.
+- [004] La situación de revisión de un sorteo (RN-22) se calcula con la **misma evaluación por bloque** que la publicación (`dominio/revision_sorteo.py` + `servicios.evaluar_versiones`, sobre el contexto precargado de `consultas.contextos_revision`) y nunca se guarda: el listado, el lote y la publicación individual no pueden discrepar.
+- [004] Las acciones masivas siguen el patrón **preparar (instantánea por elemento) → confirmar → trabajador**, una transacción por elemento, y solo actúan sobre lo que se vio en la confirmación (`resultados/lotes.py`, `PublicacionLote`/`BloqueLote`); `procesar_cargas` también procesa las publicaciones en lote (hasta 200 bloques por vuelta) y `cargas` las llama solo por `resultados.servicios`.
+- [004] Un sorteo se elimina **solo** con `resultados.servicios.eliminar_concurso`: única vía de borrado del registro de cambios (`RegistroCambio.objects.eliminar_de_concurso`) y de las jugadas (`jugadas.servicios.eliminar_jugadas_de_concurso`), sin registro ni copia (RN-25; excepciones de la Constitución v1.3.0 en III, IV y IX); pruebas estructurales en `tests/unit/carga/test_estructura_004.py`.
+- [004] Los listados de administración llevan filtros y página en la dirección (formulario GET, `quini6/tablas.py`, `Pagination` con `numeros`), filtros validados en una función pura con errores por campo, y `?volver=` validado con `quini6.navegacion.ruta_volver` / `lib/volver.ts` (solo rutas propias: nunca redirección abierta).
 
 ## Arranque y pruebas en local (PowerShell)
 ```powershell
@@ -44,20 +55,21 @@ pip install -e ".[dev]"
 Copy-Item .env.example .env
 python manage.py migrate; python manage.py runserver   # http://127.0.0.1:8000/
 python manage.py procesar_extracciones                 # [002] trabajador, en otra terminal
+python manage.py procesar_cargas                       # [004] trabajador de las cargas y de las publicaciones en lote, en otra terminal (una sola instancia)
 npm ci; npm run css                                    # [003] Node 24: estilos de Django (Tailwind)
 npm run dev -w frontend                                # [003] Next.js en :3000; Caddy: docker compose up -d proxy
 pytest                    # tests/unit + tests/integration + tests/api
 ruff check .
 npm run lint -w frontend; npm run typecheck -w frontend; npm run test -w frontend; npm run e2e
 ```
-Verificación manual por escenarios: `specs/001-quini6-mvp/quickstart.md`, `specs/002-extraccion-historica-csv/quickstart.md` y `specs/003-modernizacion-ui-ux/quickstart.md` (entorno con Caddy y Next.js en § 2).
+Verificación manual por escenarios: `specs/001-quini6-mvp/quickstart.md`, `specs/002-extraccion-historica-csv/quickstart.md` `specs/003-modernizacion-ui-ux/quickstart.md` (entorno con Caddy y Next.js en § 2) y `specs/004-administracion-carga-csv/quickstart.md`.
 
 ## Convenciones
 - Flujo SDD con Spec Kit (`/speckit-*`): nada se implementa sin spec/plan/tareas; las ambigüedades se preguntan, no se suponen.
 - Código, nombres y textos visibles en **español de Argentina** (sin i18n/`.po`); textos según `contracts/mensajes.md`; formatos con los filtros `fecha_ar`, `pesos`, `dos_digitos`, `porcentaje_ar`.
 - Trazabilidad: docstrings y pruebas citan los IDs de la spec (FR-, RN-, AC-, NFR-, R-).
 - Autorización en el servidor en cada GET y POST; jugadas siempre filtradas por `usuario=request.user` (404 idéntico si es ajena o no existe).
-- Una app Django por módulo (`cuentas`, `resultados`, `jugadas`, `estadisticas`, `extracciones`); lógica de estado en `servicios.py`, lecturas en `consultas.py`.
+- Una app Django por módulo (`cuentas`, `resultados`, `jugadas`, `estadisticas`, `extracciones`, `cargas`); lógica de estado en `servicios.py`, lecturas en `consultas.py`.
 - `ruff` (py312, línea 100, reglas E F I B UP) limpio y `pytest` en verde antes de dar algo por terminado; en `frontend/`, además `lint`, `typecheck` y `test`.
 
 Las reglas de producto viven en .specify/memory/constitution.md y el estado del producto en specs/README.md

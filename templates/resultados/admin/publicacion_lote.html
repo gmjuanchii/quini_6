@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block titulo %}{% msg "lote.publicar_filtrados" %} · {% msg "adm.titulo" %}{% endblock %}
+{% block contenido %}
+{# [004] HU-08, contracts/componentes.md § 4.3: confirmación (PREPARADA), avance (EN_CURSO) y resumen (TERMINADA). #}
+{% ruta_navegacion "adm.titulo" "/administracion/" "adm.opcion_sorteos" volver "lote.publicar_filtrados" %}
+{% msg "listado.volver" as t_volver %}{% include "ui/_volver.html" with href=volver texto=t_volver %}
+<h1>{% msg "lote.publicar_filtrados" %}</h1>
+{% if resumen_filtros %}<p class="text-muted-foreground" data-resumen-filtros>{{ resumen_filtros }}</p>{% endif %}
+
+{% if lote.estado == "PREPARADA" %}
+  {% msg "lote.nada_publicado" as t_nada %}{% include "ui/_aviso.html" with variante="info" texto=t_nada %}
+  {% if sin_filtros %}
+    {# [004] RN-23 g: sin filtros se publica sobre todos los sorteos; se advierte de forma destacada. #}
+    {% msg "lote.sin_filtros" n=conteos.sorteos as t_sin %}{% include "ui/_aviso.html" with variante="warning" texto=t_sin extra="my-3" %}
+  {% endif %}
+  <div class="my-4">{% include "ui/_resumen_lote.html" %}</div>
+  {% if conteos.bloques %}
+    <form method="post" action="{% accion_formulario url 'confirmar/' %}" novalidate data-validar-formulario data-trabajando class="flex flex-col gap-3">
+      {% csrf_token %}{% campo_idempotencia %}
+      {% if errores.general %}{% include "ui/_aviso.html" with variante="danger" rol="alert" texto=errores.general %}{% endif %}
+      {% if conteos.con_advertencias %}
+        <div class="campo flex flex-col gap-1">
+          <label class="casilla"><input type="checkbox" name="advertencias" id="lote-advertencias" aria-describedby="lote-advertencias-ayuda"> {% msg "lote.confirmo_advertencias" %}</label>
+          <p class="ayuda text-sm text-muted-foreground" id="lote-advertencias-ayuda">{% msg "lote.sin_confirmar_ayuda" n=publicables_sin_advertencias %}</p>
+        </div>
+      {% endif %}
+      <div class="campo flex flex-col gap-1{% if errores.cotejo %} campo--error{% endif %}">
+        <label class="casilla"><input type="checkbox" name="cotejo" id="lote-cotejo"{% if errores.cotejo %} aria-invalid="true" aria-describedby="lote-cotejo_error"{% endif %}> {% msg "lote.confirmo_cotejo" %}</label>
+        {% if errores.cotejo %}<p class="error flex items-start gap-1.5 text-sm font-medium text-danger-text" id="lote-cotejo_error">{% icono "circle-x" clase="mt-0.5 size-4 shrink-0" %}<span>{{ errores.cotejo }}</span></p>{% endif %}
+      </div>
+      <div class="my-3 flex flex-wrap items-center gap-3">
+        <button type="submit" class="{% clases 'boton' variante='principal' %}" data-texto-trabajando="{% msg 'form.trabajando_publicar' %}"><span data-texto-boton>{% msg "lote.publicar_n" n=conteos.bloques %}</span></button>
+        <a href="{{ volver }}">{% msg "rot.cancelar" %}</a>
+      </div>
+    </form>
+  {% else %}
+    {# [004] AC-8.8: ningún bloque se puede publicar; sin botón. #}
+    {% msg "lote.ninguno" as t_ninguno %}{% include "ui/_aviso.html" with variante="warning" texto=t_ninguno %}
+  {% endif %}
+{% else %}
+  {% include "resultados/admin/_avance_lote.html" %}
+  <p class="mt-4"><a class="{% clases 'boton' variante='secundario' %}" href="{{ volver }}">{% msg "listado.volver" %}</a></p>
+{% endif %}
+{% endblock %}

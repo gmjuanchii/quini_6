@@ -42,6 +42,12 @@ NIVEL_ESPERADO: dict[tuple[str, str], str] = {
     ("GET", "/sorteos/{numero}/"): "P",
     # [003] pantalla 6 (T206)
     ("GET", "/admin/sorteos/"): "A",
+    ("GET", "/admin/sorteos/listado/"): "A",  # [004] FR-030 (R-26)
+    ("POST", "/admin/sorteos/publicaciones/"): "A",  # [004] FR-034
+    ("GET", "/admin/sorteos/publicaciones/{id}/"): "A",
+    ("POST", "/admin/sorteos/publicaciones/{id}/confirmar/"): "A",
+    ("GET", "/admin/sorteos/{numero}/eliminar/"): "A",  # [004] HU-09
+    ("POST", "/admin/sorteos/{numero}/eliminar/"): "A",
     ("POST", "/admin/sorteos/"): "A",
     ("GET", "/admin/sorteos/nuevo/"): "A",
     ("GET", "/admin/sorteos/{numero}/"): "A",
@@ -58,6 +64,16 @@ NIVEL_ESPERADO: dict[tuple[str, str], str] = {
     ("POST", "/admin/sorteos/{numero}/{modalidad}/{bloque}/publicar/"): "A",
     ("POST", "/admin/sorteos/{numero}/{modalidad}/{bloque}/revision/"): "A",
     ("POST", "/admin/sorteos/{numero}/{modalidad}/{bloque}/quitar-revision/"): "A",
+    # [004] pantalla 7: entrada (T077) y cargas (T031)
+    ("GET", "/admin/inicio/"): "A",
+    ("GET", "/admin/permisos/"): "A",  # [004] T096
+    ("POST", "/admin/permisos/"): "A",
+    ("GET", "/admin/permisos/{id}/quitar/"): "A",
+    ("POST", "/admin/permisos/{id}/quitar/"): "A",
+    ("GET", "/admin/cargas/"): "A",
+    ("POST", "/admin/cargas/"): "A",
+    ("GET", "/admin/cargas/{id}/"): "A",
+    ("POST", "/admin/cargas/{id}/confirmar/"): "A",
     ("POST", "/admin/sorteos/{numero}/{modalidad}/{bloque}/corregir/"): "A",
 }
 

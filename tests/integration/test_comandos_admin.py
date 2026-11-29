@@ -1,4 +1,5 @@
-"""contracts/comandos.md: otorgar_admin y quitar_admin (RN-37)."""
+"""contracts/comandos.md: otorgar_admin y quitar_admin (RN-37); desde [004] con los textos del
+catálogo y sin dejar la aplicación sin administradores (RN-18, ver test_004_comandos_permisos)."""
 
 from io import StringIO
 
@@ -20,6 +21,7 @@ def test_otorgar_admin():
 
 
 def test_quitar_admin():
+    crear_usuario("otra@prueba.local", admin=True)  # [004] RN-18
     usuario = crear_usuario("ana@prueba.local", admin=True)
     salida = StringIO()
     call_command("quitar_admin", "ana@prueba.local", stdout=salida)
@@ -32,5 +34,5 @@ def test_quitar_admin():
 def test_correo_inexistente(comando):
     with pytest.raises(CommandError) as error:
         call_command(comando, "nadie@prueba.local")
-    assert str(error.value) == "No existe una cuenta con el correo nadie@prueba.local."
+    assert str(error.value) == "No existe una cuenta con ese correo."  # [004] permisos.no_existe
     assert error.value.returncode == 1

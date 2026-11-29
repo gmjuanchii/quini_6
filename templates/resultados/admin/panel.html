@@ -2,9 +2,12 @@
 {% load formato_ar ui %}
 {% block titulo %}Sorteo N.º {{ concurso.numero }} · Administración{% endblock %}
 {% block contenido %}
-{% msg "nav.volver_sorteos" as t %}{% include "ui/_volver.html" with href="/administracion/concursos/" texto=t %}
+{# [004] AC-6.7: "Administrar sorteos" y "Volver a sorteos" vuelven al listado con sus filtros y su página (?volver=, validado en el servidor). #}
+{% msg "rot.sorteo_numero" numero=concurso.numero as t_sorteo %}{% ruta_navegacion "adm.titulo" "/administracion/" "adm.opcion_sorteos" volver t_sorteo %}
+{% msg "nav.volver_sorteos" as t %}{% include "ui/_volver.html" with href=volver texto=t %}
 <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
   <h1>Sorteo N.º {{ concurso.numero }}</h1>
+  <p class="m-0 flex flex-wrap items-center gap-2"><span class="text-sm font-medium text-muted-foreground">{% msg "listado.col_revision" %}:</span>{% include "ui/_insignia_revision.html" with r=revision %}</p>
   <div class="my-3 flex flex-wrap items-center gap-2">
     <a class="{% clases 'boton' variante='secundario' %}" href="/administracion/concursos/{{ concurso.numero }}/modificar/">Modificar sorteo</a>
     <a class="{% clases 'boton' variante='secundario' %}" href="/administracion/concursos/{{ concurso.numero }}/historial/">Ver historial</a>
@@ -29,7 +32,15 @@
           <p>{% if b.trabajo.es_correccion %}Corrección en preparación{% else %}{{ b.texto_estado }}{% endif %} — actualizado el {{ b.trabajo.actualizada_en|fecha_hora_ar }}.</p>
           {% if b.bloque == "numeros" %}<ul class="numeros" aria-label="Números en preparación">{% for n in b.trabajo.numeros|ordenados %}<li class="bolilla">{{ n|dos_digitos }}</li>{% endfor %}</ul>{% endif %}
           {% if b.trabajo.estado == "OBSERVADO" %}<div class="{% clases 'aviso' variante='danger' %}">{% icono "circle-x" %}<p class="m-0 min-w-0 flex-1">Observado: {{ b.trabajo.motivo_observacion }}</p></div>{% endif %}
+          {# [004] AC-7.5, RN-22: los mismos textos que impiden o condicionan la publicación del bloque. #}
+          {% if b.evaluacion.bloqueantes or b.evaluacion.advertencias %}<div class="flex flex-col gap-2" data-revision-bloque="{{ b.evaluacion.situacion.value }}">
+            {% if b.evaluacion.bloqueantes %}<ul class="m-0 flex list-none flex-col gap-1 p-0" aria-label="{% msg 'revision.con_errores' %}">{% for o in b.evaluacion.bloqueantes %}{% if o.codigo != "OBSERVADO" %}<li class="flex items-start gap-1.5 text-danger-text">{% icono "circle-x" clase="mt-0.5 size-4 shrink-0" %}<span>{{ o.texto }}</span></li>{% endif %}{% endfor %}</ul>{% endif %}
+            {% if b.evaluacion.advertencias %}<ul class="m-0 flex list-none flex-col gap-1 p-0" aria-label="{% msg 'lote.advertencias' %}">{% for o in b.evaluacion.advertencias %}<li class="flex items-start gap-1.5">{% icono "triangle-alert" clase="mt-0.5 size-4 shrink-0" %}<span>{{ o.texto }}</span></li>{% endfor %}</ul>{% endif %}
+          </div>{% endif %}
         {% endif %}
+        {# [004] FR-018, FR-019: origen del archivo y comparación con lo publicado (solo administración). #}
+        {% if b.origen %}{% include "ui/_panel_origen.html" with origen=b.origen abierto=False %}{% endif %}
+        {% if b.comparacion %}{% include "ui/_comparacion_valores.html" with filas=b.comparacion %}{% endif %}
 
         <div class="my-3 flex flex-wrap items-center gap-2">
           {% if b.trabajo or not b.vigente %}

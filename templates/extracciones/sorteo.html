@@ -2,6 +2,7 @@
 {% load formato_ar ui %}
 {% block titulo %}Sorteo N.º {{ numero }} · Extracción del {{ extraccion.iniciada_en|fecha_hora_ar }}{% endblock %}
 {% block contenido %}
+{% msg "rot.extraccion_del" fecha_hora=extraccion.iniciada_en|fecha_hora_ar as t_ext %}{% msg "rot.sorteo_numero" numero=numero as t_num %}{% with n=extraccion.pk|stringformat:"s" %}{% with u_ext="/administracion/extracciones/"|add:n|add:"/" %}{% ruta_navegacion "adm.titulo" "/administracion/" "adm.opcion_sorteos" "/administracion/concursos/" "adm.extraer" "/administracion/extracciones/" t_ext u_ext t_num %}{% endwith %}{% endwith %}
 {% msg "nav.volver_extraccion" fecha_hora=extraccion.iniciada_en|fecha_hora_ar as t %}{% with n=extraccion.pk|stringformat:"s" %}{% include "ui/_volver.html" with href="/administracion/extracciones/"|add:n|add:"/" texto=t %}{% endwith %}
 <h1>Sorteo N.º {{ numero }}</h1>
 <p>

@@ -2,6 +2,7 @@
 {% load formato_ar ui %}
 {% block titulo %}Publicar {{ nombre_bloque|lower }} de {{ modalidad.nombre }}{% endblock %}
 {% block contenido %}
+{% msg "rot.sorteo_numero" numero=concurso.numero as t_sorteo %}{% with n=concurso.numero|stringformat:"s" %}{% with u_sorteo="/administracion/concursos/"|add:n|add:"/" %}{% ruta_navegacion "adm.titulo" "/administracion/" "adm.opcion_sorteos" "/administracion/concursos/" t_sorteo u_sorteo "rot.adm_publicar" %}{% endwith %}{% endwith %}
 {# [003] D-04: "Sorteo" en los textos visibles. #}{% url "admin_panel" concurso.numero as href %}{% with n=concurso.numero|stringformat:"s" %}{% include "ui/_volver.html" with href=href texto="Sorteo N.º "|add:n %}{% endwith %}
 <h1>{% if trabajo.es_correccion %}Publicar corrección{% else %}Publicar{% endif %}: {{ nombre_bloque|lower }} de {{ modalidad.nombre }}</h1>
 
@@ -35,6 +36,9 @@
   {% endif %}
   <p class="text-sm text-muted-foreground">Fuente: {{ trabajo.fuente_descripcion|default:"sin registrar" }}{% if trabajo.fuente_fecha_consulta %}, consultada el {{ trabajo.fuente_fecha_consulta|fecha_ar }}{% endif %}</p>
   {% if trabajo.es_correccion %}<p class="text-sm text-muted-foreground">Motivo de la corrección: {{ trabajo.motivo_correccion }}</p>{% endif %}
+  {# [004] FR-018, FR-019, AC-2.2, AC-2.3: origen abierto y comparación con lo publicado vigente. #}
+  {% if origen %}{% include "ui/_panel_origen.html" with origen=origen abierto=True %}{% endif %}
+  {% if comparacion %}{% include "ui/_comparacion_valores.html" with filas=comparacion %}{% endif %}
 </section>
 
 {% if bloqueantes %}

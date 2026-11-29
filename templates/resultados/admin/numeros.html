@@ -2,6 +2,7 @@
 {% load ui %}
 {% block titulo %}Números de {{ modalidad.nombre }} · Sorteo N.º {{ concurso.numero }}{% endblock %}
 {% block contenido %}
+{% msg "rot.sorteo_numero" numero=concurso.numero as t_sorteo %}{% with n=concurso.numero|stringformat:"s" %}{% with u_sorteo="/administracion/concursos/"|add:n|add:"/" %}{% msg "rot.adm_numeros_de" modalidad=modalidad.nombre as t_pagina %}{% ruta_navegacion "adm.titulo" "/administracion/" "adm.opcion_sorteos" "/administracion/concursos/" t_sorteo u_sorteo t_pagina %}{% endwith %}{% endwith %}
 {# [003] D-04: "Sorteo" en los textos visibles. #}{% url "admin_panel" concurso.numero as href %}{% with n=concurso.numero|stringformat:"s" %}{% include "ui/_volver.html" with href=href texto="Sorteo N.º "|add:n %}{% endwith %}
 <h1>Números de {{ modalidad.nombre }}</h1>
 <p>{% if es_correccion %}<span class="estado estado--corregido">Corrección en preparación</span> El público sigue viendo los valores publicados hasta que publiques la corrección.{% else %}Lo que guardes queda en Borrador y no es visible para el público.{% endif %}</p>

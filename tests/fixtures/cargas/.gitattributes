@@ -1,0 +1,4 @@
+# [004] R-03: los CSV de muestra se guardan byte a byte (fin de línea \r\n, sin conversión).
+* -text
+.gitattributes text
+.gitignore text

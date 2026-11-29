@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block titulo %}{% msg "eliminar.no_existe" %}{% endblock %}
+{% block contenido %}
+{# [004] AC-9.9, T195: un sorteo inexistente (o eliminado en otra pestaña) en Administración. #}
+{% ruta_navegacion "adm.titulo" "/administracion/" "adm.opcion_sorteos" volver %}
+<h1>{% msg "eliminar.no_existe" %}</h1>
+{% msg "listado.volver" as t_volver %}{% include "ui/_volver.html" with href=volver texto=t_volver %}
+{% endblock %}

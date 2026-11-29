@@ -1,0 +1,9 @@
+{% comment %}
+TarjetaOpcion ([004] FR-001, AC-3.1, contracts/componentes.md § 1): toda la tarjeta es un enlace con
+<h2> (título, nombre accesible) y <p> (descripción, asociada con aria-describedby). Un solo destino de
+tabulación por tarjeta. Mismo marcado que frontend/src/components/tarjeta-opcion.tsx.
+Parámetro: opcion ({clave, titulo, descripcion, href}).
+{% endcomment %}<a href="{{ opcion.href }}" class="tarjeta-opcion flex h-full flex-col gap-2 rounded-card border border-border bg-surface p-5 text-foreground no-underline shadow-1 hover:border-primary hover:shadow-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" aria-labelledby="opcion-{{ opcion.clave }}-titulo" aria-describedby="opcion-{{ opcion.clave }}-ayuda" data-tarjeta-opcion="{{ opcion.clave }}">
+  <h2 id="opcion-{{ opcion.clave }}-titulo" class="m-0 text-xl font-semibold text-primary">{{ opcion.titulo }}</h2>
+  <p id="opcion-{{ opcion.clave }}-ayuda" class="m-0 text-muted-foreground">{{ opcion.descripcion }}</p>
+</a>

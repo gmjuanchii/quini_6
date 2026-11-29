@@ -11,6 +11,8 @@
 - ``{{ campo|reglas }}``: ``data-validar`` de un campo de Django (validación previa, FR-033).
 - ``{% campo_fecha campo %}`` / ``{% campo_fecha nombre=… id=… etiqueta=… %}``: DateField (FR-010).
 - ``{% periodo desde hasta atajos=… %}``: DateRangePicker con atajos (FR-011, RN-04).
+- ``{% ruta_navegacion niveles %}`` / ``{% ruta_navegacion "clave" "/ruta/" … "clave" %}``:
+  RutaNavegacion ([004] FR-005).
 """
 
 from __future__ import annotations
@@ -27,7 +29,7 @@ from django.utils.html import format_html
 from django.utils.module_loading import import_string
 from django.utils.safestring import mark_safe
 
-from dominio.mensajes import mensaje
+from dominio.mensajes import MENSAJES, mensaje
 from quini6.enrutamiento import MARCA_DJANGO, VALOR_MARCA_DJANGO
 from quini6.fechas import regla_fecha, valor_iso
 from quini6.idempotencia import nueva_clave
@@ -146,6 +148,20 @@ def url_con(parametros, **cambios) -> str:
     return con_parametros(parametros, **cambios)
 
 
+@register.filter
+def paginas_visibles(pagina) -> list[int | None]:
+    """[004] AC-6.1: números de página para ``Pagination``: la primera, la última y dos a cada
+    lado de la actual; ``None`` marca un salto ("…")."""
+    total, actual = pagina.paginas, pagina.pagina
+    visibles = sorted({1, total, *range(max(1, actual - 2), min(total, actual + 2) + 1)})
+    resultado: list[int | None] = []
+    for numero in visibles:
+        if resultado and numero - (resultado[-1] or 0) > 1:
+            resultado.append(None)
+        resultado.append(numero)
+    return resultado
+
+
 @register.simple_tag(takes_context=True)
 def accion_formulario(context, *partes) -> str:
     """Dirección de envío de un formulario POST de Django con ``?_interfaz=django`` ([003] R-20).
@@ -256,3 +272,28 @@ def periodo(desde, hasta, atajos=(), parametros="", leyenda="") -> dict:
         "min": campos[0]["min"] or campos[1]["min"],
         "max": campos[1]["max"] or campos[0]["max"],
     }
+
+
+def _texto_nivel(texto) -> str:
+    """Un nivel es una clave del catálogo o un texto ya armado (p. ej. "Carga del …")."""
+    texto = str(texto)
+    return mensaje(texto) if texto in MENSAJES else texto
+
+
+@register.inclusion_tag("ui/_ruta_navegacion.html")
+def ruta_navegacion(*partes) -> dict:
+    """RutaNavegacion ([004] FR-005, AC-3.5, contracts/componentes.md § 1).
+
+    ``partes`` es una lista de ``(clave_o_texto, href | None)`` o, para escribirla en una
+    plantilla, los pares sueltos ``texto, href, texto, href, …, texto`` (el último sin dirección:
+    es la página actual).
+    """
+    if len(partes) == 1 and isinstance(partes[0], list | tuple):
+        pares = [tuple(p) if isinstance(p, list | tuple) else (p, None) for p in partes[0]]
+    else:
+        pares = [
+            (partes[i], partes[i + 1] if i + 1 < len(partes) else None)
+            for i in range(0, len(partes), 2)
+        ]
+    niveles = [{"texto": _texto_nivel(texto), "href": href or ""} for texto, href in pares]
+    return {"niveles": niveles}

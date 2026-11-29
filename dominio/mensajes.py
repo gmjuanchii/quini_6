@@ -41,7 +41,7 @@ MENSAJES: dict[str, str] = {
         "una sola opción."
     ),
     "admin.sin_permiso": "Sin permisos para acceder a esta sección",
-    "admin.titulo_listado": "Administración de sorteos",
+    "admin.titulo_listado": "Administrar sorteos",  # [004] AC-3.2
     "admin.volver_listado": "← Sorteos",
     # api
     "api.dato_invalido": "El dato no es válido",
@@ -654,6 +654,279 @@ MENSAJES: dict[str, str] = {
     "vacio.resultados_nota_admin": (
         "La extracción histórica genera un archivo CSV; no carga sorteos en la aplicación"
     ),
+    # [004] contracts/mensajes.md (adm.*, nav.ruta, carga.*, permisos.*, form.trabajando_*)
+    "adm.titulo": "Administración",
+    "adm.opcion_sorteos": "Administrar sorteos",
+    "adm.opcion_sorteos_ayuda": "Cargar, revisar y publicar sorteos, y extraerlos de las fuentes.",
+    "adm.opcion_permisos": "Administrar permisos",
+    "adm.opcion_permisos_ayuda": "Otorgar y quitar el permiso de administrador a las cuentas.",
+    "adm.extraer": "Extraer sorteo",
+    "nav.ruta": "Ruta de navegación",
+    "carga.titulo": "Cargar sorteo",
+    "carga.archivos": "Archivos CSV de la extracción histórica",
+    "carga.archivos_ayuda": (
+        "Puede elegir hasta 20 archivos, de 5 MB como máximo cada uno y 50 MB en total."
+    ),
+    "carga.elegidos": "Archivos elegidos",
+    "carga.revisar": "Revisar archivos",
+    "form.trabajando_revisar": "Revisando…",
+    "carga.manual": "Cargar a mano",
+    "carga.manual_ayuda": "Ingresar un sorteo con el formulario de carga manual.",
+    "carga.falta_archivo": "Falta elegir al menos un archivo",
+    "carga.archivo_excedido": "El archivo {nombre} supera el tamaño máximo de 5 MB",
+    "carga.lote_excedido": "El lote supera el máximo de 20 archivos o 50 MB",
+    "carga.anteriores": "Cargas anteriores",
+    "carga.sin_cargas": "Todavía no hay cargas de archivos.",
+    "carga.titulo_carga": "Carga del {fecha_hora}",
+    "carga.sin_guardar": (
+        'Todavía no se guardó nada. Revise el resumen de cada archivo y confirme con "Cargar '
+        'archivos".'
+    ),
+    "carga.confirmar": "Cargar archivos",
+    "form.trabajando_cargar": "Cargando…",
+    "carga.revision_vencida": "La revisión previa venció: elija los archivos de nuevo.",
+    "carga.avance": "{procesados} de {total} archivos procesados",
+    "carga.estado_en_revision": "En revisión",
+    "carga.estado_en_curso": "En curso",
+    "carga.estado_terminada": "Terminada",
+    "carga.descargar": "Descargar {nombre}",
+    "carga.col_version": "Versión del contrato",
+    "carga.col_filas": "Filas",
+    "carga.col_sorteos": "Sorteos",
+    "carga.col_crear": "Se crean",
+    "carga.col_reemplazar": "Reemplazan valores",
+    "carga.col_sin_cambios": "Sin cambios",
+    "carga.col_no_cargar": "No se cargan",
+    "carga.errores_fila": "Errores por fila",
+    "carga.advertencias": "Advertencias",
+    "carga.archivo_cargado": "Cargado",
+    "carga.archivo_con_advertencias": "Cargado con advertencias",
+    "carga.archivo_no_cargado": "No se pudo cargar",
+    "carga.sorteo_crear": "Se crea",
+    "carga.sorteo_creado": "Creado",
+    "carga.sorteo_reemplazar": "Reemplaza valores",
+    "carga.sorteo_reemplazado": "Reemplazado",
+    "carga.sorteo_sin_cambios": "Sin cambios",
+    "carga.sorteo_no_cargar": "No se carga",
+    "carga.sorteo_no_cargado": "No cargado",
+    "carga.motivo_no_csv": "No es un archivo .csv",
+    "carga.motivo_codificacion": "El archivo no está en UTF-8 o tiene marca BOM",
+    "carga.motivo_fin_de_linea": (
+        "Las líneas del archivo no terminan en \\r\\n, como exige el contrato"
+    ),
+    "carga.motivo_vacio": "El archivo está vacío o solo tiene encabezados",
+    "carga.motivo_encabezado": "El encabezado no corresponde a ninguna versión del contrato",
+    "carga.motivo_version": (
+        "La versión del contrato de las filas no es 1.0, 2.0 ni 3.0, o no coincide con el "
+        "encabezado"
+    ),
+    "carga.motivo_sin_filas": "Ninguna fila se pudo interpretar",
+    "carga.motivo_sin_permiso": (
+        "No se procesó: la cuenta que confirmó la carga ya no tiene permiso de administrador"
+    ),
+    "carga.fila_numero": "Fila {fila}: el valor {valor} de {columna} no es un número del 00 al 45",
+    "carga.fila_valor": "Fila {fila}: el valor {valor} no es válido en {columna}",
+    "carga.fila_columnas": (
+        "Fila {fila}: tiene {cantidad} columnas y el encabezado tiene {esperadas}"
+    ),
+    "carga.fila_vacia": "Fila {fila}: la columna {columna} está vacía",
+    "carga.fila_version": (
+        "Fila {fila}: la versión del contrato {valor} no coincide con la del encabezado ({version})"
+    ),
+    "carga.fila_repetida": (
+        "Fila {fila}: repite el sorteo {sorteo}, {modalidad}, {categoria} de la fila {otra}"
+    ),
+    "carga.fila_formula": (
+        "Fila {fila}: la columna {columna} empieza como una fórmula y no tiene el apóstrofo de "
+        "protección"
+    ),
+    "carga.fila_datos_sorteo": (
+        "Fila {fila}: los datos del sorteo {sorteo} no coinciden con los de sus otras filas"
+    ),
+    "carga.fila_categoria": "Fila {fila}: la categoría {categoria} no pertenece a {modalidad}",
+    "carga.sin_fecha": "Sin fecha: no se puede crear el sorteo",
+    "carga.fecha_distinta": "La fecha del archivo no coincide con la registrada",
+    "carga.no_recuperado": "No recuperado: no se carga",
+    "carga.fecha_conservada": "El archivo no trae la fecha del sorteo: se conserva la registrada",
+    "carga.modalidad_no_aplicable": "La modalidad {nombre} no es aplicable a este sorteo",
+    "carga.numeros_no_disponibles": "Números no disponibles: no se cargan",
+    "carga.numeros_sin_determinar": "Números sin determinar: no se cargan",
+    "carga.numeros_distintos": (
+        "Los números de {modalidad} no son iguales en todas sus filas: no se cargan"
+    ),
+    "carga.pozo_extra_distinto": (
+        "Los números de Premio Extra del archivo no coinciden con los de Primer Sorteo, La "
+        "Segunda y Revancha"
+    ),
+    "carga.categoria_n_aciertos": (
+        "{categoria}: no tiene lugar en las categorías de premios y no se carga"
+    ),
+    "carga.aciertos_distintos": "{categoria} de {modalidad}: el archivo informa {valor} aciertos",
+    "carga.estado_pozo_incoherente": (
+        "{categoria} de {modalidad}: el estado del pozo ({estado}) no coincide con la cantidad "
+        "de ganadores"
+    ),
+    "carga.calculo_no_previsto": (
+        "{dato}: el valor fue calculado de una forma no prevista y no se carga"
+    ),
+    "carga.con_inconsistencias": 'El archivo informa este sorteo "Con inconsistencias"',
+    "carga.sin_corroborar": "Datos sin corroborar: {datos}",
+    "carga.reemplaza_borrador": "Reemplaza un borrador en preparación",
+    "carga.sorteo_en_otro_archivo": "El sorteo {n} figura también en {archivo}",
+    "carga.procedencia_no_reconocida": "Procedencia no reconocida",
+    "carga.marca_sin_corroborar": "Sin corroborar",
+    "carga.marca_calculado": "Calculado: {calculo}",
+    "carga.marca_conservado": "Conservado de la versión anterior",
+    "carga.motivo_correccion": "Carga desde el archivo {nombre}",
+    "carga.motivo_observado": "Cargado desde el archivo {nombre} con datos en conflicto: {detalle}",
+    "carga.perdida_dato": "Se pierde un dato publicado: {dato}",
+    "admin.accion_cargar_archivo": "Cargar desde archivo",
+    "carga.origen": "Origen",
+    "carga.origen_archivo": "Archivo",
+    "carga.origen_version": "Versión del contrato",
+    "carga.origen_cargado_el": "Cargado el",
+    "carga.origen_cargado_por": "Cargado por",
+    "carga.origen_fuente": "Fuente registrada",
+    "carga.origen_procedencia": "Procedencia",
+    "carga.origen_discrepancias": "Discrepancias",
+    "carga.origen_observaciones": "Observaciones",
+    "carga.origen_publicado": "Publicado vigente",
+    "carga.origen_nuevo": "Nuevo",
+    "carga.origen_cambia": "Cambia",
+    "permisos.titulo": "Administrar permisos",
+    "permisos.administradores": "Cuentas con permiso de administrador",
+    "permisos.cuenta_actual": "Cuenta actual",
+    "permisos.correo": "Correo electrónico de la cuenta",
+    "permisos.otorgar": "Otorgar permiso",
+    "form.trabajando_otorgar": "Otorgando…",
+    "permisos.otorgado": "Se otorgó el permiso de administrador a {correo}.",
+    "permisos.no_existe": "No existe una cuenta con ese correo.",
+    "permisos.ya_es_admin": "La cuenta ya tiene permiso de administrador.",
+    "permisos.quitar": "Quitar permiso",
+    "form.trabajando_quitar": "Quitando…",
+    "permisos.confirmar_quitar": "¿Quitar el permiso de administrador a {correo}?",
+    "permisos.confirmar_quitar_ayuda": (
+        "Esa cuenta deja de acceder a Administración desde su siguiente consulta."
+    ),
+    "permisos.quitado": "Se quitó el permiso de administrador a {correo}.",
+    "permisos.quitado_propio": "Se quitó el permiso de administrador a su cuenta.",
+    "permisos.ultimo_admin": (
+        "Debe quedar al menos un administrador. Otorgue el permiso a otra cuenta antes de "
+        "quitar este."
+    ),
+    "permisos.historial": "Historial de permisos",
+    "permisos.col_fecha_hora": "Fecha y hora",
+    "permisos.col_autor": "Realizado por",
+    "permisos.col_cuenta": "Cuenta",
+    "permisos.col_accion": "Acción",
+    "permisos.accion_otorgar": "Otorgó el permiso",
+    "permisos.accion_quitar": "Quitó el permiso",
+    "permisos.consola": "consola",
+    "permisos.sin_historial": "Todavía no hay cambios de permisos.",
+    # [004] ampliación HU-06 a HU-09 (contracts/mensajes.md § 6 a § 9)
+    # Texto que [001] tenía literal en resultados/servicios.py, catalogado sin cambiar la redacción
+    # para que Next.js muestre lo mismo al confirmar el lote sin cotejo (AC-8.4).
+    "admin.falta_cotejo": "Confirmá que cotejaste esta información con la fuente oficial.",
+    "listado.filtros": "Filtros",
+    "listado.filtros_aplicados": "({n} aplicados)",
+    "listado.filtrar_aria": "Filtrar sorteos",
+    "listado.anio": "Año",
+    "listado.todos": "Todos",
+    "listado.numero_desde": "Número desde",
+    "listado.numero_hasta": "Número hasta",
+    "listado.fecha_desde": "Fecha desde",
+    "listado.fecha_hasta": "Fecha hasta",
+    "listado.estado": "Estado",
+    "listado.revision": "Revisión",
+    "listado.aplicar": "Aplicar filtros",
+    "listado.quitar": "Quitar filtros",
+    "listado.resumen": "Filtros: {filtros}",
+    "listado.resumen_anio": "año {anio}",
+    "listado.resumen_numero": "número {desde} a {hasta}",
+    "listado.resumen_fecha": "fecha {desde} a {hasta}",
+    "listado.resumen_estado": "estado: {estado}",
+    "listado.resumen_revision": "revisión: {revision}",
+    "listado.rango": "Sorteos {desde} a {hasta} de {total}",
+    "listado.sin_coincidencias": "Ningún sorteo coincide con los filtros.",
+    "listado.numero_invalido": "Ingrese un número de sorteo válido.",
+    "listado.fecha_invalida": "Ingrese una fecha válida, con el formato dd/mm/aaaa.",
+    "listado.anio_invalido": "Elija un año de la lista.",
+    "listado.opcion_invalida": "Elija una opción de la lista.",
+    "listado.numero_rango": "El número desde no puede ser mayor que el número hasta",
+    "listado.fecha_rango": "La fecha desde no puede ser posterior a la fecha hasta",
+    "listado.col_revision": "Revisión",
+    "listado.col_acciones": "Acciones",
+    "listado.ver": "Ver sorteo",
+    "listado.volver": "Volver a sorteos",
+    "revision.con_errores": "Con errores bloqueantes",
+    "revision.individual": "Requiere publicación individual",
+    "revision.con_advertencias": "Con advertencias",
+    "revision.listo": "Listo para publicar",
+    "revision.sin_pendientes": "Sin pendientes",
+    "revision.bloques": "{situacion}: {n} bloques",
+    "revision.un_bloque": "{situacion}: 1 bloque",
+    "lote.publicar_filtrados": "Publicar sorteos filtrados",
+    "form.trabajando_preparar": "Preparando…",
+    "lote.nada_publicado": "Todavía no se publicó nada.",
+    "lote.sin_filtros": (
+        "No hay filtros aplicados: se publican los bloques listos de todos los sorteos ({n})."
+    ),
+    "lote.conteo_sorteos": "Sorteos",
+    "lote.conteo_bloques": "Bloques que se publican",
+    "lote.conteo_correcciones": "Correcciones de valores publicados",
+    "lote.conteo_advertencias": "Bloques con advertencias",
+    "lote.conteo_fuera": "Bloques que quedan fuera",
+    "lote.por_modalidad": "Bloques que se publican por modalidad",
+    "lote.col_modalidad": "Modalidad",
+    "lote.col_numeros": "Números",
+    "lote.col_premios": "Premios",
+    "lote.fuera": "Quedan fuera",
+    "lote.fuera_bloqueante": "Error bloqueante: {texto}",
+    "lote.fuera_observado": "Observado: {motivo}",
+    "lote.fuera_perdida": "Perdería un dato publicado: publíquelo desde el sorteo",
+    "lote.fuera_cambio": "Cambió después de la confirmación",
+    "lote.fuera_sin_confirmar": "Advertencias sin confirmar",
+    "lote.advertencias": "Advertencias",
+    "lote.confirmo_cotejo": "Confirmo que cotejé la información con la fuente",
+    "lote.confirmo_advertencias": "Confirmo las advertencias listadas",
+    "lote.sin_confirmar_ayuda": "Sin confirmar las advertencias se publican {n} bloques",
+    "lote.publicar_n": "Publicar {n} bloques",
+    "lote.ninguno": "Ningún bloque de los sorteos filtrados se puede publicar.",
+    "lote.avance": "{procesados} de {total} bloques procesados",
+    "lote.en_curso": (
+        "Hay una publicación de sorteos filtrados en curso, iniciada por {correo}: "
+        "{procesados} de {total} bloques."
+    ),
+    "lote.ver_avance": "Ver el avance",
+    "lote.terminado": (
+        "Se publicaron {publicados} bloques de {sorteos} sorteos; {fuera} quedaron fuera."
+    ),
+    "lote.publicados": "Publicados",
+    "lote.quedaron_fuera": "Quedaron fuera",
+    "lote.vencido": 'La confirmación venció. Vuelva a elegir "Publicar sorteos filtrados".',
+    "lote.estado_preparada": "Por confirmar",
+    "lote.estado_en_curso": "En curso",
+    "lote.estado_terminada": "Terminada",
+    "historial.publicacion_lote": "Publicación de sorteos filtrados",
+    "eliminar.accion": "Eliminar sorteo",
+    "eliminar.titulo": "¿Eliminar el sorteo N.º {numero}?",
+    "eliminar.se_elimina": "Se elimina:",
+    "eliminar.versiones": "Todas sus versiones de números y premios, y su historial de cambios.",
+    "eliminar.jugadas": "Se eliminan {n} jugadas de usuarios",
+    "eliminar.sin_jugadas": "No tiene jugadas de usuarios.",
+    "eliminar.irreversible": "Esta acción no se puede deshacer.",
+    "eliminar.publicado": (
+        "Este sorteo está publicado: desaparecerá de los resultados, los premios, "
+        "las estadísticas y las comparaciones de jugadas"
+    ),
+    "eliminar.escribir_numero": "Escriba el número del sorteo para confirmar",
+    "eliminar.numero_no_coincide": "El número no coincide con el del sorteo.",
+    "eliminar.hecho": "Se eliminó el sorteo N.º {numero}.",
+    "eliminar.en_uso": (
+        "El sorteo se está usando en una carga o en una publicación en curso. "
+        "Inténtelo cuando termine."
+    ),
+    "eliminar.no_existe": "El sorteo ya no existe.",
 }
 
 

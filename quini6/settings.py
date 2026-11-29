@@ -78,6 +78,7 @@ INSTALLED_APPS = [
     "jugadas",
     "estadisticas",
     "extracciones",
+    "cargas",  # [004] R-01
 ]
 
 MIDDLEWARE = [
@@ -89,7 +90,11 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "quini6.limite_cuerpo.LimiteCuerpo",  # [004] R-13: al final, antes de todo process_view
 ]
+
+# [004] R-13
+DATA_UPLOAD_MAX_NUMBER_FILES = 100
 
 ROOT_URLCONF = "quini6.urls"
 CSRF_FAILURE_VIEW = "quini6.vistas_error.csrf_fallido"

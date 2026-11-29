@@ -18,6 +18,7 @@ from django.contrib import messages
 from django.http import QueryDict
 from ninja import Router, Schema, Status
 
+from dominio.mensajes import mensaje
 from dominio.tipos import EstadoBloque, Modalidad, nombre_categoria
 from quini6 import idempotencia
 from quini6.api_base import FechaHora, ProblemaAPI, nivel
@@ -96,6 +97,50 @@ class VersionTrabajo(Schema):
     motivo_observacion: str
 
 
+class SorteoEnArchivoDTO(Schema):
+    """[004] RN-10: el estado del sorteo tal como lo informa el archivo."""
+
+    estado_texto: str
+    motivos: list[str]
+    combina_fuentes: bool
+    sin_corroborar: bool
+
+
+class DatoOrigenDTO(Schema):
+    """[004] R-10, P-02: se omite si el valor del dato cambió a mano después de la carga."""
+
+    clave: str
+    rotulo: str
+    procedencia: list[str]
+    discrepancia: str | None
+    observaciones: list[str]
+    marcas: list[str]
+
+
+class OrigenBloqueDTO(Schema):
+    """[004] FR-018, AC-2.2, AC-5.3 (contracts/api.md § 3)."""
+
+    archivo: str
+    carga: int
+    descarga: str | None
+    cargado_en: FechaHora
+    cargado_por: str
+    version_contrato: str
+    fuente_texto: str
+    sorteo: SorteoEnArchivoDTO
+    datos: list[DatoOrigenDTO]
+
+
+class ComparacionDatoDTO(Schema):
+    """[004] FR-019, AC-2.3: "Publicado vigente | Nuevo" por dato (textos ya formateados)."""
+
+    clave: str
+    rotulo: str
+    publicado: str
+    nuevo: str
+    cambia: bool
+
+
 class BloqueAdmin(Schema):
     bloque: str
     nombre: str
@@ -106,6 +151,8 @@ class BloqueAdmin(Schema):
     vigente: VersionVigente | None
     trabajo: VersionTrabajo | None
     acciones: list[str]
+    origen: OrigenBloqueDTO | None = None  # [004] FR-018
+    comparacion: list[ComparacionDatoDTO] | None = None  # [004] FR-019
 
 
 class ModalidadAdmin(Schema):
@@ -131,9 +178,192 @@ class SorteoAdmin(Schema):
     filas: list[FilaAdmin]
 
 
+class RevisionSorteoDTO(Schema):
+    """[004] contracts/api.md § 5.2: situación de revisión (RN-22), nunca guardada."""
+
+    situacion: (
+        str  # CON_ERRORES · PUBLICACION_INDIVIDUAL · CON_ADVERTENCIAS · LISTO · SIN_PENDIENTES
+    )
+    texto: str
+    bloques: int
+    clase: str
+    icono: str
+
+
 class PanelSorteo(SorteoAdmin):
     admite_jugadas: bool
     tiene_publicaciones: bool
+    revision: RevisionSorteoDTO | None = None  # [004] AC-7.5 (agregado compatible)
+
+
+class FiltrosSorteosDTO(Schema):
+    """[004] § 5.2: filtros aplicados (todos nulos si no se aplican)."""
+
+    anio: int | None = None
+    numero_desde: int | None = None
+    numero_hasta: int | None = None
+    fecha_desde: date | None = None
+    fecha_hasta: date | None = None
+    estado: str | None = None
+    revision: str | None = None
+    aplicados: int = 0
+    resumen_texto: str = ""
+
+
+class OpcionesFiltrosDTO(Schema):
+    anios: list[int]
+    estados: list[Opcion]
+    revisiones: list[Opcion]
+
+
+class SorteoListadoDTO(SorteoAdmin):
+    """[004] § 5.2: ``SorteoAdmin`` + situación de revisión y acciones del menú ⋮."""
+
+    revision: RevisionSorteoDTO
+    acciones: list[str]
+
+
+class PaginaSorteosAdmin(Schema):
+    elementos: list[SorteoListadoDTO]
+    pagina: int
+    paginas: int
+    total: int
+    desde: int
+    hasta: int
+    tiene_anterior: bool
+    tiene_siguiente: bool
+
+
+class AvanceLoteDTO(Schema):
+    procesados: int
+    total: int
+
+
+class LoteEnCursoDTO(Schema):
+    """[004] AC-8.10: la publicación en curso que ve cualquier administrador."""
+
+    id: int
+    creada_por: str
+    avance: AvanceLoteDTO
+    href: str
+
+
+class LoteTerminadoDTO(Schema):
+    """[004] AC-8.10 (U1): aviso de una sola vez para quien inició el lote."""
+
+    id: int
+    texto: str
+    href: str
+
+
+class ListadoSorteosAdminDTO(Schema):
+    filtros: FiltrosSorteosDTO
+    opciones: OpcionesFiltrosDTO
+    pagina: PaginaSorteosAdmin
+    lote_en_curso: LoteEnCursoDTO | None = None
+    lote_terminado: LoteTerminadoDTO | None = None
+
+
+class ConteoModalidadDTO(Schema):
+    modalidad: str
+    modalidad_texto: str
+    numeros: int
+    premios: int
+
+
+class ConteosLoteDTO(Schema):
+    sorteos: int
+    bloques: int
+    correcciones: int
+    con_advertencias: int
+    fuera: int
+    por_modalidad: list[ConteoModalidadDTO]
+
+
+class BloqueFueraDTO(Schema):
+    modalidad_texto: str
+    bloque_texto: str
+    motivos: list[str]
+
+
+class SorteoFueraDTO(Schema):
+    numero: int
+    bloques: list[BloqueFueraDTO]
+
+
+class PaginaSorteosFuera(Schema):
+    elementos: list[SorteoFueraDTO]
+    pagina: int
+    paginas: int
+    total: int
+    tiene_anterior: bool
+    tiene_siguiente: bool
+
+
+class AdvertenciaLoteDTO(Schema):
+    numero: int
+    modalidad_texto: str
+    bloque_texto: str
+    textos: list[str]
+
+
+class ResultadoLoteDTO(Schema):
+    publicados: int
+    sorteos_publicados: int
+    fuera: int
+
+
+class PublicacionLoteDTO(Schema):
+    """[004] contracts/api.md § 5.2."""
+
+    id: int
+    estado: str
+    estado_texto: str
+    creada_en: FechaHora
+    creada_por: str
+    vence_en: FechaHora | None
+    filtros: FiltrosSorteosDTO
+    sin_filtros: bool
+    conteos: ConteosLoteDTO
+    publicables_sin_advertencias: int
+    fuera: PaginaSorteosFuera
+    advertencias: list[AdvertenciaLoteDTO]
+    avance: AvanceLoteDTO
+    resultado: ResultadoLoteDTO | None
+    publicados: list[SorteoFueraDTO]
+    volver: str
+
+
+class EliminacionSorteoDTO(Schema):
+    """[004] contracts/api.md § 5.2: lo que informa la confirmación (cantidades, nunca cuentas)."""
+
+    numero: int
+    fecha: date
+    completitud_texto: str
+    revision: RevisionSorteoDTO
+    publicado: bool
+    versiones: int
+    jugadas: int
+    requiere_numero: bool
+    en_uso: bool
+
+
+class EliminarEntrada(Schema):
+    numero_confirmado: int | str | None = None
+
+
+class SorteoEliminadoDTO(Schema):
+    numero: int
+    jugadas: int
+
+
+class PrepararLoteEntrada(Schema):
+    filtros: dict[str, str] = {}
+
+
+class ConfirmarLoteEntrada(Schema):
+    cotejo: bool = False
+    advertencias: bool = False
 
 
 class FormularioSorteo(Schema):
@@ -172,6 +402,16 @@ class RevisionPublicacion(Schema):
     bloqueantes: list[str]
     advertencias: list[str]
     formulario: FormularioDTO
+    origen: OrigenBloqueDTO | None = None  # [004] FR-018
+    comparacion: list[ComparacionDatoDTO] | None = None  # [004] FR-019
+
+
+class OrigenCambioDTO(Schema):
+    """[004] R-09, AC-5.1, AC-5.2: de qué carga y archivo viene un cambio."""
+
+    carga: int
+    archivo: str
+    version_contrato: str
 
 
 class CambioRegistrado(Schema):
@@ -183,6 +423,7 @@ class CambioRegistrado(Schema):
     autor: str
     motivo: str
     fuente: str
+    origen: OrigenCambioDTO | None = None  # [004] AC-5.1, AC-5.2
 
 
 class DatosFormulario(Schema):
@@ -362,6 +603,8 @@ def _bloque(mc, bloque: str) -> dict:
             "motivo_observacion": trabajo.motivo_observacion or "",
         },
         "acciones": _acciones(estado, trabajo, vigente),
+        "origen": consultas.origen_de_bloque(trabajo or vigente),
+        "comparacion": consultas.comparacion_de_bloque(trabajo),
     }
 
 
@@ -386,11 +629,72 @@ def sorteo_dto(concurso: Concurso) -> dict:
     }
 
 
+def revision_dto(revision) -> dict:
+    vista = consultas.vista_revision(revision)
+    return {k: vista[k] for k in ("situacion", "texto", "bloques", "clase", "icono")}
+
+
 def panel_dto(concurso: Concurso) -> dict:
     return {
         **sorteo_dto(concurso),
         "admite_jugadas": consultas.admite_jugadas(concurso),
         "tiene_publicaciones": consultas.tiene_publicaciones(concurso),
+        # [004] AC-7.5: la misma situación que la columna "Revisión".
+        "revision": revision_dto(servicios.revision_de_sorteos([concurso.id])[concurso.id]),
+    }
+
+
+def _filas_listado(resumen) -> list[dict]:
+    """Filas por modalidad desde el resumen plano del listado (R-22): sin versiones ni categorías;
+    ``vigente`` y ``trabajo`` no se informan en el listado (sí en el panel)."""
+    filas = []
+    for modalidad, bloques in resumen.modalidades:
+        filas.append(
+            {
+                "modalidad": _modalidad(modalidad),
+                "bloques": [
+                    {
+                        "bloque": b.bloque,
+                        "nombre": NOMBRE_BLOQUE[b.bloque],
+                        "estado": {
+                            "codigo": b.estado.value,
+                            "texto": TEXTO_ESTADO_ADMIN[b.estado],
+                            "clase": CLASE_ESTADO[b.estado],
+                        },
+                        "en_revision": b.estado is EstadoBloque.EN_REVISION,
+                        "motivo_revision": "",
+                        "correccion_en_preparacion": b.correccion_en_preparacion,
+                        "vigente": None,
+                        "trabajo": None,
+                        "acciones": [],
+                    }
+                    for b in bloques
+                ],
+            }
+        )
+    return filas
+
+
+def _filtros_dto(filtros) -> dict:
+    parametros = filtros.a_parametros()
+    return {
+        "anio": filtros.anio,
+        "numero_desde": filtros.numero_desde,
+        "numero_hasta": filtros.numero_hasta,
+        "fecha_desde": filtros.fecha_desde,
+        "fecha_hasta": filtros.fecha_hasta,
+        "estado": parametros.get("estado"),
+        "revision": parametros.get("revision"),
+        "aplicados": filtros.aplicados,
+        "resumen_texto": consultas.texto_resumen_filtros(filtros),
+    }
+
+
+def _opciones_filtros(anios: list[int]) -> dict:
+    return {
+        "anios": anios,
+        "estados": [{"valor": v, "texto": t} for v, t in consultas.opciones_estado()],
+        "revisiones": [{"valor": v, "texto": t} for v, t in consultas.opciones_revision()],
     }
 
 
@@ -432,6 +736,203 @@ def _panel(request, numero: int) -> dict:
 def listar(request):
     concursos = consultas.con_versiones(Concurso.objects.order_by("-fecha_sorteo", "-numero"))
     return [sorteo_dto(c) for c in concursos]
+
+
+@router.get("/admin/sorteos/listado/", response=ListadoSorteosAdminDTO)
+@nivel("A")
+def listado(
+    request,
+    anio: str = "",
+    numero_desde: str = "",
+    numero_hasta: str = "",
+    fecha_desde: str = "",
+    fecha_hasta: str = "",
+    estado: str = "",
+    revision: str = "",
+    pagina: str = "",
+):
+    """[004] FR-030 a FR-033, contracts/api.md § 5.1: listado filtrado y paginado (50 por
+    página). Operación nueva: ``GET /admin/sorteos/`` no cambia (R-26). Filtros inválidos →
+    ``422`` por campo con las claves ``listado.*`` y las opciones del formulario (FR-032)."""
+    from dominio.filtros_sorteos import ErroresFiltros, leer_filtros
+    from quini6.api_base import error_de_campo
+
+    anios = consultas.anios_con_sorteos()
+    parametros = {
+        "anio": anio,
+        "numero_desde": numero_desde,
+        "numero_hasta": numero_hasta,
+        "fecha_desde": fecha_desde,
+        "fecha_hasta": fecha_hasta,
+        "estado": estado,
+        "revision": revision,
+    }
+    filtros = leer_filtros(parametros, anios)
+    if isinstance(filtros, ErroresFiltros):
+        raise ProblemaAPI(
+            422,
+            "api.detalle_validacion",
+            tipo="validacion",
+            errores=[error_de_campo(c, clave) for c, clave in filtros.por_campo.items()],
+            opciones=_opciones_filtros(anios),
+        )
+    resultado = consultas.listado_admin(filtros, pagina)
+    desde = (resultado.pagina - 1) * consultas.TAMANO_PAGINA_SORTEOS + 1 if resultado.total else 0
+    elementos = [
+        {
+            "numero": s.concurso.numero,
+            "fecha": s.concurso.fecha_sorteo,
+            "completitud": {"codigo": s.completitud, "texto": s.texto_completitud},
+            "filas": _filas_listado(s.resumen),
+            "revision": revision_dto(s.revision),
+            "acciones": ["ver", "eliminar"],  # [004] AC-9.1
+        }
+        for s in resultado.elementos
+    ]
+    from resultados import lotes
+    from resultados.views_admin import aviso_lote_terminado
+
+    en_curso = lotes.lote_en_curso()
+    return {
+        "filtros": _filtros_dto(filtros),
+        "opciones": _opciones_filtros(anios),
+        "lote_en_curso": None
+        if en_curso is None
+        else {
+            "id": en_curso["lote"].pk,
+            "creada_por": en_curso["correo"],
+            "avance": en_curso["avance"],
+            "href": f"{BASE_HTML}/publicaciones/{en_curso['lote'].pk}/",
+        },
+        "lote_terminado": aviso_lote_terminado(request.user),
+        "pagina": {
+            "elementos": elementos,
+            "pagina": resultado.pagina,
+            "paginas": resultado.paginas,
+            "total": resultado.total,
+            "desde": desde,
+            "hasta": desde + len(elementos) - 1 if elementos else 0,
+            "tiene_anterior": resultado.tiene_anterior,
+            "tiene_siguiente": resultado.tiene_siguiente,
+        },
+    }
+
+
+def _lote_dto(request, lote, pagina=None) -> dict:
+    from dominio.filtros_sorteos import ErroresFiltros, FiltrosSorteos, leer_filtros
+    from resultados import lotes
+    from resultados.views_admin import _volver_de_lote
+
+    detalle = lotes.detalle_lote(lote, pagina)
+    filtros = leer_filtros(lote.filtros or {}, consultas.anios_con_sorteos())
+    if isinstance(filtros, ErroresFiltros):
+        filtros = FiltrosSorteos()
+    fuera = detalle["fuera"]
+    return {
+        "id": lote.pk,
+        "estado": lote.estado,
+        "estado_texto": mensaje(f"lote.estado_{lote.estado.lower()}"),
+        "creada_en": lote.creada_en,
+        "creada_por": lote.creada_por.email,
+        "vence_en": lote.vence_en if lote.estado == lote.Estado.PREPARADA else None,
+        "filtros": _filtros_dto(filtros),
+        "sin_filtros": detalle["sin_filtros"],
+        "conteos": detalle["conteos"],
+        "publicables_sin_advertencias": detalle["publicables_sin_advertencias"],
+        "fuera": {
+            "elementos": fuera.elementos,
+            "pagina": fuera.pagina,
+            "paginas": fuera.paginas,
+            "total": fuera.total,
+            "tiene_anterior": fuera.tiene_anterior,
+            "tiene_siguiente": fuera.tiene_siguiente,
+        },
+        "advertencias": detalle["advertencias"],
+        "avance": detalle["avance"],
+        "resultado": detalle["resultado"],
+        "publicados": detalle["publicados"],
+        "volver": _volver_de_lote(lote),
+    }
+
+
+def _lote_visible(request, id: int):
+    from resultados import lotes
+
+    lote = lotes.lote_de_sesion(id, request.session.session_key)
+    if lote is None:
+        raise ProblemaAPI(404, "lote.vencido", tipo="no-encontrado")
+    return lote
+
+
+@router.post("/admin/sorteos/publicaciones/", response={201: PublicacionLoteDTO})
+@nivel("A", ruta_pendiente=f"{BASE_HTML}/")
+def preparar_publicacion(request, datos: PrepararLoteEntrada):
+    """[004] FR-034, FR-035, contracts/api.md § 5.1. ⟳ ``Idempotency-Key``. No escribe en
+    resultados; filtros inválidos → ``422`` por campo."""
+    from dominio.filtros_sorteos import ErroresFiltros, leer_filtros
+    from quini6.api_base import error_de_campo
+    from resultados import lotes
+
+    clave, anterior = idempotencia.anterior_api(request, "lote.preparar")
+    if anterior is not None:
+        return Status(201, _lote_dto(request, _lote_visible(request, int(anterior["resultado"]))))
+    filtros = leer_filtros(datos.filtros, consultas.anios_con_sorteos())
+    if isinstance(filtros, ErroresFiltros):
+        raise ProblemaAPI(
+            422,
+            "api.detalle_validacion",
+            tipo="validacion",
+            errores=[error_de_campo(c, k) for c, k in filtros.por_campo.items()],
+        )
+    if not request.session.session_key:
+        request.session.save()
+    lote = lotes.preparar_lote(request.user, request.session.session_key, filtros)
+    if clave is not None:
+        idempotencia.registrar(request, clave, "lote.preparar", str(lote.pk))
+    return Status(201, _lote_dto(request, lote))
+
+
+@router.get("/admin/sorteos/publicaciones/{id}/", response=PublicacionLoteDTO)
+@nivel("A")
+def ver_publicacion(request, id: int, pagina: str = ""):
+    """[004] AC-8.2, AC-8.5, AC-8.10: ``404 lote.vencido`` si venció o es de otra sesión."""
+    from resultados.views_admin import aviso_lote_terminado
+
+    lote = _lote_visible(request, id)
+    if lote.estado == lote.Estado.TERMINADA and lote.creada_por_id == request.user.pk:
+        aviso_lote_terminado(request.user, lote)
+    return _lote_dto(request, lote, pagina)
+
+
+@router.post(
+    "/admin/sorteos/publicaciones/{id}/confirmar/",
+    response={200: PublicacionLoteDTO, 202: PublicacionLoteDTO},
+)
+@nivel("A", ruta_pendiente=f"{BASE_HTML}/publicaciones/{{id}}/")
+def confirmar_publicacion(request, id: int, datos: ConfirmarLoteEntrada):
+    """[004] AC-8.3, AC-8.4, AC-8.9. ⟳ ``Idempotency-Key``: ``202`` al confirmar, ``200`` si ya
+    estaba confirmado; ``422`` campo ``cotejo`` o ``lote.ninguno``; ``404 lote.vencido``."""
+    from quini6.api_base import error_de_campo
+    from resultados import lotes
+
+    lote = _lote_visible(request, id)
+    clave, anterior = idempotencia.anterior_api(request, "lote.confirmar")
+    if anterior is not None or lote.estado != lote.Estado.PREPARADA:
+        return Status(200, _lote_dto(request, lote))
+    resultado = lotes.confirmar_lote(request.user, lote, datos.cotejo, datos.advertencias)
+    if isinstance(resultado, lotes.ErrorLote):
+        if resultado.clave == "lote.vencido":
+            raise ProblemaAPI(404, "lote.vencido", tipo="no-encontrado")
+        if resultado.campo:
+            errores = [
+                {"campo": resultado.campo, "codigo": resultado.clave, "mensaje": resultado.texto}
+            ]
+        else:
+            errores = [error_de_campo("", resultado.clave)]
+        raise ProblemaAPI(422, "api.detalle_validacion", tipo="validacion", errores=errores)
+    if clave is not None:
+        idempotencia.registrar(request, clave, "lote.confirmar", str(resultado.pk))
+    return Status(202, _lote_dto(request, resultado))
 
 
 @router.get("/admin/sorteos/nuevo/", response=FormularioSorteo)
@@ -514,6 +1015,69 @@ def modificar(request, numero: int, datos: DatosFormulario):
     return _panel(request, numero)
 
 
+def _sorteo_o_no_existe(numero: int) -> Concurso:
+    concurso = Concurso.objects.filter(numero=numero).first()
+    if concurso is None:
+        raise ProblemaAPI(404, "eliminar.no_existe", tipo="no-encontrado")
+    return concurso
+
+
+@router.get("/admin/sorteos/{numero}/eliminar/", response=EliminacionSorteoDTO)
+@nivel("A")
+def datos_eliminar(request, numero: int):
+    """[004] AC-9.2, AC-9.3: datos de la confirmación; no modifica nada (NFR-010)."""
+    concurso = _sorteo_o_no_existe(numero)
+    datos = servicios.datos_eliminacion(concurso)
+    return {
+        "numero": concurso.numero,
+        "fecha": concurso.fecha_sorteo,
+        "completitud_texto": consultas.TEXTO_COMPLETITUD[
+            consultas.completitud(consultas.cargar_concurso(numero))
+        ],
+        "revision": revision_dto(servicios.revision_de_sorteos([concurso.id])[concurso.id]),
+        **datos,
+    }
+
+
+@router.post("/admin/sorteos/{numero}/eliminar/", response=SorteoEliminadoDTO)
+@nivel("A", ruta_pendiente=f"{BASE_HTML}/{{numero}}/eliminar/")
+def eliminar(request, numero: int, datos: EliminarEntrada):
+    """[004] AC-9.3, AC-9.4, AC-9.7, AC-9.9. ⟳ ``Idempotency-Key``. ``422`` campo
+    ``numero_confirmado``; ``409 eliminar.en_uso``; ``404 eliminar.no_existe``."""
+    from dominio.mensajes import MENSAJES
+
+    clave, anterior = idempotencia.anterior_api(request, "sorteo.eliminar")
+    if anterior is not None:
+        numero_anterior, jugadas = anterior["resultado"].split(":")
+        return {"numero": int(numero_anterior), "jugadas": int(jugadas)}
+    concurso = _sorteo_o_no_existe(numero)
+    resultado = servicios.eliminar_concurso(request.user, concurso, datos.numero_confirmado)
+    if isinstance(resultado, servicios.ErrorResultados):
+        texto = resultado.mensajes[0]
+        if texto == MENSAJES["eliminar.no_existe"]:
+            raise ProblemaAPI(404, "eliminar.no_existe", tipo="no-encontrado")
+        if texto == MENSAJES["eliminar.en_uso"]:
+            raise ProblemaAPI(409, "eliminar.en_uso", tipo="conflicto")
+        raise ProblemaAPI(
+            422,
+            "api.detalle_validacion",
+            tipo="validacion",
+            errores=[
+                {
+                    "campo": "numero_confirmado",
+                    "codigo": "eliminar.numero_no_coincide",
+                    "mensaje": texto,
+                }
+            ],
+        )
+    messages.success(request, mensaje("eliminar.hecho", numero=resultado.numero))
+    if clave is not None:
+        idempotencia.registrar(
+            request, clave, "sorteo.eliminar", f"{resultado.numero}:{resultado.jugadas}"
+        )
+    return {"numero": resultado.numero, "jugadas": resultado.jugadas}
+
+
 @router.get("/admin/sorteos/{numero}/historial/", response=list[CambioRegistrado])
 @nivel("A")
 def historial(request, numero: int):
@@ -529,6 +1093,7 @@ def historial(request, numero: int):
             "autor": c.autor.email,
             "motivo": c.motivo or "—",
             "fuente": c.fuente or "—",
+            "origen": c.origen,
         }
         for c in consultas.historial_cambios(_concurso(numero))
     ]
@@ -726,6 +1291,8 @@ def _revision(numero, m, bloque, trabajo, form) -> dict:
         "bloqueantes": [b.texto for b in bloqueantes],
         "advertencias": [a.texto for a in advertencias],
         "formulario": formulario_dto(form),
+        "origen": consultas.origen_de_bloque(trabajo),
+        "comparacion": consultas.comparacion_de_bloque(trabajo),
     }
 
 

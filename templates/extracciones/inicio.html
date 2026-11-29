@@ -2,6 +2,7 @@
 {% load ui %}
 {% block titulo %}Extracción histórica de sorteos{% endblock %}
 {% block contenido %}
+{% ruta_navegacion "adm.titulo" "/administracion/" "adm.opcion_sorteos" "/administracion/concursos/" "adm.extraer" %}
 {% msg "nav.volver_sorteos" as t %}{% include "ui/_volver.html" with href="/administracion/concursos/" texto=t %}
 <h1>Extracción histórica de sorteos</h1>
 {% include "extracciones/_pantalla.html" %}

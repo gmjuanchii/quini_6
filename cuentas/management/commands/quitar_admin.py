@@ -1,8 +1,12 @@
-"""Quita el permiso de administrador a una cuenta existente (contracts/comandos.md, RN-37)."""
+"""Quita el permiso de administrador a una cuenta existente ([001] contracts/comandos.md, RN-37;
+[004] AC-4.8, RN-18: usa ``cuentas.servicios.quitar_permiso`` con autor "consola" y nunca deja la
+aplicación sin administradores)."""
 
 from django.core.management.base import BaseCommand, CommandError
 
+from cuentas import servicios
 from cuentas.models import Usuario, UsuarioManager
+from dominio.mensajes import mensaje
 
 
 class Command(BaseCommand):
@@ -13,9 +17,10 @@ class Command(BaseCommand):
 
     def handle(self, *args, **opciones):
         correo = UsuarioManager.normalizar(opciones["correo"])
-        usuario = Usuario.objects.filter(email=correo).first()
-        if usuario is None:
-            raise CommandError(f"No existe una cuenta con el correo {correo}.", returncode=1)
-        usuario.es_administrador = False
-        usuario.save(update_fields=["es_administrador"])
-        self.stdout.write(f"Se quitó el permiso de administrador a {correo}.")
+        cuenta = Usuario.objects.filter(email=correo).first()
+        if cuenta is None:
+            raise CommandError(mensaje("permisos.no_existe"), returncode=1)
+        resultado = servicios.quitar_permiso(None, cuenta)
+        if isinstance(resultado, servicios.ErrorPermiso):
+            raise CommandError(mensaje(resultado.clave), returncode=1)
+        self.stdout.write(mensaje("permisos.quitado", correo=resultado.email))

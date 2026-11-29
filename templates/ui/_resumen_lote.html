@@ -1,0 +1,43 @@
+{% load ui %}{% comment %}
+ResumenLote ([004] AC-8.2, AC-8.3, AC-8.5, AC-8.8, contracts/componentes.md § 4.1). Recibe el detalle
+de resultados.lotes.detalle_lote: conteos (con la tabla por modalidad del hallazgo U2), "Quedan fuera"
+agrupado por sorteo y paginado, "Advertencias" y, terminada, "Publicados" y "Quedaron fuera".
+Encabezados para navegar por títulos y listas reales.
+{% endcomment %}<section class="flex flex-col gap-4" data-resumen-lote>
+  {% if lote.estado != "TERMINADA" %}
+  <dl class="m-0 grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
+    <div class="flex justify-between gap-3"><dt>{% msg "lote.conteo_sorteos" %}</dt><dd class="m-0 cifras font-semibold">{{ conteos.sorteos }}</dd></div>
+    <div class="flex justify-between gap-3"><dt>{% msg "lote.conteo_bloques" %}</dt><dd class="m-0 cifras font-semibold">{{ conteos.bloques }}</dd></div>
+    <div class="flex justify-between gap-3"><dt>{% msg "lote.conteo_correcciones" %}</dt><dd class="m-0 cifras font-semibold">{{ conteos.correcciones }}</dd></div>
+    <div class="flex justify-between gap-3"><dt>{% msg "lote.conteo_advertencias" %}</dt><dd class="m-0 cifras font-semibold">{{ conteos.con_advertencias }}</dd></div>
+    <div class="flex justify-between gap-3"><dt>{% msg "lote.conteo_fuera" %}</dt><dd class="m-0 cifras font-semibold">{{ conteos.fuera }}</dd></div>
+  </dl>
+  {% if conteos.por_modalidad %}
+  <table class="apilable" data-por-modalidad>
+    <caption class="text-left font-semibold">{% msg "lote.por_modalidad" %}</caption>
+    <thead><tr><th scope="col" class="px-3 py-2 text-left">{% msg "lote.col_modalidad" %}</th><th scope="col" class="px-3 py-2 text-right">{% msg "lote.col_numeros" %}</th><th scope="col" class="px-3 py-2 text-right">{% msg "lote.col_premios" %}</th></tr></thead>
+    <tbody>{% for m in conteos.por_modalidad %}<tr><th scope="row" data-rotulo="{% msg 'lote.col_modalidad' %}" class="px-3 py-2 text-left font-medium">{{ m.modalidad_texto }}</th><td data-rotulo="{% msg 'lote.col_numeros' %}" class="cifras px-3 py-2 text-right">{{ m.numeros }}</td><td data-rotulo="{% msg 'lote.col_premios' %}" class="cifras px-3 py-2 text-right">{{ m.premios }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% endif %}
+  {% else %}
+  <h2 class="m-0 text-xl font-semibold">{% msg "lote.publicados" %}</h2>
+  {% if publicados %}<ul class="m-0 flex flex-col gap-1 pl-5">{% for g in publicados %}<li>{% msg "rot.sorteo_numero" numero=g.numero %}: {% for b in g.bloques %}{{ b.modalidad_texto }} ({{ b.bloque_texto|lower }}){% if not forloop.last %} · {% endif %}{% endfor %}</li>{% endfor %}</ul>{% else %}<p class="m-0">—</p>{% endif %}
+  {% endif %}
+
+  {% if fuera.elementos %}
+  <h2 class="m-0 text-xl font-semibold">{% if lote.estado == "TERMINADA" %}{% msg "lote.quedaron_fuera" %}{% else %}{% msg "lote.fuera" %}{% endif %}</h2>
+  {% for g in fuera.elementos %}
+    <h3 class="m-0 text-base font-semibold">{% msg "rot.sorteo_numero" numero=g.numero %}</h3>
+    <ul class="m-0 flex flex-col gap-1 pl-5">{% for b in g.bloques %}<li><span class="font-medium">{{ b.modalidad_texto }} · {{ b.bloque_texto }}</span>{% for m in b.motivos %}: {{ m }}{% endfor %}</li>{% endfor %}</ul>
+  {% endfor %}
+  {% include "ui/_paginacion.html" with pagina=fuera parametros=parametros_paginacion %}
+  {% endif %}
+
+  {% if advertencias and lote.estado == "PREPARADA" %}
+  <h2 class="m-0 text-xl font-semibold">{% msg "lote.advertencias" %}</h2>
+  {% for a in advertencias %}
+    <h3 class="m-0 text-base font-semibold">{% msg "rot.sorteo_numero" numero=a.numero %} · {{ a.modalidad_texto }} · {{ a.bloque_texto }}</h3>
+    <ul class="m-0 flex flex-col gap-1 pl-5">{% for t in a.textos %}<li>{{ t }}</li>{% endfor %}</ul>
+  {% endfor %}
+  {% endif %}
+</section>

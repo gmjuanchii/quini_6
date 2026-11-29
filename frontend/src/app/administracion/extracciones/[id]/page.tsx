@@ -9,6 +9,7 @@ import Link from "next/link";
 
 import { apiServidor } from "@/api/servidor";
 import { BackLink } from "@/components/back-link";
+import { RutaNavegacion } from "@/components/ruta-navegacion";
 import { Callout } from "@/components/callout";
 import { Icono } from "@/components/icono";
 import { ProgressPanel } from "@/components/progress-panel";
@@ -57,6 +58,14 @@ export default async function DetalleExtraccion({ params }: Props) {
 
   return (
     <>
+      <RutaNavegacion
+        niveles={[
+          { texto: msg("adm.titulo"), href: "/administracion/" },
+          { texto: msg("adm.opcion_sorteos"), href: "/administracion/concursos/" },
+          { texto: msg("adm.extraer"), href: "/administracion/extracciones/" },
+          { texto: msg("rot.extraccion_del", { fecha_hora: fechaHora(e.iniciada_en) }) },
+        ]}
+      />
       <BackLink href={BASE} texto={msg("nav.volver_extracciones")} />
       <h1>{msg("ext.titulo")}</h1>
       {/* [003] AC-1.5: la misma etiqueta que en el listado y, debajo, su explicación (RN-02). */}

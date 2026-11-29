@@ -1,4 +1,5 @@
-"""Cuenta de usuario (data-model.md, FR-015, NFR-005, RN-37, RN-39)."""
+"""Cuenta de usuario (data-model.md, FR-015, NFR-005, RN-37, RN-39) e historial de permisos
+([004] data-model § 1.4, RN-19)."""
 
 from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
 from django.db import models
@@ -44,3 +45,42 @@ class Usuario(AbstractBaseUser):
 
     def __str__(self) -> str:
         return self.email
+
+
+class CambioPermisoQuerySet(models.QuerySet):
+    """[004] RN-19: el historial de permisos es de solo agregado."""
+
+    def update(self, **kwargs):
+        raise PermissionError("El historial de permisos es de solo agregado.")
+
+    def delete(self):
+        raise PermissionError("El historial de permisos es de solo agregado.")
+
+
+class CambioPermiso(models.Model):
+    """[004] RN-19, FR-024: cada otorgamiento y cada quita del permiso de administrador, con su
+    autor (nulo = "consola") y la cuenta afectada. Del más reciente al más antiguo (AC-4.7)."""
+
+    class Accion(models.TextChoices):
+        OTORGAR = "OTORGAR", "Otorgó el permiso"
+        QUITAR = "QUITAR", "Quitó el permiso"
+
+    fecha_hora = models.DateTimeField(default=timezone.now)
+    autor = models.ForeignKey(
+        Usuario, on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+    cuenta = models.ForeignKey(Usuario, on_delete=models.PROTECT, related_name="+")
+    accion = models.CharField(max_length=8, choices=Accion.choices)
+
+    objects = CambioPermisoQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["-fecha_hora", "-id"]
+
+    def save(self, *args, **kwargs):
+        if self.pk is not None:
+            raise PermissionError("El historial de permisos es de solo agregado.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise PermissionError("El historial de permisos es de solo agregado.")

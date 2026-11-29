@@ -22,6 +22,8 @@ test("crear, cargar, observar, resolver, publicar y ver el historial de un sorte
 
   // Escenario C: crear el sorteo y el duplicado.
   await page.getByRole("link", { name: msg("admin.crear") }).first().click();
+  // [004] T090, AC-1.12: "Cargar sorteo" lleva a la carga de archivos; la carga manual es "Cargar a mano".
+  await page.getByRole("link", { name: msg("carga.manual") }).click();
   await page.getByLabel("Número de sorteo").fill(numero);
   await page.getByRole("textbox", { name: "Fecha del sorteo" }).fill("15/01/2025");
   await page.getByLabel("Tradicional – Primer Sorteo").check();

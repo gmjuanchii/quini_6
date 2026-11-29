@@ -1,0 +1,14 @@
+{% load ui %}{% comment %}
+[004] FR-017, R-07: ProgressPanel de una carga confirmada ([003] AC-3.2, como
+templates/extracciones/_avance.html). En curso se pide de nuevo cada 3 s con HTMX (el servidor
+responde solo este bloque); al terminar, el bloque ya no trae el disparador. Debajo, el resultado de
+cada archivo ya procesado (y, al terminar, el resumen final de todos). Sin scripts, se actualiza al
+recargar la página.
+{% endcomment %}<div id="avance-carga" class="flex flex-col gap-4"{% if carga.estado == "EN_CURSO" %} data-en-curso="1" hx-get="/administracion/cargas/{{ carga.pk }}/" hx-trigger="every 3s" hx-swap="outerHTML"{% endif %}>
+  <div class="flex min-h-20 flex-col gap-2 rounded-card border-l-4 {% if carga.estado == 'EN_CURSO' %}border-primary{% else %}border-border{% endif %} bg-surface p-4 shadow-1" role="status" aria-live="polite">
+    <p class="m-0 flex items-center gap-2 font-semibold">{% if carga.estado == "EN_CURSO" %}{% icono "loader-circle" clase="size-4 shrink-0 motion-safe:animate-spin" %}{% else %}{% icono "circle-check" clase="size-4 shrink-0" %}{% endif %}<span>{{ estado_texto }}</span></p>
+    <p id="avance-carga-texto" class="m-0">{% msg "carga.avance" procesados=avance.procesados total=avance.total %}</p>
+    <progress class="barra-avance h-3 w-full accent-primary" value="{{ avance.procesados }}" max="{{ avance.total }}" aria-labelledby="avance-carga-texto">{{ avance.procesados }}</progress>
+  </div>
+  <div class="flex flex-col gap-4">{% for v in archivos %}{% if v.procesado %}{% include "ui/_resumen_archivo.html" %}{% endif %}{% endfor %}</div>
+</div>

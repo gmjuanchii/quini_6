@@ -99,3 +99,36 @@ export async function llamarApi(
   const datos = tipo.includes("json") ? await respuesta.json() : null;
   return { response: respuesta, datos };
 }
+
+/**
+ * [004] R-17: envío `multipart/form-data` (subida de archivos) con la misma sesión, CSRF, origen y
+ * reenvío de cookies que `apiServidor()`. El `FormData` se serializa con `new Response(formData)`:
+ * así se obtienen el cuerpo completo y el `Content-Type` con su separador, y el cuerpo viaja entero
+ * con `Content-Length` (Django no lee cuerpos enviados por partes).
+ */
+export async function llamarApiMultipart(
+  ruta: string,
+  datos: FormData,
+  extra: Record<string, string> = {},
+): Promise<{ response: Response; datos: unknown }> {
+  const almacen = await cookies();
+  const csrf = almacen.get("csrftoken")?.value;
+  const serializado = new Response(datos);
+  const cuerpo = await serializado.arrayBuffer();
+  const cabeceras: Record<string, string> = {
+    cookie: cabeceraCookie(almacen.getAll()),
+    "Content-Type": serializado.headers.get("content-type") ?? "multipart/form-data",
+    ...extra,
+  };
+  if (csrf) cabeceras["X-CSRFToken"] = csrf;
+  if (ORIGEN_PUBLICO) cabeceras.Origin = ORIGEN_PUBLICO;
+  const respuesta = await fetch(`${API_INTERNA}${ruta}`, {
+    method: "POST",
+    headers: cabeceras,
+    body: cuerpo,
+    cache: "no-store",
+  });
+  await reenviarCookies(respuesta);
+  const tipo = respuesta.headers.get("content-type") ?? "";
+  return { response: respuesta, datos: tipo.includes("json") ? await respuesta.json() : null };
+}

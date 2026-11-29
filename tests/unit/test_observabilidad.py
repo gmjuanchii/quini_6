@@ -21,4 +21,3 @@ def test_filtra_datos_personales_y_formularios():
     assert pedido["headers"] == {"User-Agent": "d"}
     assert "user" not in filtrado
     assert filtrado["message"] == f"Falló para {OCULTO}"
-

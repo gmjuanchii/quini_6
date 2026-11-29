@@ -9,6 +9,7 @@ import type { Metadata } from "next";
 import { apiServidor } from "@/api/servidor";
 import type { components } from "@/api/esquema";
 import { BackLink } from "@/components/back-link";
+import { RutaNavegacion } from "@/components/ruta-navegacion";
 import { Callout } from "@/components/callout";
 import { dosDigitos, fecha, fechaHora, pesos } from "@/lib/formato";
 import { msg } from "@/lib/mensajes";
@@ -102,6 +103,18 @@ export default async function SorteoExtraido({ params }: Props) {
 
   return (
     <>
+      <RutaNavegacion
+        niveles={[
+          { texto: msg("adm.titulo"), href: "/administracion/" },
+          { texto: msg("adm.opcion_sorteos"), href: "/administracion/concursos/" },
+          { texto: msg("adm.extraer"), href: "/administracion/extracciones/" },
+          {
+            texto: msg("rot.extraccion_del", { fecha_hora: fechaHora(e.iniciada_en) }),
+            href: `/administracion/extracciones/${e.id}/`,
+          },
+          { texto: msg("rot.sorteo_numero", { numero: s.numero }) },
+        ]}
+      />
       <BackLink
         href={`/administracion/extracciones/${e.id}/`}
         texto={msg("nav.volver_extraccion", { fecha_hora: fechaHora(e.iniciada_en) })}
@@ -169,12 +182,7 @@ export default async function SorteoExtraido({ params }: Props) {
                 </td>
                 <td data-rotulo={msg("rot.direccion_consultada")}>
                   {f.url ? (
-                    <a
-                      className="break-all"
-                      href={f.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
+                    <a className="break-all" href={f.url} target="_blank" rel="noopener noreferrer">
                       {f.url}
                     </a>
                   ) : (

@@ -35,12 +35,22 @@ export const boton = cva(d.boton.base, {
   defaultVariants: { variante: "principal", tamano: "md" },
 });
 
+/** [004] AC-7.1: las variantes de `InsigniaRevision` también salen de `ui/variantes.json`. */
+export type VarianteInsignia =
+  | "info"
+  | "success"
+  | "warning"
+  | "danger"
+  | "neutral"
+  | "revision-error"
+  | "revision-individual"
+  | "revision-advertencia"
+  | "revision-listo"
+  | "revision-sin-pendientes";
+
 export const insignia = cva(d.insignia.base, {
   variants: {
-    variante: d.insignia.variantes as Record<
-      "info" | "success" | "warning" | "danger" | "neutral",
-      string
-    >,
+    variante: d.insignia.variantes as Record<VarianteInsignia, string>,
   },
   defaultVariants: { variante: "neutral" },
 });

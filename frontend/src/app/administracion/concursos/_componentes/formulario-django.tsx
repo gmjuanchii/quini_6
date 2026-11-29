@@ -228,11 +228,11 @@ export function FormularioDjango({
           </Callout>
         )}
         <Campos
-        formulario={actual}
-        disposicion={disposicion}
-        advertencias={advertencias}
-        prefijo={prefijo}
-      />
+          formulario={actual}
+          disposicion={disposicion}
+          advertencias={advertencias}
+          prefijo={prefijo}
+        />
         <div className="my-3 flex flex-wrap items-center gap-2">
           <BotonEnviar variante={variante} trabajando={enviando} textoTrabajando={trabajando}>
             {boton}

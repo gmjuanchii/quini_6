@@ -4,6 +4,144 @@
  */
 
 export interface paths {
+    "/api/v1/admin/cargas/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar
+         * @description [004] AC-5.4: cargas confirmadas, de la más reciente a la más antigua, y los límites.
+         */
+        get: operations["cargas_api_listar"];
+        put?: never;
+        /**
+         * Subir
+         * @description [004] FR-006, FR-007, FR-016, AC-1.11: multipart con el campo ``archivos`` repetido →
+         *     201 En revisión; 422 por campo ``archivos``. ⟳ ``Idempotency-Key``. El 413 por cuerpo
+         *     excedido lo responde ``quini6.limite_cuerpo`` antes de leerlo.
+         */
+        post: operations["cargas_api_subir"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/cargas/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Detalle
+         * @description [004] FR-007, FR-017: revisión previa, avance o resumen final. 404 si no existe, venció o
+         *     es de otra sesión (R-06).
+         */
+        get: operations["cargas_api_detalle"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/cargas/{id}/confirmar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirmar
+         * @description [004] FR-009, FR-014, AC-1.10: 202 En curso; repetir → 200 el mismo ``CargaDetalle``;
+         *     404 ``carga.revision_vencida`` (Next.js agrega el aviso con ``…/cargas/avisar/``). ⟳
+         */
+        post: operations["cargas_api_confirmar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inicio/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Inicio
+         * @description [004] AC-3.1: "Administrar sorteos" y "Administrar permisos" con su descripción.
+         */
+        get: operations["quini6_api_inicio_inicio"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/permisos/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ver Permisos
+         * @description [004] AC-4.1, AC-4.7: administradores (por correo) e historial paginado.
+         */
+        get: operations["cuentas_api_ver_permisos"];
+        put?: never;
+        /**
+         * Otorgar
+         * @description [004] AC-4.2, AC-4.3: 201; 422 en ``correo`` con ``permisos.no_existe`` o
+         *     ``permisos.ya_es_admin``. ⟳ ``Idempotency-Key``. Aviso ``permisos.otorgado``.
+         */
+        post: operations["cuentas_api_otorgar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/permisos/{id}/quitar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Datos Para Quitar
+         * @description [004] AC-4.4: la cuenta a la que se quitaría el permiso; 404 si no es administradora.
+         */
+        get: operations["cuentas_api_datos_para_quitar"];
+        put?: never;
+        /**
+         * Quitar
+         * @description [004] AC-4.4 a AC-4.6, RN-18: 200 ``{correo, era_cuenta_actual}``; 409
+         *     ``permisos.ultimo_admin``; 404. ⟳ ``Idempotency-Key`` (repetir → el mismo resultado).
+         */
+        post: operations["cuentas_api_quitar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/sorteos/": {
         parameters: {
             query?: never;
@@ -19,6 +157,28 @@ export interface paths {
          * @description [001] AC-2.1, AC-2.2. ⟳ ``Idempotency-Key``.
          */
         post: operations["resultados_api_admin_crear"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sorteos/listado/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listado
+         * @description [004] FR-030 a FR-033, contracts/api.md § 5.1: listado filtrado y paginado (50 por
+         *     página). Operación nueva: ``GET /admin/sorteos/`` no cambia (R-26). Filtros inválidos →
+         *     ``422`` por campo con las claves ``listado.*`` y las opciones del formulario (FR-032).
+         */
+        get: operations["resultados_api_admin_listado"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -42,6 +202,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/sorteos/publicaciones/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preparar Publicacion
+         * @description [004] FR-034, FR-035, contracts/api.md § 5.1. ⟳ ``Idempotency-Key``. No escribe en
+         *     resultados; filtros inválidos → ``422`` por campo.
+         */
+        post: operations["resultados_api_admin_preparar_publicacion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sorteos/publicaciones/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ver Publicacion
+         * @description [004] AC-8.2, AC-8.5, AC-8.10: ``404 lote.vencido`` si venció o es de otra sesión.
+         */
+        get: operations["resultados_api_admin_ver_publicacion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sorteos/publicaciones/{id}/confirmar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirmar Publicacion
+         * @description [004] AC-8.3, AC-8.4, AC-8.9. ⟳ ``Idempotency-Key``: ``202`` al confirmar, ``200`` si ya
+         *     estaba confirmado; ``422`` campo ``cotejo`` o ``lote.ninguno``; ``404 lote.vencido``.
+         */
+        post: operations["resultados_api_admin_confirmar_publicacion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/sorteos/{numero}/": {
         parameters: {
             query?: never;
@@ -57,6 +279,31 @@ export interface paths {
          */
         put: operations["resultados_api_admin_modificar"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sorteos/{numero}/eliminar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Datos Eliminar
+         * @description [004] AC-9.2, AC-9.3: datos de la confirmación; no modifica nada (NFR-010).
+         */
+        get: operations["resultados_api_admin_datos_eliminar"];
+        put?: never;
+        /**
+         * Eliminar
+         * @description [004] AC-9.3, AC-9.4, AC-9.7, AC-9.9. ⟳ ``Idempotency-Key``. ``422`` campo
+         *     ``numero_confirmado``; ``409 eliminar.en_uso``; ``404 eliminar.no_existe``.
+         */
+        post: operations["resultados_api_admin_eliminar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -627,6 +874,106 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AdministradorDTO */
+        AdministradorDTO: {
+            /** Correo */
+            correo: string;
+            /** Es Cuenta Actual */
+            es_cuenta_actual: boolean;
+            /** Id */
+            id: number;
+        };
+        /** AdvertenciaLoteDTO */
+        AdvertenciaLoteDTO: {
+            /** Bloque Texto */
+            bloque_texto: string;
+            /** Modalidad Texto */
+            modalidad_texto: string;
+            /** Numero */
+            numero: number;
+            /** Textos */
+            textos: string[];
+        };
+        /** ArchivoResultadoDTO */
+        ArchivoResultadoDTO: {
+            /** Advertencias */
+            advertencias: components["schemas"]["AvisoCargaDTO"][];
+            /** Crear */
+            crear: number;
+            /** Descarga */
+            descarga: string;
+            errores: components["schemas"]["PaginaErroresFila"];
+            /** Filas */
+            filas: number | null;
+            /** Insignia Texto */
+            insignia_texto: string;
+            /** Insignia Variante */
+            insignia_variante: string;
+            /** Legible */
+            legible: boolean;
+            /** Motivo Texto */
+            motivo_texto: string | null;
+            /** No Cargar */
+            no_cargar: number;
+            /** Nombre */
+            nombre: string;
+            /** Orden */
+            orden: number;
+            /** Procesado En */
+            procesado_en: string;
+            /** Reemplazar */
+            reemplazar: number;
+            /** Resultado */
+            resultado: string;
+            /** Resultado Texto */
+            resultado_texto: string;
+            /** Sin Cambios */
+            sin_cambios: number;
+            /** Sorteos */
+            sorteos: number | null;
+            /** Sorteos Detalle */
+            sorteos_detalle: components["schemas"]["SorteoCargaDTO"][];
+            /** Tamano */
+            tamano: number;
+            /** Version Contrato */
+            version_contrato: string;
+        };
+        /** ArchivoRevisionDTO */
+        ArchivoRevisionDTO: {
+            /** Advertencias */
+            advertencias: components["schemas"]["AvisoCargaDTO"][];
+            /** Crear */
+            crear: number;
+            errores: components["schemas"]["PaginaErroresFila"];
+            /** Filas */
+            filas: number | null;
+            /** Insignia Texto */
+            insignia_texto: string;
+            /** Insignia Variante */
+            insignia_variante: string;
+            /** Legible */
+            legible: boolean;
+            /** Motivo Texto */
+            motivo_texto: string | null;
+            /** No Cargar */
+            no_cargar: number;
+            /** Nombre */
+            nombre: string;
+            /** Orden */
+            orden: number;
+            /** Reemplazar */
+            reemplazar: number;
+            /** Sin Cambios */
+            sin_cambios: number;
+            /** Sorteos */
+            sorteos: number | null;
+            /** Sorteos Detalle */
+            sorteos_detalle: components["schemas"]["SorteoCargaDTO"][];
+            /** Tamano */
+            tamano: number;
+            /** Version Contrato */
+            version_contrato: string;
+        };
         /** Atajo */
         Atajo: {
             /** Clave */
@@ -644,6 +991,13 @@ export interface components {
             /** Texto */
             texto: string;
         };
+        /** AvanceCarga */
+        AvanceCarga: {
+            /** Procesados */
+            procesados: number;
+            /** Total */
+            total: number;
+        };
         /** AvanceDatos */
         AvanceDatos: {
             aviso_final: components["schemas"]["AvisoFinal"] | null;
@@ -657,6 +1011,13 @@ export interface components {
             /** Total */
             total: number | null;
         };
+        /** AvanceLoteDTO */
+        AvanceLoteDTO: {
+            /** Procesados */
+            procesados: number;
+            /** Total */
+            total: number;
+        };
         /** Aviso */
         Aviso: {
             /** Texto */
@@ -666,6 +1027,17 @@ export interface components {
              * @enum {string}
              */
             tipo: "exito" | "info" | "advertencia" | "error";
+        };
+        /** AvisoCargaDTO */
+        AvisoCargaDTO: {
+            /** Codigo */
+            codigo: string;
+            /** Fila */
+            fila: number | null;
+            /** Sorteo */
+            sorteo: number | null;
+            /** Texto */
+            texto: string;
         };
         /** AvisoFinal */
         AvisoFinal: {
@@ -685,6 +1057,8 @@ export interface components {
             acciones: string[];
             /** Bloque */
             bloque: string;
+            /** Comparacion */
+            comparacion?: components["schemas"]["ComparacionDatoDTO"][] | null;
             /** Correccion En Preparacion */
             correccion_en_preparacion: boolean;
             /** En Revision */
@@ -694,8 +1068,34 @@ export interface components {
             motivo_revision: string;
             /** Nombre */
             nombre: string;
+            origen?: components["schemas"]["OrigenBloqueDTO"] | null;
             trabajo: components["schemas"]["VersionTrabajo"] | null;
             vigente: components["schemas"]["VersionVigente"] | null;
+        };
+        /** BloqueFueraDTO */
+        BloqueFueraDTO: {
+            /** Bloque Texto */
+            bloque_texto: string;
+            /** Modalidad Texto */
+            modalidad_texto: string;
+            /** Motivos */
+            motivos: string[];
+        };
+        /** CambioPermisoDTO */
+        CambioPermisoDTO: {
+            /** Accion */
+            accion: string;
+            /** Accion Texto */
+            accion_texto: string;
+            /** Autor */
+            autor: string;
+            /** Cuenta */
+            cuenta: string;
+            /**
+             * Fecha Hora
+             * Format: date-time
+             */
+            fecha_hora: string;
         };
         /** CambioRegistrado */
         CambioRegistrado: {
@@ -711,6 +1111,7 @@ export interface components {
             momento: string;
             /** Motivo */
             motivo: string;
+            origen?: components["schemas"]["OrigenCambioDTO"] | null;
             /** Valor Anterior */
             valor_anterior: string;
             /** Valor Nuevo */
@@ -743,6 +1144,56 @@ export interface components {
             tipo: string;
             /** Valor */
             valor: string | string[] | boolean | null;
+        };
+        /** CargaArchivoResumen */
+        CargaArchivoResumen: {
+            /** Motivo Texto */
+            motivo_texto: string | null;
+            /** Nombre */
+            nombre: string;
+            /** Orden */
+            orden: number;
+            /** Resultado */
+            resultado: string;
+            /** Resultado Texto */
+            resultado_texto: string;
+        };
+        /** CargaDetalle */
+        CargaDetalle: {
+            /** Archivos */
+            archivos: (components["schemas"]["ArchivoResultadoDTO"] | components["schemas"]["ArchivoRevisionDTO"])[];
+            avance: components["schemas"]["AvanceCarga"] | null;
+            /** Creada En */
+            creada_en: string;
+            /** Creada Por */
+            creada_por: string;
+            /** Estado */
+            estado: string;
+            /** Estado Texto */
+            estado_texto: string;
+            /** Id */
+            id: number;
+            /** Titulo */
+            titulo: string;
+            /** Vence En */
+            vence_en: string | null;
+        };
+        /** CargaResumen */
+        CargaResumen: {
+            /** Archivos */
+            archivos: components["schemas"]["CargaArchivoResumen"][];
+            /** Creada En */
+            creada_en: string;
+            /** Creada Por */
+            creada_por: string;
+            /** Estado */
+            estado: string;
+            /** Estado Texto */
+            estado_texto: string;
+            /** Id */
+            id: number;
+            /** Titulo */
+            titulo: string;
         };
         /** Categoria */
         Categoria: {
@@ -790,6 +1241,22 @@ export interface components {
             /** Texto */
             texto: string | null;
         };
+        /**
+         * ComparacionDatoDTO
+         * @description [004] FR-019, AC-2.3: "Publicado vigente | Nuevo" por dato (textos ya formateados).
+         */
+        ComparacionDatoDTO: {
+            /** Cambia */
+            cambia: boolean;
+            /** Clave */
+            clave: string;
+            /** Nuevo */
+            nuevo: string;
+            /** Publicado */
+            publicado: string;
+            /** Rotulo */
+            rotulo: string;
+        };
         /** ComparacionModalidad */
         ComparacionModalidad: {
             /** Aciertos */
@@ -827,6 +1294,19 @@ export interface components {
             /** Texto */
             texto: string;
         };
+        /** ConfirmarLoteEntrada */
+        ConfirmarLoteEntrada: {
+            /**
+             * Advertencias
+             * @default false
+             */
+            advertencias: boolean;
+            /**
+             * Cotejo
+             * @default false
+             */
+            cotejo: boolean;
+        };
         /** ConsultaEstadistica */
         ConsultaEstadistica: {
             /** Desde */
@@ -839,6 +1319,32 @@ export interface components {
             modalidad_nombre: string;
             /** Numero */
             numero: number | null;
+        };
+        /** ConteoModalidadDTO */
+        ConteoModalidadDTO: {
+            /** Modalidad */
+            modalidad: string;
+            /** Modalidad Texto */
+            modalidad_texto: string;
+            /** Numeros */
+            numeros: number;
+            /** Premios */
+            premios: number;
+        };
+        /** ConteosLoteDTO */
+        ConteosLoteDTO: {
+            /** Bloques */
+            bloques: number;
+            /** Con Advertencias */
+            con_advertencias: number;
+            /** Correcciones */
+            correcciones: number;
+            /** Fuera */
+            fuera: number;
+            /** Por Modalidad */
+            por_modalidad: components["schemas"]["ConteoModalidadDTO"][];
+            /** Sorteos */
+            sorteos: number;
         };
         /**
          * Dato
@@ -904,6 +1410,24 @@ export interface components {
             valor: number | string | number[] | null;
         };
         /**
+         * DatoOrigenDTO
+         * @description [004] R-10, P-02: se omite si el valor del dato cambió a mano después de la carga.
+         */
+        DatoOrigenDTO: {
+            /** Clave */
+            clave: string;
+            /** Discrepancia */
+            discrepancia: string | null;
+            /** Marcas */
+            marcas: string[];
+            /** Observaciones */
+            observaciones: string[];
+            /** Procedencia */
+            procedencia: string[];
+            /** Rotulo */
+            rotulo: string;
+        };
+        /**
          * DatosFormulario
          * @description Lo enviado, con los nombres de los campos del formulario de Django.
          */
@@ -922,6 +1446,48 @@ export interface components {
             tipo: string;
             /** Valores */
             valores: components["schemas"]["ValorDeFuente"][];
+        };
+        /**
+         * EliminacionSorteoDTO
+         * @description [004] contracts/api.md § 5.2: lo que informa la confirmación (cantidades, nunca cuentas).
+         */
+        EliminacionSorteoDTO: {
+            /** Completitud Texto */
+            completitud_texto: string;
+            /** En Uso */
+            en_uso: boolean;
+            /**
+             * Fecha
+             * Format: date
+             */
+            fecha: string;
+            /** Jugadas */
+            jugadas: number;
+            /** Numero */
+            numero: number;
+            /** Publicado */
+            publicado: boolean;
+            /** Requiere Numero */
+            requiere_numero: boolean;
+            revision: components["schemas"]["RevisionSorteoDTO"];
+            /** Versiones */
+            versiones: number;
+        };
+        /** EliminarEntrada */
+        EliminarEntrada: {
+            /** Numero Confirmado */
+            numero_confirmado?: number | string | null;
+        };
+        /** ErrorFilaDTO */
+        ErrorFilaDTO: {
+            /** Codigo */
+            codigo: string;
+            /** Columna */
+            columna: string | null;
+            /** Fila */
+            fila: number;
+            /** Texto */
+            texto: string;
         };
         /** EstadoAdmin */
         EstadoAdmin: {
@@ -1059,6 +1625,36 @@ export interface components {
             codigo: string;
             /** Nombre */
             nombre: string;
+        };
+        /**
+         * FiltrosSorteosDTO
+         * @description [004] § 5.2: filtros aplicados (todos nulos si no se aplican).
+         */
+        FiltrosSorteosDTO: {
+            /** Anio */
+            anio?: number | null;
+            /**
+             * Aplicados
+             * @default 0
+             */
+            aplicados: number;
+            /** Estado */
+            estado?: string | null;
+            /** Fecha Desde */
+            fecha_desde?: string | null;
+            /** Fecha Hasta */
+            fecha_hasta?: string | null;
+            /** Numero Desde */
+            numero_desde?: number | null;
+            /** Numero Hasta */
+            numero_hasta?: number | null;
+            /**
+             * Resumen Texto
+             * @default
+             */
+            resumen_texto: string;
+            /** Revision */
+            revision?: string | null;
         };
         /** FormularioBloque */
         FormularioBloque: {
@@ -1200,6 +1796,11 @@ export interface components {
              */
             inicio: string;
         };
+        /** InicioAdministracionDTO */
+        InicioAdministracionDTO: {
+            /** Opciones */
+            opciones: components["schemas"]["OpcionAdministracionDTO"][];
+        };
         /** IntentoFuente */
         IntentoFuente: {
             /** Consultado En */
@@ -1249,6 +1850,48 @@ export interface components {
             /** Numeros */
             numeros: number[];
             sorteo: components["schemas"]["SorteoBreve"];
+        };
+        /** LimitesCarga */
+        LimitesCarga: {
+            /** Archivos */
+            archivos: number;
+            /** Bytes Archivo */
+            bytes_archivo: number;
+            /** Bytes Lote */
+            bytes_lote: number;
+        };
+        /** ListadoSorteosAdminDTO */
+        ListadoSorteosAdminDTO: {
+            filtros: components["schemas"]["FiltrosSorteosDTO"];
+            lote_en_curso?: components["schemas"]["LoteEnCursoDTO"] | null;
+            lote_terminado?: components["schemas"]["LoteTerminadoDTO"] | null;
+            opciones: components["schemas"]["OpcionesFiltrosDTO"];
+            pagina: components["schemas"]["PaginaSorteosAdmin"];
+        };
+        /**
+         * LoteEnCursoDTO
+         * @description [004] AC-8.10: la publicación en curso que ve cualquier administrador.
+         */
+        LoteEnCursoDTO: {
+            avance: components["schemas"]["AvanceLoteDTO"];
+            /** Creada Por */
+            creada_por: string;
+            /** Href */
+            href: string;
+            /** Id */
+            id: number;
+        };
+        /**
+         * LoteTerminadoDTO
+         * @description [004] AC-8.10 (U1): aviso de una sola vez para quien inició el lote.
+         */
+        LoteTerminadoDTO: {
+            /** Href */
+            href: string;
+            /** Id */
+            id: number;
+            /** Texto */
+            texto: string;
         };
         /** ModalidadAdmin */
         ModalidadAdmin: {
@@ -1360,6 +2003,115 @@ export interface components {
             /** Valor */
             valor: string;
         };
+        /** OpcionAdministracionDTO */
+        OpcionAdministracionDTO: {
+            /** Clave */
+            clave: string;
+            /** Descripcion */
+            descripcion: string;
+            /** Href */
+            href: string;
+            /** Titulo */
+            titulo: string;
+        };
+        /** OpcionesFiltrosDTO */
+        OpcionesFiltrosDTO: {
+            /** Anios */
+            anios: number[];
+            /** Estados */
+            estados: components["schemas"]["Opcion"][];
+            /** Revisiones */
+            revisiones: components["schemas"]["Opcion"][];
+        };
+        /**
+         * OrigenBloqueDTO
+         * @description [004] FR-018, AC-2.2, AC-5.3 (contracts/api.md § 3).
+         */
+        OrigenBloqueDTO: {
+            /** Archivo */
+            archivo: string;
+            /** Carga */
+            carga: number;
+            /** Cargado En */
+            cargado_en: string;
+            /** Cargado Por */
+            cargado_por: string;
+            /** Datos */
+            datos: components["schemas"]["DatoOrigenDTO"][];
+            /** Descarga */
+            descarga: string | null;
+            /** Fuente Texto */
+            fuente_texto: string;
+            sorteo: components["schemas"]["SorteoEnArchivoDTO"];
+            /** Version Contrato */
+            version_contrato: string;
+        };
+        /**
+         * OrigenCambioDTO
+         * @description [004] R-09, AC-5.1, AC-5.2: de qué carga y archivo viene un cambio.
+         */
+        OrigenCambioDTO: {
+            /** Archivo */
+            archivo: string;
+            /** Carga */
+            carga: number;
+            /** Version Contrato */
+            version_contrato: string;
+        };
+        /** OtorgarPermiso */
+        OtorgarPermiso: {
+            /**
+             * Correo
+             * @default
+             */
+            correo: string;
+        };
+        /** PaginaCambiosPermiso */
+        PaginaCambiosPermiso: {
+            /** Elementos */
+            elementos: components["schemas"]["CambioPermisoDTO"][];
+            /** Pagina */
+            pagina: number;
+            /** Paginas */
+            paginas: number;
+            /** Tiene Anterior */
+            tiene_anterior: boolean;
+            /** Tiene Siguiente */
+            tiene_siguiente: boolean;
+            /** Total */
+            total: number;
+        };
+        /** PaginaCargas */
+        PaginaCargas: {
+            /** Elementos */
+            elementos: components["schemas"]["CargaResumen"][];
+            limites: components["schemas"]["LimitesCarga"];
+            /** Pagina */
+            pagina: number;
+            /** Paginas */
+            paginas: number;
+            /** Tiene Anterior */
+            tiene_anterior: boolean;
+            /** Tiene Siguiente */
+            tiene_siguiente: boolean;
+            /** Total */
+            total: number;
+        };
+        /** PaginaErroresFila */
+        PaginaErroresFila: {
+            /** Elementos */
+            elementos: components["schemas"]["ErrorFilaDTO"][];
+            /** Pagina */
+            pagina: number;
+            /** Paginas */
+            paginas: number;
+            /** Tiene Anterior */
+            tiene_anterior: boolean;
+            /** Tiene Siguiente */
+            tiene_siguiente: boolean;
+            /** Total */
+            total: number;
+        };
         /** PaginaExtracciones */
         PaginaExtracciones: {
             /** Elementos */
@@ -1395,6 +2147,40 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** PaginaSorteosAdmin */
+        PaginaSorteosAdmin: {
+            /** Desde */
+            desde: number;
+            /** Elementos */
+            elementos: components["schemas"]["SorteoListadoDTO"][];
+            /** Hasta */
+            hasta: number;
+            /** Pagina */
+            pagina: number;
+            /** Paginas */
+            paginas: number;
+            /** Tiene Anterior */
+            tiene_anterior: boolean;
+            /** Tiene Siguiente */
+            tiene_siguiente: boolean;
+            /** Total */
+            total: number;
+        };
+        /** PaginaSorteosFuera */
+        PaginaSorteosFuera: {
+            /** Elementos */
+            elementos: components["schemas"]["SorteoFueraDTO"][];
+            /** Pagina */
+            pagina: number;
+            /** Paginas */
+            paginas: number;
+            /** Tiene Anterior */
+            tiene_anterior: boolean;
+            /** Tiene Siguiente */
+            tiene_siguiente: boolean;
+            /** Total */
+            total: number;
+        };
         /** PanelSorteo */
         PanelSorteo: {
             /** Admite Jugadas */
@@ -1409,6 +2195,7 @@ export interface components {
             filas: components["schemas"]["FilaAdmin"][];
             /** Numero */
             numero: number;
+            revision?: components["schemas"]["RevisionSorteoDTO"] | null;
             /** Tiene Publicaciones */
             tiene_publicaciones: boolean;
         };
@@ -1419,6 +2206,62 @@ export interface components {
             /** Ruta */
             ruta: string;
         };
+        /** PermisoQuitado */
+        PermisoQuitado: {
+            /** Correo */
+            correo: string;
+            /** Era Cuenta Actual */
+            era_cuenta_actual: boolean;
+        };
+        /** PermisosDTO */
+        PermisosDTO: {
+            /** Administradores */
+            administradores: components["schemas"]["AdministradorDTO"][];
+            historial: components["schemas"]["PaginaCambiosPermiso"];
+        };
+        /** PrepararLoteEntrada */
+        PrepararLoteEntrada: {
+            /**
+             * Filtros
+             * @default {}
+             */
+            filtros: {
+                [key: string]: string;
+            };
+        };
+        /**
+         * PublicacionLoteDTO
+         * @description [004] contracts/api.md § 5.2.
+         */
+        PublicacionLoteDTO: {
+            /** Advertencias */
+            advertencias: components["schemas"]["AdvertenciaLoteDTO"][];
+            avance: components["schemas"]["AvanceLoteDTO"];
+            conteos: components["schemas"]["ConteosLoteDTO"];
+            /** Creada En */
+            creada_en: string;
+            /** Creada Por */
+            creada_por: string;
+            /** Estado */
+            estado: string;
+            /** Estado Texto */
+            estado_texto: string;
+            filtros: components["schemas"]["FiltrosSorteosDTO"];
+            fuera: components["schemas"]["PaginaSorteosFuera"];
+            /** Id */
+            id: number;
+            /** Publicables Sin Advertencias */
+            publicables_sin_advertencias: number;
+            /** Publicados */
+            publicados: components["schemas"]["SorteoFueraDTO"][];
+            resultado: components["schemas"]["ResultadoLoteDTO"] | null;
+            /** Sin Filtros */
+            sin_filtros: boolean;
+            /** Vence En */
+            vence_en: string | null;
+            /** Volver */
+            volver: string;
+        };
         /** Reanudar */
         Reanudar: {
             /** Campos */
@@ -1427,6 +2270,15 @@ export interface components {
             };
             /** Ruta */
             ruta: string;
+        };
+        /** ResultadoLoteDTO */
+        ResultadoLoteDTO: {
+            /** Fuera */
+            fuera: number;
+            /** Publicados */
+            publicados: number;
+            /** Sorteos Publicados */
+            sorteos_publicados: number;
         };
         /** ResumenExtraccion */
         ResumenExtraccion: {
@@ -1461,6 +2313,8 @@ export interface components {
             bloqueantes: string[];
             /** Categorias */
             categorias: components["schemas"]["CategoriaRevision"][];
+            /** Comparacion */
+            comparacion?: components["schemas"]["ComparacionDatoDTO"][] | null;
             /** Es Correccion */
             es_correccion: boolean;
             formulario: components["schemas"]["FormularioDTO"];
@@ -1475,8 +2329,25 @@ export interface components {
             numero: number;
             /** Numeros */
             numeros: number[];
+            origen?: components["schemas"]["OrigenBloqueDTO"] | null;
             /** Sin Ganadores */
             sin_ganadores: boolean;
+        };
+        /**
+         * RevisionSorteoDTO
+         * @description [004] contracts/api.md § 5.2: situación de revisión (RN-22), nunca guardada.
+         */
+        RevisionSorteoDTO: {
+            /** Bloques */
+            bloques: number;
+            /** Clase */
+            clase: string;
+            /** Icono */
+            icono: string;
+            /** Situacion */
+            situacion: string;
+            /** Texto */
+            texto: string;
         };
         /**
          * Sesion
@@ -1536,6 +2407,17 @@ export interface components {
             /** Numero */
             numero: number;
         };
+        /** SorteoCargaDTO */
+        SorteoCargaDTO: {
+            /** Motivo Texto */
+            motivo_texto: string | null;
+            /** Numero */
+            numero: number;
+            /** Resultado */
+            resultado: string;
+            /** Resultado Texto */
+            resultado_texto: string;
+        };
         /** SorteoDeLaExtraccion */
         SorteoDeLaExtraccion: {
             /** Estado */
@@ -1558,6 +2440,27 @@ export interface components {
             modalidades: components["schemas"]["ModalidadBreve"][];
             /** Numero */
             numero: number;
+        };
+        /** SorteoEliminadoDTO */
+        SorteoEliminadoDTO: {
+            /** Jugadas */
+            jugadas: number;
+            /** Numero */
+            numero: number;
+        };
+        /**
+         * SorteoEnArchivoDTO
+         * @description [004] RN-10: el estado del sorteo tal como lo informa el archivo.
+         */
+        SorteoEnArchivoDTO: {
+            /** Combina Fuentes */
+            combina_fuentes: boolean;
+            /** Estado Texto */
+            estado_texto: string;
+            /** Motivos */
+            motivos: string[];
+            /** Sin Corroborar */
+            sin_corroborar: boolean;
         };
         /** SorteoExtraido */
         SorteoExtraido: {
@@ -1582,6 +2485,32 @@ export interface components {
             reglas_no_verificadas: boolean;
             /** Sin Corroborar */
             sin_corroborar: boolean;
+        };
+        /** SorteoFueraDTO */
+        SorteoFueraDTO: {
+            /** Bloques */
+            bloques: components["schemas"]["BloqueFueraDTO"][];
+            /** Numero */
+            numero: number;
+        };
+        /**
+         * SorteoListadoDTO
+         * @description [004] § 5.2: ``SorteoAdmin`` + situación de revisión y acciones del menú ⋮.
+         */
+        SorteoListadoDTO: {
+            /** Acciones */
+            acciones: string[];
+            completitud: components["schemas"]["Completitud"];
+            /**
+             * Fecha
+             * Format: date
+             */
+            fecha: string;
+            /** Filas */
+            filas: components["schemas"]["FilaAdmin"][];
+            /** Numero */
+            numero: number;
+            revision: components["schemas"]["RevisionSorteoDTO"];
         };
         /** SorteoPublico */
         SorteoPublico: {
@@ -1651,6 +2580,221 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    cargas_api_listar: {
+        parameters: {
+            query?: {
+                pagina?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginaCargas"];
+                };
+            };
+        };
+    };
+    cargas_api_subir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Archivos */
+                    archivos?: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CargaDetalle"];
+                };
+            };
+        };
+    };
+    cargas_api_detalle: {
+        parameters: {
+            query?: {
+                archivo?: string;
+                pagina?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CargaDetalle"];
+                };
+            };
+        };
+    };
+    cargas_api_confirmar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CargaDetalle"];
+                };
+            };
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CargaDetalle"];
+                };
+            };
+        };
+    };
+    quini6_api_inicio_inicio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InicioAdministracionDTO"];
+                };
+            };
+        };
+    };
+    cuentas_api_ver_permisos: {
+        parameters: {
+            query?: {
+                pagina?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermisosDTO"];
+                };
+            };
+        };
+    };
+    cuentas_api_otorgar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OtorgarPermiso"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdministradorDTO"];
+                };
+            };
+        };
+    };
+    cuentas_api_datos_para_quitar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdministradorDTO"];
+                };
+            };
+        };
+    };
+    cuentas_api_quitar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermisoQuitado"];
+                };
+            };
+        };
+    };
     resultados_api_admin_listar: {
         parameters: {
             query?: never;
@@ -1695,6 +2839,35 @@ export interface operations {
             };
         };
     };
+    resultados_api_admin_listado: {
+        parameters: {
+            query?: {
+                anio?: string;
+                numero_desde?: string;
+                numero_hasta?: string;
+                fecha_desde?: string;
+                fecha_hasta?: string;
+                estado?: string;
+                revision?: string;
+                pagina?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListadoSorteosAdminDTO"];
+                };
+            };
+        };
+    };
     resultados_api_admin_formulario_nuevo: {
         parameters: {
             query?: never;
@@ -1711,6 +2884,89 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FormularioSorteo"];
+                };
+            };
+        };
+    };
+    resultados_api_admin_preparar_publicacion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrepararLoteEntrada"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicacionLoteDTO"];
+                };
+            };
+        };
+    };
+    resultados_api_admin_ver_publicacion: {
+        parameters: {
+            query?: {
+                pagina?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicacionLoteDTO"];
+                };
+            };
+        };
+    };
+    resultados_api_admin_confirmar_publicacion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmarLoteEntrada"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicacionLoteDTO"];
+                };
+            };
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicacionLoteDTO"];
                 };
             };
         };
@@ -1759,6 +3015,54 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PanelSorteo"];
+                };
+            };
+        };
+    };
+    resultados_api_admin_datos_eliminar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                numero: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EliminacionSorteoDTO"];
+                };
+            };
+        };
+    };
+    resultados_api_admin_eliminar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                numero: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EliminarEntrada"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SorteoEliminadoDTO"];
                 };
             };
         };

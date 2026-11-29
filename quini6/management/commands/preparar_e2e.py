@@ -38,6 +38,22 @@ from resultados.models import Concurso, EstadoVersion, ModalidadConcurso, Versio
 
 ESCENARIOS = Path(settings.BASE_DIR) / "tests" / "fuentes_prueba" / "escenarios"
 CREDENCIALES = Path(settings.BASE_DIR) / "e2e" / ".credenciales.json"
+#: [004] contracts/comandos.md: archivos CSV de muestra para los guiones de la carga.
+DATOS_CARGAS = Path(settings.BASE_DIR) / "e2e" / "datos" / "cargas"
+#: [004] quickstart § 4.1: sorteo publicado a mano (números y premios).
+SORTEO_PUBLICADO = 3426
+#: [004] T132: sorteos de la ampliación (HU-06 a HU-09), del 3100 al 3219 (e2e/apoyo/datos.ts).
+SORTEOS_AMPLIACION = 120
+PRIMER_SORTEO_AMPLIACION = 3100
+CASOS_AMPLIACION = (
+    "observado",
+    "sin_fuente",
+    "perdida",
+    "mismos_numeros",
+    "sin_corroborar",
+    "listo",
+    "borrador_sin_jugadas",
+)
 BASES = {"F1": "http://e2e.local/f1", "F2": "http://e2e.local/f2", "F3": "http://e2e.local/f3"}
 CUENTAS = {
     "admin": ("admin@e2e.local", True),
@@ -99,6 +115,9 @@ class Command(BaseCommand):
                 self._jugadas(cuentas["usuaria"][0], sorteos, azar)
         if not vacio:
             self._extracciones(cuentas["admin"][0], cuentas["admin2"][0])
+            self._publicado_a_mano(cuentas["admin"][0])
+            self._sorteos_ampliacion()
+        self._archivos_de_carga()
         CREDENCIALES.parent.mkdir(parents=True, exist_ok=True)
         CREDENCIALES.write_text(
             json.dumps(
@@ -194,3 +213,85 @@ class Command(BaseCommand):
             estado=EstadoExtraccion.EN_CURSO.value,
             iniciada_en=base + timedelta(days=10),
         )
+
+    def _publicado_a_mano(self, autor: Usuario) -> None:
+        """[004] quickstart § 4.1: el 3426 publicado a mano (con el ORM, como ``_publicar_numeros``)
+        con los valores de ``tests.cargas_muestras.sorteo_recuperado(3426)`` salvo el pozo de
+        Revancha, así un archivo con ese sorteo trae "otro importe"."""
+        from dominio.carga.planificacion import planificar
+        from dominio.carga.revision import leer_e_interpretar
+        from resultados.models import PremioCategoria, VersionPremios
+        from tests import cargas_muestras as muestras
+
+        texto = muestras.csv_3_0(muestras.sorteo_recuperado(SORTEO_PUBLICADO))
+        manual = texto.replace("1450000000.00", "1400000000.00").encode("utf-8")
+        _, (sorteo,) = leer_e_interpretar("manual.csv", manual)
+        plan = planificar(sorteo, None, "manual.csv")
+        concurso = Concurso.objects.create(
+            numero=SORTEO_PUBLICADO, fecha_sorteo=plan.fecha, creado_por=autor
+        )
+        momento = timezone.make_aware(datetime(2026, 10, 20, 9, 0))
+        comunes = {
+            "estado": EstadoVersion.PUBLICADA,
+            "fuente_descripcion": FUENTE[0],
+            "fuente_fecha_consulta": FUENTE[1],
+            "creada_por": autor,
+            "actualizada_por": autor,
+            "publicada_por": autor,
+            "publicada_en": momento,
+        }
+        for modalidad in plan.modalidades_a_crear:
+            ModalidadConcurso.objects.create(concurso=concurso, modalidad=modalidad.value)
+        for bloque in plan.bloques:
+            mc = concurso.modalidades.get(modalidad=bloque.modalidad.value)
+            if bloque.bloque == "numeros":
+                version = VersionNumeros(modalidad_concurso=mc, **comunes)
+                version.asignar_numeros(bloque.valores["numeros"])
+                version.save()
+                continue
+            version = VersionPremios.objects.create(
+                modalidad_concurso=mc,
+                aciertos_categoria_ganadora=bloque.valores["aciertos_categoria_ganadora"],
+                sin_ganadores=bloque.valores["sin_ganadores"],
+                **comunes,
+            )
+            for codigo in bloque.modalidad.categorias:
+                PremioCategoria.objects.create(
+                    version_premios=version,
+                    categoria=codigo,
+                    **{
+                        campo: bloque.valores[f"{codigo}.{campo}"]
+                        for campo in (
+                            "ganadores",
+                            "importe_categoria",
+                            "importe_individual",
+                            "pozo_vacante_acumulado",
+                        )
+                    },
+                )
+
+    def _sorteos_ampliacion(self) -> None:
+        """[004] T132, contracts/comandos.md § Ampliación: 120 sorteos de 2023 y 2024 para los
+        guiones ``004-hu06`` a ``004-hu09`` (quickstart § 7). Ninguno publica números (las
+        estadísticas de los guiones de [003] no cambian): todos tienen bloques pendientes."""
+        from tests.fabricas import crear_escenario_listado
+
+        crear_escenario_listado(
+            cantidad=SORTEOS_AMPLIACION,
+            anios=(2023, 2024),
+            con_pendientes=SORTEOS_AMPLIACION,
+            primer_numero=PRIMER_SORTEO_AMPLIACION,
+            especiales=CASOS_AMPLIACION,
+        )
+
+    def _archivos_de_carga(self) -> None:
+        """[004] T060: los archivos de quickstart § 1 en ``e2e/datos/cargas/``."""
+        from tests import cargas_muestras
+
+        cargas_muestras.escribir_todos(DATOS_CARGAS)
+        # HU-02 y HU-05: el 3426 con "otro importe" que el publicado a mano (pozo de Revancha) y
+        # una segunda versión con otro valor más, para dos cargas sucesivas.
+        texto = cargas_muestras.csv_3_0(cargas_muestras.sorteo_recuperado(SORTEO_PUBLICADO))
+        (DATOS_CARGAS / "sorteo-3426.csv").write_bytes(texto.encode("utf-8"))
+        segundo = texto.replace("1450000000.00", "1500000000.00")
+        (DATOS_CARGAS / "sorteo-3426-b.csv").write_bytes(segundo.encode("utf-8"))

@@ -130,3 +130,12 @@ def eliminar_jugada(jugada: Jugada) -> ErrorJugada | None:
             return ErrorJugada("FIJA")
         jugada.delete()
     return None
+
+
+def eliminar_jugadas_de_concurso(concurso) -> int:
+    """[004] RN-24, RN-26 a, D-05, R-25: elimina las jugadas de **todos** los usuarios de un
+    sorteo, sin la regla de [001] RN-08 y sin aviso (excepción de la Constitución v1.3.0,
+    Principios III y IV). Solo la llama ``resultados.servicios.eliminar_concurso`` (prueba
+    estructural); devuelve la cantidad, nunca de qué cuentas."""
+    cantidad, _ = Jugada.objects.filter(concurso=concurso).delete()
+    return cantidad

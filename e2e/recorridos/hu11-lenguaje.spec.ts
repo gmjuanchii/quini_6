@@ -40,7 +40,15 @@ test("visitante: pantallas públicas sin formas prohibidas", async ({ page }) =>
 const PRIVADAS: Record<Perfil, string[]> = {
   usuaria: ["/mis-jugadas/", "/mis-jugadas/nueva/", "/administracion/concursos/"],
   sinjugadas: ["/mis-jugadas/"],
-  admin: ["/administracion/concursos/", "/administracion/concursos/nuevo/", "/administracion/extracciones/", "/administracion/extracciones/?estado=con-error"],
+  // [004] T090: también la entrada de Administración y "Cargar sorteo".
+  admin: [
+    "/administracion/",
+    "/administracion/concursos/",
+    "/administracion/concursos/nuevo/",
+    "/administracion/cargas/",
+    "/administracion/extracciones/",
+    "/administracion/extracciones/?estado=con-error",
+  ],
   admin2: [],
 };
 

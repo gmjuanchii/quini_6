@@ -37,8 +37,11 @@ def _sin_etiquetas(fragmento: str) -> str:
         ("/resultados/", "/resultados/"),
         ("/estadisticas/", "/estadisticas/"),
         ("/mis-jugadas/", "/mis-jugadas/"),
-        ("/administracion/concursos/", "/administracion/concursos/"),
-        ("/administracion/extracciones/", "/administracion/concursos/"),
+        # [004] FR-001: el enlace "Administración" apunta a la entrada /administracion/.
+        ("/administracion/", "/administracion/"),
+        ("/administracion/concursos/", "/administracion/"),
+        ("/administracion/extracciones/", "/administracion/"),
+        ("/administracion/cargas/", "/administracion/"),
     ],
 )
 def test_ac_5_1_la_seccion_actual_se_anuncia(cliente_admin, ruta, activo):

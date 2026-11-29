@@ -18,6 +18,7 @@ export function EmptyState({
   explicacion,
   nota,
   limpiarHref,
+  limpiarTexto,
   accion,
   accionSecundaria,
 }: {
@@ -27,6 +28,8 @@ export function EmptyState({
   explicacion?: string;
   nota?: string;
   limpiarHref?: string;
+  /** [004] AC-6.9: "Quitar filtros" en lugar de "Limpiar filtros". */
+  limpiarTexto?: string;
   accion?: Accion;
   accionSecundaria?: Accion;
 }) {
@@ -46,7 +49,7 @@ export function EmptyState({
         <div className="mt-2">
           <Link href={limpiarHref} className={boton({ variante: "secundario" })}>
             <Icono nombre="filter-x" />
-            <span>{msg("vacio.filtro.accion")}</span>
+            <span>{limpiarTexto ?? msg("vacio.filtro.accion")}</span>
           </Link>
         </div>
       )}

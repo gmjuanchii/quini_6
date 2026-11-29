@@ -9,6 +9,7 @@ import { notFound, redirect } from "next/navigation";
 import { llamarApi } from "@/api/servidor";
 import type { components } from "@/api/esquema";
 import { BackLink } from "@/components/back-link";
+import { RutaNavegacion } from "@/components/ruta-navegacion";
 import { msg } from "@/lib/mensajes";
 import { rutaActual, verificarRespuesta } from "@/lib/sesion";
 
@@ -37,6 +38,18 @@ export async function PaginaBloque({
   const f = datos as FormularioBloque;
   return (
     <>
+      <RutaNavegacion
+        niveles={[
+          { texto: msg("adm.titulo"), href: "/administracion/" },
+          { texto: msg("adm.opcion_sorteos"), href: "/administracion/concursos/" },
+          { texto: msg("rot.sorteo_numero", { numero: numero }), href: `${BASE}/${numero}/` },
+          {
+            texto: msg(bloque === "numeros" ? "rot.adm_numeros_de" : "rot.adm_premios_de", {
+              modalidad: f.modalidad.nombre,
+            }),
+          },
+        ]}
+      />
       <BackLink href={`${BASE}/${numero}/`} texto={msg("rot.sorteo_numero", { numero })} />
       <h1>
         {msg(bloque === "numeros" ? "rot.adm_numeros_de" : "rot.adm_premios_de", {

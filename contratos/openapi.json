@@ -1,6 +1,318 @@
 {
   "components": {
     "schemas": {
+      "AdministradorDTO": {
+        "properties": {
+          "correo": {
+            "title": "Correo",
+            "type": "string"
+          },
+          "es_cuenta_actual": {
+            "title": "Es Cuenta Actual",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "correo",
+          "es_cuenta_actual"
+        ],
+        "title": "AdministradorDTO",
+        "type": "object"
+      },
+      "AdvertenciaLoteDTO": {
+        "properties": {
+          "bloque_texto": {
+            "title": "Bloque Texto",
+            "type": "string"
+          },
+          "modalidad_texto": {
+            "title": "Modalidad Texto",
+            "type": "string"
+          },
+          "numero": {
+            "title": "Numero",
+            "type": "integer"
+          },
+          "textos": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Textos",
+            "type": "array"
+          }
+        },
+        "required": [
+          "numero",
+          "modalidad_texto",
+          "bloque_texto",
+          "textos"
+        ],
+        "title": "AdvertenciaLoteDTO",
+        "type": "object"
+      },
+      "ArchivoResultadoDTO": {
+        "properties": {
+          "advertencias": {
+            "items": {
+              "$ref": "#/components/schemas/AvisoCargaDTO"
+            },
+            "title": "Advertencias",
+            "type": "array"
+          },
+          "crear": {
+            "title": "Crear",
+            "type": "integer"
+          },
+          "descarga": {
+            "title": "Descarga",
+            "type": "string"
+          },
+          "errores": {
+            "$ref": "#/components/schemas/PaginaErroresFila"
+          },
+          "filas": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filas"
+          },
+          "insignia_texto": {
+            "title": "Insignia Texto",
+            "type": "string"
+          },
+          "insignia_variante": {
+            "title": "Insignia Variante",
+            "type": "string"
+          },
+          "legible": {
+            "title": "Legible",
+            "type": "boolean"
+          },
+          "motivo_texto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo Texto"
+          },
+          "no_cargar": {
+            "title": "No Cargar",
+            "type": "integer"
+          },
+          "nombre": {
+            "title": "Nombre",
+            "type": "string"
+          },
+          "orden": {
+            "title": "Orden",
+            "type": "integer"
+          },
+          "procesado_en": {
+            "title": "Procesado En",
+            "type": "string"
+          },
+          "reemplazar": {
+            "title": "Reemplazar",
+            "type": "integer"
+          },
+          "resultado": {
+            "title": "Resultado",
+            "type": "string"
+          },
+          "resultado_texto": {
+            "title": "Resultado Texto",
+            "type": "string"
+          },
+          "sin_cambios": {
+            "title": "Sin Cambios",
+            "type": "integer"
+          },
+          "sorteos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sorteos"
+          },
+          "sorteos_detalle": {
+            "items": {
+              "$ref": "#/components/schemas/SorteoCargaDTO"
+            },
+            "title": "Sorteos Detalle",
+            "type": "array"
+          },
+          "tamano": {
+            "title": "Tamano",
+            "type": "integer"
+          },
+          "version_contrato": {
+            "title": "Version Contrato",
+            "type": "string"
+          }
+        },
+        "required": [
+          "orden",
+          "nombre",
+          "tamano",
+          "version_contrato",
+          "filas",
+          "sorteos",
+          "crear",
+          "reemplazar",
+          "sin_cambios",
+          "no_cargar",
+          "legible",
+          "motivo_texto",
+          "insignia_texto",
+          "insignia_variante",
+          "errores",
+          "advertencias",
+          "sorteos_detalle",
+          "resultado",
+          "resultado_texto",
+          "descarga",
+          "procesado_en"
+        ],
+        "title": "ArchivoResultadoDTO",
+        "type": "object"
+      },
+      "ArchivoRevisionDTO": {
+        "properties": {
+          "advertencias": {
+            "items": {
+              "$ref": "#/components/schemas/AvisoCargaDTO"
+            },
+            "title": "Advertencias",
+            "type": "array"
+          },
+          "crear": {
+            "title": "Crear",
+            "type": "integer"
+          },
+          "errores": {
+            "$ref": "#/components/schemas/PaginaErroresFila"
+          },
+          "filas": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filas"
+          },
+          "insignia_texto": {
+            "title": "Insignia Texto",
+            "type": "string"
+          },
+          "insignia_variante": {
+            "title": "Insignia Variante",
+            "type": "string"
+          },
+          "legible": {
+            "title": "Legible",
+            "type": "boolean"
+          },
+          "motivo_texto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo Texto"
+          },
+          "no_cargar": {
+            "title": "No Cargar",
+            "type": "integer"
+          },
+          "nombre": {
+            "title": "Nombre",
+            "type": "string"
+          },
+          "orden": {
+            "title": "Orden",
+            "type": "integer"
+          },
+          "reemplazar": {
+            "title": "Reemplazar",
+            "type": "integer"
+          },
+          "sin_cambios": {
+            "title": "Sin Cambios",
+            "type": "integer"
+          },
+          "sorteos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sorteos"
+          },
+          "sorteos_detalle": {
+            "items": {
+              "$ref": "#/components/schemas/SorteoCargaDTO"
+            },
+            "title": "Sorteos Detalle",
+            "type": "array"
+          },
+          "tamano": {
+            "title": "Tamano",
+            "type": "integer"
+          },
+          "version_contrato": {
+            "title": "Version Contrato",
+            "type": "string"
+          }
+        },
+        "required": [
+          "orden",
+          "nombre",
+          "tamano",
+          "version_contrato",
+          "filas",
+          "sorteos",
+          "crear",
+          "reemplazar",
+          "sin_cambios",
+          "no_cargar",
+          "legible",
+          "motivo_texto",
+          "insignia_texto",
+          "insignia_variante",
+          "errores",
+          "advertencias",
+          "sorteos_detalle"
+        ],
+        "title": "ArchivoRevisionDTO",
+        "type": "object"
+      },
       "Atajo": {
         "properties": {
           "clave": {
@@ -29,6 +341,24 @@
           "hasta"
         ],
         "title": "Atajo",
+        "type": "object"
+      },
+      "AvanceCarga": {
+        "properties": {
+          "procesados": {
+            "title": "Procesados",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "procesados",
+          "total"
+        ],
+        "title": "AvanceCarga",
         "type": "object"
       },
       "AvanceDatos": {
@@ -81,6 +411,24 @@
         "title": "AvanceDatos",
         "type": "object"
       },
+      "AvanceLoteDTO": {
+        "properties": {
+          "procesados": {
+            "title": "Procesados",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "procesados",
+          "total"
+        ],
+        "title": "AvanceLoteDTO",
+        "type": "object"
+      },
       "Aviso": {
         "properties": {
           "texto": {
@@ -103,6 +451,48 @@
           "texto"
         ],
         "title": "Aviso",
+        "type": "object"
+      },
+      "AvisoCargaDTO": {
+        "properties": {
+          "codigo": {
+            "title": "Codigo",
+            "type": "string"
+          },
+          "fila": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fila"
+          },
+          "sorteo": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sorteo"
+          },
+          "texto": {
+            "title": "Texto",
+            "type": "string"
+          }
+        },
+        "required": [
+          "codigo",
+          "texto",
+          "sorteo",
+          "fila"
+        ],
+        "title": "AvisoCargaDTO",
         "type": "object"
       },
       "AvisoFinal": {
@@ -147,6 +537,20 @@
             "title": "Bloque",
             "type": "string"
           },
+          "comparacion": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ComparacionDatoDTO"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comparacion"
+          },
           "correccion_en_preparacion": {
             "title": "Correccion En Preparacion",
             "type": "boolean"
@@ -165,6 +569,16 @@
           "nombre": {
             "title": "Nombre",
             "type": "string"
+          },
+          "origen": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrigenBloqueDTO"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "trabajo": {
             "anyOf": [
@@ -201,6 +615,66 @@
         "title": "BloqueAdmin",
         "type": "object"
       },
+      "BloqueFueraDTO": {
+        "properties": {
+          "bloque_texto": {
+            "title": "Bloque Texto",
+            "type": "string"
+          },
+          "modalidad_texto": {
+            "title": "Modalidad Texto",
+            "type": "string"
+          },
+          "motivos": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Motivos",
+            "type": "array"
+          }
+        },
+        "required": [
+          "modalidad_texto",
+          "bloque_texto",
+          "motivos"
+        ],
+        "title": "BloqueFueraDTO",
+        "type": "object"
+      },
+      "CambioPermisoDTO": {
+        "properties": {
+          "accion": {
+            "title": "Accion",
+            "type": "string"
+          },
+          "accion_texto": {
+            "title": "Accion Texto",
+            "type": "string"
+          },
+          "autor": {
+            "title": "Autor",
+            "type": "string"
+          },
+          "cuenta": {
+            "title": "Cuenta",
+            "type": "string"
+          },
+          "fecha_hora": {
+            "format": "date-time",
+            "title": "Fecha Hora",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fecha_hora",
+          "autor",
+          "cuenta",
+          "accion",
+          "accion_texto"
+        ],
+        "title": "CambioPermisoDTO",
+        "type": "object"
+      },
       "CambioRegistrado": {
         "properties": {
           "accion": {
@@ -226,6 +700,16 @@
           "motivo": {
             "title": "Motivo",
             "type": "string"
+          },
+          "origen": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrigenCambioDTO"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "valor_anterior": {
             "title": "Valor Anterior",
@@ -323,6 +807,168 @@
           "valor"
         ],
         "title": "CampoFormulario",
+        "type": "object"
+      },
+      "CargaArchivoResumen": {
+        "properties": {
+          "motivo_texto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo Texto"
+          },
+          "nombre": {
+            "title": "Nombre",
+            "type": "string"
+          },
+          "orden": {
+            "title": "Orden",
+            "type": "integer"
+          },
+          "resultado": {
+            "title": "Resultado",
+            "type": "string"
+          },
+          "resultado_texto": {
+            "title": "Resultado Texto",
+            "type": "string"
+          }
+        },
+        "required": [
+          "orden",
+          "nombre",
+          "resultado",
+          "resultado_texto",
+          "motivo_texto"
+        ],
+        "title": "CargaArchivoResumen",
+        "type": "object"
+      },
+      "CargaDetalle": {
+        "properties": {
+          "archivos": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ArchivoResultadoDTO"
+                },
+                {
+                  "$ref": "#/components/schemas/ArchivoRevisionDTO"
+                }
+              ]
+            },
+            "title": "Archivos",
+            "type": "array"
+          },
+          "avance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AvanceCarga"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "creada_en": {
+            "title": "Creada En",
+            "type": "string"
+          },
+          "creada_por": {
+            "title": "Creada Por",
+            "type": "string"
+          },
+          "estado": {
+            "title": "Estado",
+            "type": "string"
+          },
+          "estado_texto": {
+            "title": "Estado Texto",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          },
+          "vence_en": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vence En"
+          }
+        },
+        "required": [
+          "id",
+          "estado",
+          "estado_texto",
+          "titulo",
+          "creada_en",
+          "creada_por",
+          "archivos",
+          "vence_en",
+          "avance"
+        ],
+        "title": "CargaDetalle",
+        "type": "object"
+      },
+      "CargaResumen": {
+        "properties": {
+          "archivos": {
+            "items": {
+              "$ref": "#/components/schemas/CargaArchivoResumen"
+            },
+            "title": "Archivos",
+            "type": "array"
+          },
+          "creada_en": {
+            "title": "Creada En",
+            "type": "string"
+          },
+          "creada_por": {
+            "title": "Creada Por",
+            "type": "string"
+          },
+          "estado": {
+            "title": "Estado",
+            "type": "string"
+          },
+          "estado_texto": {
+            "title": "Estado Texto",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "estado",
+          "estado_texto",
+          "titulo",
+          "creada_en",
+          "creada_por",
+          "archivos"
+        ],
+        "title": "CargaResumen",
         "type": "object"
       },
       "Categoria": {
@@ -506,6 +1152,40 @@
           "texto"
         ],
         "title": "CodigoComparacion",
+        "type": "object"
+      },
+      "ComparacionDatoDTO": {
+        "description": "[004] FR-019, AC-2.3: \"Publicado vigente | Nuevo\" por dato (textos ya formateados).",
+        "properties": {
+          "cambia": {
+            "title": "Cambia",
+            "type": "boolean"
+          },
+          "clave": {
+            "title": "Clave",
+            "type": "string"
+          },
+          "nuevo": {
+            "title": "Nuevo",
+            "type": "string"
+          },
+          "publicado": {
+            "title": "Publicado",
+            "type": "string"
+          },
+          "rotulo": {
+            "title": "Rotulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "clave",
+          "rotulo",
+          "publicado",
+          "nuevo",
+          "cambia"
+        ],
+        "title": "ComparacionDatoDTO",
         "type": "object"
       },
       "ComparacionModalidad": {
@@ -693,6 +1373,22 @@
         "title": "Completitud",
         "type": "object"
       },
+      "ConfirmarLoteEntrada": {
+        "properties": {
+          "advertencias": {
+            "default": false,
+            "title": "Advertencias",
+            "type": "boolean"
+          },
+          "cotejo": {
+            "default": false,
+            "title": "Cotejo",
+            "type": "boolean"
+          }
+        },
+        "title": "ConfirmarLoteEntrada",
+        "type": "object"
+      },
       "ConsultaEstadistica": {
         "properties": {
           "desde": {
@@ -747,6 +1443,75 @@
           "numero"
         ],
         "title": "ConsultaEstadistica",
+        "type": "object"
+      },
+      "ConteoModalidadDTO": {
+        "properties": {
+          "modalidad": {
+            "title": "Modalidad",
+            "type": "string"
+          },
+          "modalidad_texto": {
+            "title": "Modalidad Texto",
+            "type": "string"
+          },
+          "numeros": {
+            "title": "Numeros",
+            "type": "integer"
+          },
+          "premios": {
+            "title": "Premios",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "modalidad",
+          "modalidad_texto",
+          "numeros",
+          "premios"
+        ],
+        "title": "ConteoModalidadDTO",
+        "type": "object"
+      },
+      "ConteosLoteDTO": {
+        "properties": {
+          "bloques": {
+            "title": "Bloques",
+            "type": "integer"
+          },
+          "con_advertencias": {
+            "title": "Con Advertencias",
+            "type": "integer"
+          },
+          "correcciones": {
+            "title": "Correcciones",
+            "type": "integer"
+          },
+          "fuera": {
+            "title": "Fuera",
+            "type": "integer"
+          },
+          "por_modalidad": {
+            "items": {
+              "$ref": "#/components/schemas/ConteoModalidadDTO"
+            },
+            "title": "Por Modalidad",
+            "type": "array"
+          },
+          "sorteos": {
+            "title": "Sorteos",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sorteos",
+          "bloques",
+          "correcciones",
+          "con_advertencias",
+          "fuera",
+          "por_modalidad"
+        ],
+        "title": "ConteosLoteDTO",
         "type": "object"
       },
       "Dato": {
@@ -1062,6 +1827,61 @@
         "title": "DatoConsolidado",
         "type": "object"
       },
+      "DatoOrigenDTO": {
+        "description": "[004] R-10, P-02: se omite si el valor del dato cambió a mano después de la carga.",
+        "properties": {
+          "clave": {
+            "title": "Clave",
+            "type": "string"
+          },
+          "discrepancia": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discrepancia"
+          },
+          "marcas": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Marcas",
+            "type": "array"
+          },
+          "observaciones": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Observaciones",
+            "type": "array"
+          },
+          "procedencia": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Procedencia",
+            "type": "array"
+          },
+          "rotulo": {
+            "title": "Rotulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "clave",
+          "rotulo",
+          "procedencia",
+          "discrepancia",
+          "observaciones",
+          "marcas"
+        ],
+        "title": "DatoOrigenDTO",
+        "type": "object"
+      },
       "DatosFormulario": {
         "description": "Lo enviado, con los nombres de los campos del formulario de Django.",
         "properties": {
@@ -1112,6 +1932,115 @@
           "valores"
         ],
         "title": "Diferencia",
+        "type": "object"
+      },
+      "EliminacionSorteoDTO": {
+        "description": "[004] contracts/api.md § 5.2: lo que informa la confirmación (cantidades, nunca cuentas).",
+        "properties": {
+          "completitud_texto": {
+            "title": "Completitud Texto",
+            "type": "string"
+          },
+          "en_uso": {
+            "title": "En Uso",
+            "type": "boolean"
+          },
+          "fecha": {
+            "format": "date",
+            "title": "Fecha",
+            "type": "string"
+          },
+          "jugadas": {
+            "title": "Jugadas",
+            "type": "integer"
+          },
+          "numero": {
+            "title": "Numero",
+            "type": "integer"
+          },
+          "publicado": {
+            "title": "Publicado",
+            "type": "boolean"
+          },
+          "requiere_numero": {
+            "title": "Requiere Numero",
+            "type": "boolean"
+          },
+          "revision": {
+            "$ref": "#/components/schemas/RevisionSorteoDTO"
+          },
+          "versiones": {
+            "title": "Versiones",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "numero",
+          "fecha",
+          "completitud_texto",
+          "revision",
+          "publicado",
+          "versiones",
+          "jugadas",
+          "requiere_numero",
+          "en_uso"
+        ],
+        "title": "EliminacionSorteoDTO",
+        "type": "object"
+      },
+      "EliminarEntrada": {
+        "properties": {
+          "numero_confirmado": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Numero Confirmado"
+          }
+        },
+        "title": "EliminarEntrada",
+        "type": "object"
+      },
+      "ErrorFilaDTO": {
+        "properties": {
+          "codigo": {
+            "title": "Codigo",
+            "type": "string"
+          },
+          "columna": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Columna"
+          },
+          "fila": {
+            "title": "Fila",
+            "type": "integer"
+          },
+          "texto": {
+            "title": "Texto",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fila",
+          "columna",
+          "codigo",
+          "texto"
+        ],
+        "title": "ErrorFilaDTO",
         "type": "object"
       },
       "EstadoAdmin": {
@@ -1480,6 +2409,102 @@
         "title": "FilaPremios",
         "type": "object"
       },
+      "FiltrosSorteosDTO": {
+        "description": "[004] § 5.2: filtros aplicados (todos nulos si no se aplican).",
+        "properties": {
+          "anio": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anio"
+          },
+          "aplicados": {
+            "default": 0,
+            "title": "Aplicados",
+            "type": "integer"
+          },
+          "estado": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estado"
+          },
+          "fecha_desde": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fecha Desde"
+          },
+          "fecha_hasta": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fecha Hasta"
+          },
+          "numero_desde": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Numero Desde"
+          },
+          "numero_hasta": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Numero Hasta"
+          },
+          "resumen_texto": {
+            "default": "",
+            "title": "Resumen Texto",
+            "type": "string"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision"
+          }
+        },
+        "title": "FiltrosSorteosDTO",
+        "type": "object"
+      },
       "FormularioBloque": {
         "properties": {
           "bloque": {
@@ -1831,6 +2856,22 @@
         "title": "IniciarExtraccion",
         "type": "object"
       },
+      "InicioAdministracionDTO": {
+        "properties": {
+          "opciones": {
+            "items": {
+              "$ref": "#/components/schemas/OpcionAdministracionDTO"
+            },
+            "title": "Opciones",
+            "type": "array"
+          }
+        },
+        "required": [
+          "opciones"
+        ],
+        "title": "InicioAdministracionDTO",
+        "type": "object"
+      },
       "IntentoFuente": {
         "properties": {
           "consultado_en": {
@@ -1995,6 +3036,121 @@
           "modificable"
         ],
         "title": "JugadaResumen",
+        "type": "object"
+      },
+      "LimitesCarga": {
+        "properties": {
+          "archivos": {
+            "title": "Archivos",
+            "type": "integer"
+          },
+          "bytes_archivo": {
+            "title": "Bytes Archivo",
+            "type": "integer"
+          },
+          "bytes_lote": {
+            "title": "Bytes Lote",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "archivos",
+          "bytes_archivo",
+          "bytes_lote"
+        ],
+        "title": "LimitesCarga",
+        "type": "object"
+      },
+      "ListadoSorteosAdminDTO": {
+        "properties": {
+          "filtros": {
+            "$ref": "#/components/schemas/FiltrosSorteosDTO"
+          },
+          "lote_en_curso": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LoteEnCursoDTO"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lote_terminado": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LoteTerminadoDTO"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "opciones": {
+            "$ref": "#/components/schemas/OpcionesFiltrosDTO"
+          },
+          "pagina": {
+            "$ref": "#/components/schemas/PaginaSorteosAdmin"
+          }
+        },
+        "required": [
+          "filtros",
+          "opciones",
+          "pagina"
+        ],
+        "title": "ListadoSorteosAdminDTO",
+        "type": "object"
+      },
+      "LoteEnCursoDTO": {
+        "description": "[004] AC-8.10: la publicación en curso que ve cualquier administrador.",
+        "properties": {
+          "avance": {
+            "$ref": "#/components/schemas/AvanceLoteDTO"
+          },
+          "creada_por": {
+            "title": "Creada Por",
+            "type": "string"
+          },
+          "href": {
+            "title": "Href",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "creada_por",
+          "avance",
+          "href"
+        ],
+        "title": "LoteEnCursoDTO",
+        "type": "object"
+      },
+      "LoteTerminadoDTO": {
+        "description": "[004] AC-8.10 (U1): aviso de una sola vez para quien inició el lote.",
+        "properties": {
+          "href": {
+            "title": "Href",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "texto": {
+            "title": "Texto",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "texto",
+          "href"
+        ],
+        "title": "LoteTerminadoDTO",
         "type": "object"
       },
       "ModalidadAdmin": {
@@ -2325,6 +3481,291 @@
         "title": "Opcion",
         "type": "object"
       },
+      "OpcionAdministracionDTO": {
+        "properties": {
+          "clave": {
+            "title": "Clave",
+            "type": "string"
+          },
+          "descripcion": {
+            "title": "Descripcion",
+            "type": "string"
+          },
+          "href": {
+            "title": "Href",
+            "type": "string"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "clave",
+          "titulo",
+          "descripcion",
+          "href"
+        ],
+        "title": "OpcionAdministracionDTO",
+        "type": "object"
+      },
+      "OpcionesFiltrosDTO": {
+        "properties": {
+          "anios": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Anios",
+            "type": "array"
+          },
+          "estados": {
+            "items": {
+              "$ref": "#/components/schemas/Opcion"
+            },
+            "title": "Estados",
+            "type": "array"
+          },
+          "revisiones": {
+            "items": {
+              "$ref": "#/components/schemas/Opcion"
+            },
+            "title": "Revisiones",
+            "type": "array"
+          }
+        },
+        "required": [
+          "anios",
+          "estados",
+          "revisiones"
+        ],
+        "title": "OpcionesFiltrosDTO",
+        "type": "object"
+      },
+      "OrigenBloqueDTO": {
+        "description": "[004] FR-018, AC-2.2, AC-5.3 (contracts/api.md § 3).",
+        "properties": {
+          "archivo": {
+            "title": "Archivo",
+            "type": "string"
+          },
+          "carga": {
+            "title": "Carga",
+            "type": "integer"
+          },
+          "cargado_en": {
+            "title": "Cargado En",
+            "type": "string"
+          },
+          "cargado_por": {
+            "title": "Cargado Por",
+            "type": "string"
+          },
+          "datos": {
+            "items": {
+              "$ref": "#/components/schemas/DatoOrigenDTO"
+            },
+            "title": "Datos",
+            "type": "array"
+          },
+          "descarga": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descarga"
+          },
+          "fuente_texto": {
+            "title": "Fuente Texto",
+            "type": "string"
+          },
+          "sorteo": {
+            "$ref": "#/components/schemas/SorteoEnArchivoDTO"
+          },
+          "version_contrato": {
+            "title": "Version Contrato",
+            "type": "string"
+          }
+        },
+        "required": [
+          "archivo",
+          "carga",
+          "descarga",
+          "cargado_en",
+          "cargado_por",
+          "version_contrato",
+          "fuente_texto",
+          "sorteo",
+          "datos"
+        ],
+        "title": "OrigenBloqueDTO",
+        "type": "object"
+      },
+      "OrigenCambioDTO": {
+        "description": "[004] R-09, AC-5.1, AC-5.2: de qué carga y archivo viene un cambio.",
+        "properties": {
+          "archivo": {
+            "title": "Archivo",
+            "type": "string"
+          },
+          "carga": {
+            "title": "Carga",
+            "type": "integer"
+          },
+          "version_contrato": {
+            "title": "Version Contrato",
+            "type": "string"
+          }
+        },
+        "required": [
+          "carga",
+          "archivo",
+          "version_contrato"
+        ],
+        "title": "OrigenCambioDTO",
+        "type": "object"
+      },
+      "OtorgarPermiso": {
+        "properties": {
+          "correo": {
+            "default": "",
+            "title": "Correo",
+            "type": "string"
+          }
+        },
+        "title": "OtorgarPermiso",
+        "type": "object"
+      },
+      "PaginaCambiosPermiso": {
+        "properties": {
+          "elementos": {
+            "items": {
+              "$ref": "#/components/schemas/CambioPermisoDTO"
+            },
+            "title": "Elementos",
+            "type": "array"
+          },
+          "pagina": {
+            "title": "Pagina",
+            "type": "integer"
+          },
+          "paginas": {
+            "title": "Paginas",
+            "type": "integer"
+          },
+          "tiene_anterior": {
+            "title": "Tiene Anterior",
+            "type": "boolean"
+          },
+          "tiene_siguiente": {
+            "title": "Tiene Siguiente",
+            "type": "boolean"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "elementos",
+          "pagina",
+          "paginas",
+          "total",
+          "tiene_anterior",
+          "tiene_siguiente"
+        ],
+        "title": "PaginaCambiosPermiso",
+        "type": "object"
+      },
+      "PaginaCargas": {
+        "properties": {
+          "elementos": {
+            "items": {
+              "$ref": "#/components/schemas/CargaResumen"
+            },
+            "title": "Elementos",
+            "type": "array"
+          },
+          "limites": {
+            "$ref": "#/components/schemas/LimitesCarga"
+          },
+          "pagina": {
+            "title": "Pagina",
+            "type": "integer"
+          },
+          "paginas": {
+            "title": "Paginas",
+            "type": "integer"
+          },
+          "tiene_anterior": {
+            "title": "Tiene Anterior",
+            "type": "boolean"
+          },
+          "tiene_siguiente": {
+            "title": "Tiene Siguiente",
+            "type": "boolean"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "elementos",
+          "pagina",
+          "paginas",
+          "total",
+          "tiene_anterior",
+          "tiene_siguiente",
+          "limites"
+        ],
+        "title": "PaginaCargas",
+        "type": "object"
+      },
+      "PaginaErroresFila": {
+        "properties": {
+          "elementos": {
+            "items": {
+              "$ref": "#/components/schemas/ErrorFilaDTO"
+            },
+            "title": "Elementos",
+            "type": "array"
+          },
+          "pagina": {
+            "title": "Pagina",
+            "type": "integer"
+          },
+          "paginas": {
+            "title": "Paginas",
+            "type": "integer"
+          },
+          "tiene_anterior": {
+            "title": "Tiene Anterior",
+            "type": "boolean"
+          },
+          "tiene_siguiente": {
+            "title": "Tiene Siguiente",
+            "type": "boolean"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "elementos",
+          "pagina",
+          "paginas",
+          "total",
+          "tiene_anterior",
+          "tiene_siguiente"
+        ],
+        "title": "PaginaErroresFila",
+        "type": "object"
+      },
       "PaginaExtracciones": {
         "properties": {
           "elementos": {
@@ -2447,6 +3888,98 @@
         "title": "PaginaSorteos",
         "type": "object"
       },
+      "PaginaSorteosAdmin": {
+        "properties": {
+          "desde": {
+            "title": "Desde",
+            "type": "integer"
+          },
+          "elementos": {
+            "items": {
+              "$ref": "#/components/schemas/SorteoListadoDTO"
+            },
+            "title": "Elementos",
+            "type": "array"
+          },
+          "hasta": {
+            "title": "Hasta",
+            "type": "integer"
+          },
+          "pagina": {
+            "title": "Pagina",
+            "type": "integer"
+          },
+          "paginas": {
+            "title": "Paginas",
+            "type": "integer"
+          },
+          "tiene_anterior": {
+            "title": "Tiene Anterior",
+            "type": "boolean"
+          },
+          "tiene_siguiente": {
+            "title": "Tiene Siguiente",
+            "type": "boolean"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "elementos",
+          "pagina",
+          "paginas",
+          "total",
+          "desde",
+          "hasta",
+          "tiene_anterior",
+          "tiene_siguiente"
+        ],
+        "title": "PaginaSorteosAdmin",
+        "type": "object"
+      },
+      "PaginaSorteosFuera": {
+        "properties": {
+          "elementos": {
+            "items": {
+              "$ref": "#/components/schemas/SorteoFueraDTO"
+            },
+            "title": "Elementos",
+            "type": "array"
+          },
+          "pagina": {
+            "title": "Pagina",
+            "type": "integer"
+          },
+          "paginas": {
+            "title": "Paginas",
+            "type": "integer"
+          },
+          "tiene_anterior": {
+            "title": "Tiene Anterior",
+            "type": "boolean"
+          },
+          "tiene_siguiente": {
+            "title": "Tiene Siguiente",
+            "type": "boolean"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "elementos",
+          "pagina",
+          "paginas",
+          "total",
+          "tiene_anterior",
+          "tiene_siguiente"
+        ],
+        "title": "PaginaSorteosFuera",
+        "type": "object"
+      },
       "PanelSorteo": {
         "properties": {
           "admite_jugadas": {
@@ -2471,6 +4004,16 @@
           "numero": {
             "title": "Numero",
             "type": "integer"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RevisionSorteoDTO"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "tiene_publicaciones": {
             "title": "Tiene Publicaciones",
@@ -2506,6 +4049,162 @@
         "title": "PedidoPendiente",
         "type": "object"
       },
+      "PermisoQuitado": {
+        "properties": {
+          "correo": {
+            "title": "Correo",
+            "type": "string"
+          },
+          "era_cuenta_actual": {
+            "title": "Era Cuenta Actual",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "correo",
+          "era_cuenta_actual"
+        ],
+        "title": "PermisoQuitado",
+        "type": "object"
+      },
+      "PermisosDTO": {
+        "properties": {
+          "administradores": {
+            "items": {
+              "$ref": "#/components/schemas/AdministradorDTO"
+            },
+            "title": "Administradores",
+            "type": "array"
+          },
+          "historial": {
+            "$ref": "#/components/schemas/PaginaCambiosPermiso"
+          }
+        },
+        "required": [
+          "administradores",
+          "historial"
+        ],
+        "title": "PermisosDTO",
+        "type": "object"
+      },
+      "PrepararLoteEntrada": {
+        "properties": {
+          "filtros": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "title": "Filtros",
+            "type": "object"
+          }
+        },
+        "title": "PrepararLoteEntrada",
+        "type": "object"
+      },
+      "PublicacionLoteDTO": {
+        "description": "[004] contracts/api.md § 5.2.",
+        "properties": {
+          "advertencias": {
+            "items": {
+              "$ref": "#/components/schemas/AdvertenciaLoteDTO"
+            },
+            "title": "Advertencias",
+            "type": "array"
+          },
+          "avance": {
+            "$ref": "#/components/schemas/AvanceLoteDTO"
+          },
+          "conteos": {
+            "$ref": "#/components/schemas/ConteosLoteDTO"
+          },
+          "creada_en": {
+            "title": "Creada En",
+            "type": "string"
+          },
+          "creada_por": {
+            "title": "Creada Por",
+            "type": "string"
+          },
+          "estado": {
+            "title": "Estado",
+            "type": "string"
+          },
+          "estado_texto": {
+            "title": "Estado Texto",
+            "type": "string"
+          },
+          "filtros": {
+            "$ref": "#/components/schemas/FiltrosSorteosDTO"
+          },
+          "fuera": {
+            "$ref": "#/components/schemas/PaginaSorteosFuera"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "publicables_sin_advertencias": {
+            "title": "Publicables Sin Advertencias",
+            "type": "integer"
+          },
+          "publicados": {
+            "items": {
+              "$ref": "#/components/schemas/SorteoFueraDTO"
+            },
+            "title": "Publicados",
+            "type": "array"
+          },
+          "resultado": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResultadoLoteDTO"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sin_filtros": {
+            "title": "Sin Filtros",
+            "type": "boolean"
+          },
+          "vence_en": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vence En"
+          },
+          "volver": {
+            "title": "Volver",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "estado",
+          "estado_texto",
+          "creada_en",
+          "creada_por",
+          "vence_en",
+          "filtros",
+          "sin_filtros",
+          "conteos",
+          "publicables_sin_advertencias",
+          "fuera",
+          "advertencias",
+          "avance",
+          "resultado",
+          "publicados",
+          "volver"
+        ],
+        "title": "PublicacionLoteDTO",
+        "type": "object"
+      },
       "Reanudar": {
         "properties": {
           "campos": {
@@ -2528,6 +4227,29 @@
           "campos"
         ],
         "title": "Reanudar",
+        "type": "object"
+      },
+      "ResultadoLoteDTO": {
+        "properties": {
+          "fuera": {
+            "title": "Fuera",
+            "type": "integer"
+          },
+          "publicados": {
+            "title": "Publicados",
+            "type": "integer"
+          },
+          "sorteos_publicados": {
+            "title": "Sorteos Publicados",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "publicados",
+          "sorteos_publicados",
+          "fuera"
+        ],
+        "title": "ResultadoLoteDTO",
         "type": "object"
       },
       "ResumenExtraccion": {
@@ -2638,6 +4360,20 @@
             "title": "Categorias",
             "type": "array"
           },
+          "comparacion": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ComparacionDatoDTO"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comparacion"
+          },
           "es_correccion": {
             "title": "Es Correccion",
             "type": "boolean"
@@ -2679,6 +4415,16 @@
             "title": "Numeros",
             "type": "array"
           },
+          "origen": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrigenBloqueDTO"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "sin_ganadores": {
             "title": "Sin Ganadores",
             "type": "boolean"
@@ -2701,6 +4447,40 @@
           "formulario"
         ],
         "title": "RevisionPublicacion",
+        "type": "object"
+      },
+      "RevisionSorteoDTO": {
+        "description": "[004] contracts/api.md § 5.2: situación de revisión (RN-22), nunca guardada.",
+        "properties": {
+          "bloques": {
+            "title": "Bloques",
+            "type": "integer"
+          },
+          "clase": {
+            "title": "Clase",
+            "type": "string"
+          },
+          "icono": {
+            "title": "Icono",
+            "type": "string"
+          },
+          "situacion": {
+            "title": "Situacion",
+            "type": "string"
+          },
+          "texto": {
+            "title": "Texto",
+            "type": "string"
+          }
+        },
+        "required": [
+          "situacion",
+          "texto",
+          "bloques",
+          "clase",
+          "icono"
+        ],
+        "title": "RevisionSorteoDTO",
         "type": "object"
       },
       "Sesion": {
@@ -2884,6 +4664,41 @@
         "title": "SorteoBreve",
         "type": "object"
       },
+      "SorteoCargaDTO": {
+        "properties": {
+          "motivo_texto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo Texto"
+          },
+          "numero": {
+            "title": "Numero",
+            "type": "integer"
+          },
+          "resultado": {
+            "title": "Resultado",
+            "type": "string"
+          },
+          "resultado_texto": {
+            "title": "Resultado Texto",
+            "type": "string"
+          }
+        },
+        "required": [
+          "numero",
+          "resultado",
+          "resultado_texto",
+          "motivo_texto"
+        ],
+        "title": "SorteoCargaDTO",
+        "type": "object"
+      },
       "SorteoDeLaExtraccion": {
         "properties": {
           "estado": {
@@ -2945,6 +4760,56 @@
           "modalidades"
         ],
         "title": "SorteoDisponible",
+        "type": "object"
+      },
+      "SorteoEliminadoDTO": {
+        "properties": {
+          "jugadas": {
+            "title": "Jugadas",
+            "type": "integer"
+          },
+          "numero": {
+            "title": "Numero",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "numero",
+          "jugadas"
+        ],
+        "title": "SorteoEliminadoDTO",
+        "type": "object"
+      },
+      "SorteoEnArchivoDTO": {
+        "description": "[004] RN-10: el estado del sorteo tal como lo informa el archivo.",
+        "properties": {
+          "combina_fuentes": {
+            "title": "Combina Fuentes",
+            "type": "boolean"
+          },
+          "estado_texto": {
+            "title": "Estado Texto",
+            "type": "string"
+          },
+          "motivos": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Motivos",
+            "type": "array"
+          },
+          "sin_corroborar": {
+            "title": "Sin Corroborar",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "estado_texto",
+          "motivos",
+          "combina_fuentes",
+          "sin_corroborar"
+        ],
+        "title": "SorteoEnArchivoDTO",
         "type": "object"
       },
       "SorteoExtraido": {
@@ -3019,6 +4884,71 @@
           "observaciones"
         ],
         "title": "SorteoExtraido",
+        "type": "object"
+      },
+      "SorteoFueraDTO": {
+        "properties": {
+          "bloques": {
+            "items": {
+              "$ref": "#/components/schemas/BloqueFueraDTO"
+            },
+            "title": "Bloques",
+            "type": "array"
+          },
+          "numero": {
+            "title": "Numero",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "numero",
+          "bloques"
+        ],
+        "title": "SorteoFueraDTO",
+        "type": "object"
+      },
+      "SorteoListadoDTO": {
+        "description": "[004] § 5.2: ``SorteoAdmin`` + situación de revisión y acciones del menú ⋮.",
+        "properties": {
+          "acciones": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Acciones",
+            "type": "array"
+          },
+          "completitud": {
+            "$ref": "#/components/schemas/Completitud"
+          },
+          "fecha": {
+            "format": "date",
+            "title": "Fecha",
+            "type": "string"
+          },
+          "filas": {
+            "items": {
+              "$ref": "#/components/schemas/FilaAdmin"
+            },
+            "title": "Filas",
+            "type": "array"
+          },
+          "numero": {
+            "title": "Numero",
+            "type": "integer"
+          },
+          "revision": {
+            "$ref": "#/components/schemas/RevisionSorteoDTO"
+          }
+        },
+        "required": [
+          "numero",
+          "fecha",
+          "completitud",
+          "filas",
+          "revision",
+          "acciones"
+        ],
+        "title": "SorteoListadoDTO",
         "type": "object"
       },
       "SorteoPublico": {
@@ -3212,6 +5142,330 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/admin/cargas/": {
+      "get": {
+        "description": "[004] AC-5.4: cargas confirmadas, de la más reciente a la más antigua, y los límites.",
+        "operationId": "cargas_api_listar",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "pagina",
+            "required": false,
+            "schema": {
+              "default": "1",
+              "title": "Pagina",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaCargas"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Listar",
+        "tags": [
+          "Cargas"
+        ]
+      },
+      "post": {
+        "description": "[004] FR-006, FR-007, FR-016, AC-1.11: multipart con el campo ``archivos`` repetido →\n201 En revisión; 422 por campo ``archivos``. ⟳ ``Idempotency-Key``. El 413 por cuerpo\nexcedido lo responde ``quini6.limite_cuerpo`` antes de leerlo.",
+        "operationId": "cargas_api_subir",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "archivos": {
+                    "items": {
+                      "format": "binary",
+                      "type": "string"
+                    },
+                    "title": "Archivos",
+                    "type": "array"
+                  }
+                },
+                "title": "FileParams",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CargaDetalle"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Subir",
+        "tags": [
+          "Cargas"
+        ]
+      }
+    },
+    "/api/v1/admin/cargas/{id}/": {
+      "get": {
+        "description": "[004] FR-007, FR-017: revisión previa, avance o resumen final. 404 si no existe, venció o\nes de otra sesión (R-06).",
+        "operationId": "cargas_api_detalle",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "title": "Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "archivo",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Archivo",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pagina",
+            "required": false,
+            "schema": {
+              "default": "1",
+              "title": "Pagina",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CargaDetalle"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Detalle",
+        "tags": [
+          "Cargas"
+        ]
+      }
+    },
+    "/api/v1/admin/cargas/{id}/confirmar/": {
+      "post": {
+        "description": "[004] FR-009, FR-014, AC-1.10: 202 En curso; repetir → 200 el mismo ``CargaDetalle``;\n404 ``carga.revision_vencida`` (Next.js agrega el aviso con ``…/cargas/avisar/``). ⟳",
+        "operationId": "cargas_api_confirmar",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "title": "Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CargaDetalle"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CargaDetalle"
+                }
+              }
+            },
+            "description": "Accepted"
+          }
+        },
+        "summary": "Confirmar",
+        "tags": [
+          "Cargas"
+        ]
+      }
+    },
+    "/api/v1/admin/inicio/": {
+      "get": {
+        "description": "[004] AC-3.1: \"Administrar sorteos\" y \"Administrar permisos\" con su descripción.",
+        "operationId": "quini6_api_inicio_inicio",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InicioAdministracionDTO"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Inicio",
+        "tags": [
+          "Administración"
+        ]
+      }
+    },
+    "/api/v1/admin/permisos/": {
+      "get": {
+        "description": "[004] AC-4.1, AC-4.7: administradores (por correo) e historial paginado.",
+        "operationId": "cuentas_api_ver_permisos",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "pagina",
+            "required": false,
+            "schema": {
+              "default": "1",
+              "title": "Pagina",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermisosDTO"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Ver Permisos",
+        "tags": [
+          "Sesión y cuentas"
+        ]
+      },
+      "post": {
+        "description": "[004] AC-4.2, AC-4.3: 201; 422 en ``correo`` con ``permisos.no_existe`` o\n``permisos.ya_es_admin``. ⟳ ``Idempotency-Key``. Aviso ``permisos.otorgado``.",
+        "operationId": "cuentas_api_otorgar",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OtorgarPermiso"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdministradorDTO"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Otorgar",
+        "tags": [
+          "Sesión y cuentas"
+        ]
+      }
+    },
+    "/api/v1/admin/permisos/{id}/quitar/": {
+      "get": {
+        "description": "[004] AC-4.4: la cuenta a la que se quitaría el permiso; 404 si no es administradora.",
+        "operationId": "cuentas_api_datos_para_quitar",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "title": "Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdministradorDTO"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Datos Para Quitar",
+        "tags": [
+          "Sesión y cuentas"
+        ]
+      },
+      "post": {
+        "description": "[004] AC-4.4 a AC-4.6, RN-18: 200 ``{correo, era_cuenta_actual}``; 409\n``permisos.ultimo_admin``; 404. ⟳ ``Idempotency-Key`` (repetir → el mismo resultado).",
+        "operationId": "cuentas_api_quitar",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "title": "Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermisoQuitado"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Quitar",
+        "tags": [
+          "Sesión y cuentas"
+        ]
+      }
+    },
     "/api/v1/admin/sorteos/": {
       "get": {
         "operationId": "resultados_api_admin_listar",
@@ -3269,6 +5523,110 @@
         ]
       }
     },
+    "/api/v1/admin/sorteos/listado/": {
+      "get": {
+        "description": "[004] FR-030 a FR-033, contracts/api.md § 5.1: listado filtrado y paginado (50 por\npágina). Operación nueva: ``GET /admin/sorteos/`` no cambia (R-26). Filtros inválidos →\n``422`` por campo con las claves ``listado.*`` y las opciones del formulario (FR-032).",
+        "operationId": "resultados_api_admin_listado",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "anio",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Anio",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "numero_desde",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Numero Desde",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "numero_hasta",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Numero Hasta",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fecha_desde",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Fecha Desde",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fecha_hasta",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Fecha Hasta",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "estado",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Estado",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "revision",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Revision",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pagina",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Pagina",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListadoSorteosAdminDTO"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Listado",
+        "tags": [
+          "Administración de sorteos"
+        ]
+      }
+    },
     "/api/v1/admin/sorteos/nuevo/": {
       "get": {
         "operationId": "resultados_api_admin_formulario_nuevo",
@@ -3286,6 +5644,135 @@
           }
         },
         "summary": "Formulario Nuevo",
+        "tags": [
+          "Administración de sorteos"
+        ]
+      }
+    },
+    "/api/v1/admin/sorteos/publicaciones/": {
+      "post": {
+        "description": "[004] FR-034, FR-035, contracts/api.md § 5.1. ⟳ ``Idempotency-Key``. No escribe en\nresultados; filtros inválidos → ``422`` por campo.",
+        "operationId": "resultados_api_admin_preparar_publicacion",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrepararLoteEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicacionLoteDTO"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Preparar Publicacion",
+        "tags": [
+          "Administración de sorteos"
+        ]
+      }
+    },
+    "/api/v1/admin/sorteos/publicaciones/{id}/": {
+      "get": {
+        "description": "[004] AC-8.2, AC-8.5, AC-8.10: ``404 lote.vencido`` si venció o es de otra sesión.",
+        "operationId": "resultados_api_admin_ver_publicacion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "title": "Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pagina",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Pagina",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicacionLoteDTO"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Ver Publicacion",
+        "tags": [
+          "Administración de sorteos"
+        ]
+      }
+    },
+    "/api/v1/admin/sorteos/publicaciones/{id}/confirmar/": {
+      "post": {
+        "description": "[004] AC-8.3, AC-8.4, AC-8.9. ⟳ ``Idempotency-Key``: ``202`` al confirmar, ``200`` si ya\nestaba confirmado; ``422`` campo ``cotejo`` o ``lote.ninguno``; ``404 lote.vencido``.",
+        "operationId": "resultados_api_admin_confirmar_publicacion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "title": "Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmarLoteEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicacionLoteDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicacionLoteDTO"
+                }
+              }
+            },
+            "description": "Accepted"
+          }
+        },
+        "summary": "Confirmar Publicacion",
         "tags": [
           "Administración de sorteos"
         ]
@@ -3359,6 +5846,80 @@
           }
         },
         "summary": "Modificar",
+        "tags": [
+          "Administración de sorteos"
+        ]
+      }
+    },
+    "/api/v1/admin/sorteos/{numero}/eliminar/": {
+      "get": {
+        "description": "[004] AC-9.2, AC-9.3: datos de la confirmación; no modifica nada (NFR-010).",
+        "operationId": "resultados_api_admin_datos_eliminar",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "numero",
+            "required": true,
+            "schema": {
+              "title": "Numero",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EliminacionSorteoDTO"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Datos Eliminar",
+        "tags": [
+          "Administración de sorteos"
+        ]
+      },
+      "post": {
+        "description": "[004] AC-9.3, AC-9.4, AC-9.7, AC-9.9. ⟳ ``Idempotency-Key``. ``422`` campo\n``numero_confirmado``; ``409 eliminar.en_uso``; ``404 eliminar.no_existe``.",
+        "operationId": "resultados_api_admin_eliminar",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "numero",
+            "required": true,
+            "schema": {
+              "title": "Numero",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EliminarEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SorteoEliminadoDTO"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Eliminar",
         "tags": [
           "Administración de sorteos"
         ]

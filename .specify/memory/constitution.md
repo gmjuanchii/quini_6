@@ -1,35 +1,23 @@
 <!--
 Sync Impact Report
-- Versión: 1.0.0 → 1.1.0
-- Tipo de cambio: MENOR. Se agregan principios y secciones nuevas y se amplía
-  materialmente la guía existente. No se elimina ni se invalida ningún principio
-  previo: todas las reglas de la 1.0.0 siguen vigentes dentro de la nueva estructura.
-- Principios modificados (título anterior → título nuevo):
-  - I. Simplicidad ante todo → XI. Calidad, simplicidad y mantenibilidad (ampliado)
-  - II. Idioma y mercado: Argentina → VII. Español de Argentina y localización (ampliado)
-  - III. Cero alcance fantasma → I. Desarrollo guiado por especificaciones (NO NEGOCIABLE)
-    (ampliado)
-  - IV. Verificable por una persona no técnica → VI. Criterios de aceptación verificables
-    por personas no técnicas (ampliado)
-  - V. Datos del usuario con respeto → IV. Aislamiento, seguridad y privacidad de la
-    información personal (ampliado)
-- Principios agregados:
-  - II. Trazabilidad de requisitos
-  - III. Acceso público sin registro y funciones personales para usuarios registrados
-  - V. Prohibición de apuestas, compras y pagos
-  - VIII. Exactitud de las reglas y datos del Quini 6
-  - IX. Integridad y trazabilidad de los datos
-  - X. Experiencia visual y usabilidad
-- Secciones modificadas:
-  - "Alcance del producto" → ampliada con modalidades, finalidad y exclusiones.
-  - "Flujo de trabajo" → "Flujo de trabajo y comportamiento del agente de IA" (ampliada).
-  - "Governance" → "Gobernanza" (traducida y ampliada con procedimiento de enmienda,
-    política de versionado y revisión de cumplimiento).
-- Secciones eliminadas: ninguna.
-- Encabezados: se tradujeron al español ("Core Principles" → "Principios fundamentales",
-  "Governance" → "Gobernanza") por requisito explícito del responsable del proyecto de
-  redactar el documento íntegramente en español. La jerarquía de niveles se mantiene.
+- Versión: 1.2.0 → 1.3.0
+- Tipo de cambio: MENOR. Se amplía materialmente la guía de los Principios III, IV y IX con
+  excepciones acotadas; no se quita ni se redefine ningún principio.
+- Principios modificados (títulos sin cambios):
+  - III. Acceso público sin registro y funciones personales: el historial personal no incluye
+    las jugadas de un sorteo que un administrador eliminó; el usuario no recibe aviso.
+  - IV. Aislamiento, seguridad y privacidad: excepción para eliminar las jugadas de todos los
+    usuarios de un sorteo eliminado; el administrador solo ve la cantidad.
+  - IX. Integridad y trazabilidad: excepción para eliminar un sorteo completo sin registro ni
+    copia, con confirmación reforzada.
+- Motivo: formalizar las decisiones D-05 y RN-25 de la ampliación HU-09 de la spec 004,
+  aprobadas por el responsable el 2026-11-26 (hallazgos C1 y C2 de /speckit-analyze).
+- Se mantiene la excepción de la v1.2.0 en el Principio VIII ([004] D-01).
+- Secciones agregadas: ninguna. Secciones eliminadas: ninguna.
 - Plantillas dependientes: no se modifican (leen la constitución en tiempo de ejecución).
+- Artefactos afectados (fuera de esta enmienda): specs/004-administracion-carga-csv/plan.md
+  (marco normativo y Verificación contra la Constitución de la ampliación, filas III, IV y IX),
+  research.md (R-29, P-07) y tasks.md (T187).
 - TODOs pendientes: ninguno.
 -->
 
@@ -99,6 +87,8 @@ Usuarios registrados:
 - El registro de una jugada en la aplicación es exclusivamente un mecanismo de seguimiento
   personal de una jugada realizada previamente fuera de la aplicación. Registrar una jugada NO
   significa comprar un cartón, realizar una apuesta ni participar en un sorteo.
+- El historial personal no incluye las jugadas de un sorteo que un administrador eliminó
+  (excepción del Principio IV); el usuario no recibe aviso.
 
 ### IV. Aislamiento, seguridad y privacidad de la información personal
 
@@ -116,6 +106,9 @@ La información personal de cada usuario está aislada y protegida.
 - Los datos públicos se distinguen claramente de los datos privados.
 - Se solicita al usuario únicamente la información imprescindible para cada función.
 - La experiencia de usuario NO compromete la seguridad de la información.
+- Excepción (v1.3.0): al eliminar un sorteo completo se eliminan las jugadas de ese sorteo de
+  todos los usuarios; el administrador solo ve la cantidad, nunca de qué cuentas, y no puede
+  consultar, editar ni eliminar jugadas individuales ([004] D-05, RN-24).
 
 ### V. Prohibición de apuestas, compras y pagos
 
@@ -189,6 +182,11 @@ la disponibilidad aparente de información.
 - Los resultados proceden de fuentes identificables y confiables.
 - Los premios se calculan únicamente cuando existen datos suficientes y reglas verificadas.
   NO se presentan importes estimados como premios oficiales.
+- Excepción: el importe destinado calculado como importe individual × ganadores y el importe
+  individual `0.00` de una categoría vacante, obtenidos por la extracción de [002], pueden
+  presentarse como valores publicados una vez validados por un administrador, conservando para
+  los administradores la marca de cálculo ([004] D-01). Ningún otro valor calculado se presenta
+  como publicado.
 - Se diferencia entre pozo acumulado, importe destinado a una categoría, cantidad de ganadores
   e importe individual.
 - La ausencia de información se muestra explícitamente y NUNCA se reemplaza por valores
@@ -208,6 +206,10 @@ Los datos de resultados y premios tienen trazabilidad.
   relevantes.
 - NO se ocultan inconsistencias ni se completan datos faltantes mediante suposiciones.
 - Los cálculos monetarios usan una precisión adecuada para evitar errores de redondeo.
+- Excepción (v1.3.0): un administrador puede eliminar un sorteo completo sin conservar registro
+  ni copia de sus valores; es la única vía por la que un dato publicado desaparece sin rastro, y
+  exige una confirmación que informe su efecto y, si el sorteo está publicado, en revisión o
+  tiene jugadas, escribir su número ([004] RN-24, RN-25).
 
 ### X. Experiencia visual y usabilidad
 
@@ -297,4 +299,4 @@ autoriza y la implementación cumple.
   verifica contra estos principios antes de aprobarse. Toda desviación se documenta y se somete
   a la decisión del responsable del proyecto.
 
-**Version**: 1.1.0 | **Ratified**: 2026-11-06 | **Last Amended**: 2026-11-13
+**Version**: 1.3.0 | **Ratified**: 2026-11-06 | **Last Amended**: 2026-11-26

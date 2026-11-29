@@ -15,6 +15,7 @@ import { apiServidor } from "@/api/servidor";
 import type { components } from "@/api/esquema";
 import { ActionMenu, type OpcionMenu } from "@/components/action-menu";
 import { BackLink } from "@/components/back-link";
+import { RutaNavegacion } from "@/components/ruta-navegacion";
 import { DataTable, type Fila } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
 import { Pagination } from "@/components/pagination";
@@ -159,6 +160,13 @@ export default async function ExtraccionHistorica({
 
   return (
     <>
+      <RutaNavegacion
+        niveles={[
+          { texto: msg("adm.titulo"), href: "/administracion/" },
+          { texto: msg("adm.opcion_sorteos"), href: "/administracion/concursos/" },
+          { texto: msg("adm.extraer") },
+        ]}
+      />
       <BackLink href="/administracion/concursos/" texto={msg("nav.volver_sorteos")} />
       <h1>{msg("ext.titulo")}</h1>
       <div id="pantalla-extracciones" className="flex flex-col gap-4">

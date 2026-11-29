@@ -29,7 +29,7 @@ const REGISTRADAS: Seccion[] = [
 ];
 const ADMINISTRACION: Seccion[] = [
   {
-    href: "/administracion/concursos/",
+    href: "/administracion/", // [004] FR-001: la entrada de Administración
     clave: "nav.administracion",
     activa: empiezaCon("/administracion/"),
   },

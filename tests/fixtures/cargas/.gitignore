@@ -1,0 +1,11 @@
+# [004] T006: archivos que genera tests/cargas_muestras.py y no se versionan.
+grande.csv
+anual-3.0.csv
+latin1.csv
+con-bom.csv
+fin-de-linea.csv
+vacio.csv
+solo-encabezado.csv
+version-4.0.csv
+sin-filas-validas.csv
+resultados.txt

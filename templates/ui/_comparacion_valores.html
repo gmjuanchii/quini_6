@@ -1,0 +1,18 @@
+{% load ui %}{% comment %}
+ComparacionValores ([004] FR-019, AC-2.3, R-11, contracts/componentes.md § 1): tabla "Dato · Publicado
+vigente · Nuevo" con <caption>; las filas que cambian llevan fondo destacado y la insignia de texto
+"Cambia" (nunca solo color). Apilada a 360 px. Mismo marcado que
+frontend/src/components/comparacion-valores.tsx. Parámetro: filas (resultados.consultas.comparacion_de_bloque).
+{% endcomment %}<table class="apilable comparacion-valores my-3">
+  <caption class="px-3 py-2 text-left font-semibold">{% msg "carga.origen_publicado" %} · {% msg "carga.origen_nuevo" %}</caption>
+  <thead><tr><th scope="col" class="px-3 py-2 text-left">{% msg "rot.dato" %}</th><th scope="col" class="px-3 py-2 text-left">{% msg "carga.origen_publicado" %}</th><th scope="col" class="px-3 py-2 text-left">{% msg "carga.origen_nuevo" %}</th></tr></thead>
+  <tbody>
+    {% for f in filas %}
+      <tr data-comparacion="{{ f.clave }}"{% if f.cambia %} data-cambia class="bg-warning-soft"{% endif %}>
+        <th scope="row" class="px-3 py-2 text-left font-medium">{{ f.rotulo }}{% if f.cambia %}<span class="{% clases 'insignia' variante='warning' extra='ml-2' %}">{% msg "carga.origen_cambia" %}</span>{% endif %}</th>
+        <td data-rotulo="{% msg 'carga.origen_publicado' %}" class="cifras px-3 py-2">{{ f.publicado }}</td>
+        <td data-rotulo="{% msg 'carga.origen_nuevo' %}" class="cifras px-3 py-2">{{ f.nuevo }}</td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>

@@ -25,6 +25,9 @@ const nextConfig: NextConfig = {
     authInterrupts: true,
     serverActions: {
       allowedOrigins: anfitrionPublico ? [anfitrionPublico] : [],
+      // [004] R-13: lote máximo de 50 MiB + 1 MiB del formulario + 2 MiB de redondeo ("mb" es
+      // binario en Next.js: 53 MiB, como `request_body max_size 53MiB` de Caddy).
+      bodySizeLimit: "53mb",
     },
     // CHK006: la caché del enrutador del cliente no reutiliza páginas dinámicas (privadas).
     staleTimes: { dynamic: 0 },

@@ -1,8 +1,10 @@
-"""Otorga el permiso de administrador a una cuenta existente (contracts/comandos.md, RN-37)."""
+"""Otorga el permiso de administrador a una cuenta existente ([001] contracts/comandos.md, RN-37;
+[004] AC-4.8, RN-19: usa ``cuentas.servicios.otorgar_permiso`` con autor "consola")."""
 
 from django.core.management.base import BaseCommand, CommandError
 
-from cuentas.models import Usuario, UsuarioManager
+from cuentas import servicios
+from dominio.mensajes import mensaje
 
 
 class Command(BaseCommand):
@@ -12,10 +14,10 @@ class Command(BaseCommand):
         parser.add_argument("correo")
 
     def handle(self, *args, **opciones):
-        correo = UsuarioManager.normalizar(opciones["correo"])
-        usuario = Usuario.objects.filter(email=correo).first()
-        if usuario is None:
-            raise CommandError(f"No existe una cuenta con el correo {correo}.", returncode=1)
-        usuario.es_administrador = True
-        usuario.save(update_fields=["es_administrador"])
-        self.stdout.write(f"Se otorgó el permiso de administrador a {correo}.")
+        resultado = servicios.otorgar_permiso(None, opciones["correo"])
+        if isinstance(resultado, servicios.ErrorPermiso):
+            if resultado.codigo == "YA_ES_ADMIN":
+                self.stdout.write(mensaje(resultado.clave))  # código 0, sin cambios
+                return
+            raise CommandError(mensaje(resultado.clave), returncode=1)
+        self.stdout.write(mensaje("permisos.otorgado", correo=resultado.email))
