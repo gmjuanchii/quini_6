@@ -5,6 +5,8 @@ crea una versión nueva y la anterior pasa a ``REEMPLAZADA`` (RN-23). ``Registro
 es de solo agregado (NFR-006).
 """
 
+from datetime import timedelta
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -45,6 +47,7 @@ class Accion(models.TextChoices):
     QUITAR_REVISION = "QUITAR_REVISION", "Quitar revisión"
     INICIAR_CORRECCION = "INICIAR_CORRECCION", "Iniciar corrección"
     PUBLICAR_CORRECCION = "PUBLICAR_CORRECCION", "Publicar corrección"
+    CARGAR_DESDE_ARCHIVO = "CARGAR_DESDE_ARCHIVO", "Cargar desde archivo"  # [004] AC-5.1
 
 
 class Concurso(models.Model):
@@ -287,6 +290,14 @@ class RegistroCambioQuerySet(models.QuerySet):
     def delete(self):
         raise PermissionError("El registro de cambios es de solo agregado.")
 
+    def eliminar_de_concurso(self, concurso) -> int:
+        """[004] RN-24, RN-25, R-25: **única** vía de borrado del registro de cambios, para
+        eliminar un sorteo completo sin dejar registro. Solo la llama
+        ``resultados.servicios.eliminar_concurso`` (prueba estructural de
+        ``tests/unit/carga/test_estructura_004.py``); ``update`` y ``delete`` siguen prohibidos."""
+        cantidad, _ = models.QuerySet.delete(self.filter(concurso=concurso))
+        return cantidad
+
 
 class RegistroCambio(models.Model):
     concurso = models.ForeignKey(Concurso, on_delete=models.PROTECT, related_name="cambios")
@@ -301,6 +312,9 @@ class RegistroCambio(models.Model):
     fecha_hora = models.DateTimeField(default=timezone.now)
     motivo = models.TextField(blank=True, default="")
     fuente = models.TextField(blank=True, default="")
+    #: [004] R-09: ``{carga, archivo, version_contrato}`` de la carga o de la publicación de una
+    #: versión cargada desde un archivo; nulo para todo lo demás. Nunca se filtra por su contenido.
+    origen = models.JSONField(null=True, blank=True)
 
     objects = RegistroCambioQuerySet.as_manager()
 
@@ -314,3 +328,170 @@ class RegistroCambio(models.Model):
 
     def delete(self, *args, **kwargs):
         raise PermissionError("El registro de cambios es de solo agregado.")
+
+
+class OrigenVersion(models.Model):
+    """[004] RN-10, FR-018, FR-025, R-10: archivo y metadatos de una versión cargada desde un CSV.
+
+    Uno a uno con ``VersionNumeros`` o con ``VersionPremios`` (exactamente uno). ``datos`` guarda,
+    por clave de dato (``numeros``, ``aciertos_categoria_ganadora``, ``sin_ganadores``,
+    ``{CATEGORIA}.{campo}``), ``{valor_archivo, procedencia[], discrepancia, observaciones[],
+    sin_corroborar, calculo, conservado}``. Solo lo leen las pantallas de administración: ninguna
+    consulta pública lo nombra (tests/unit/carga/test_estructura_004.py).
+    """
+
+    version_numeros = models.OneToOneField(
+        VersionNumeros,
+        on_delete=models.PROTECT,
+        related_name="origen",
+        null=True,
+        blank=True,
+    )
+    version_premios = models.OneToOneField(
+        VersionPremios,
+        on_delete=models.PROTECT,
+        related_name="origen",
+        null=True,
+        blank=True,
+    )
+    archivo = models.ForeignKey(
+        "cargas.ArchivoCargado", on_delete=models.PROTECT, related_name="origenes"
+    )
+    cargado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    cargado_en = models.DateTimeField(default=timezone.now)
+    sorteo = models.JSONField(default=dict)
+    datos = models.JSONField(default=dict)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=(Q(version_numeros__isnull=False) & Q(version_premios__isnull=True))
+                | (Q(version_numeros__isnull=True) & Q(version_premios__isnull=False)),
+                name="origen_de_una_sola_version",
+            )
+        ]
+
+    @property
+    def version(self):
+        return self.version_numeros or self.version_premios
+
+
+#: [004] R-24: un lote preparado y sin confirmar vence a los 60 minutos (como la revisión de carga).
+VIGENCIA_LOTE = timedelta(minutes=60)
+
+
+class PublicacionLote(models.Model):
+    """[004] HU-08, RN-23, R-24, data-model § 6.1: publicación de los sorteos filtrados.
+
+    Preparar → confirmar → el trabajador ``procesar_cargas`` publica bloque por bloque (P-05).
+    Solo lo leen las pantallas de administración (ninguna consulta pública lo nombra).
+    """
+
+    class Estado(models.TextChoices):
+        PREPARADA = "PREPARADA", "Por confirmar"
+        EN_CURSO = "EN_CURSO", "En curso"
+        TERMINADA = "TERMINADA", "Terminada"
+
+    creada_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.PREPARADA)
+    creada_en = models.DateTimeField(default=timezone.now)
+    vence_en = models.DateTimeField()
+    #: SHA-256 de la clave de sesión que lo preparó; vacío desde que se confirma.
+    sesion = models.CharField(max_length=64, blank=True, default="")
+    #: Filtros normalizados (``FiltrosSorteos.a_parametros()``); ``{}`` = sin filtros (RN-23 g).
+    filtros = models.JSONField(default=dict, blank=True)
+    cotejo_confirmado = models.BooleanField(default=False)
+    advertencias_confirmadas = models.BooleanField(default=False)
+    #: AC-8.10 (hallazgo U1): quien inició el lote ya vio el aviso de lote terminado.
+    aviso_mostrado = models.BooleanField(default=False)
+    confirmada_en = models.DateTimeField(null=True, blank=True)
+    finalizada_en = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-creada_en", "-id"]
+        indexes = [models.Index(fields=["estado", "confirmada_en"], name="lote_cola")]
+        constraints = [
+            models.CheckConstraint(
+                condition=(Q(estado="PREPARADA") & Q(confirmada_en__isnull=True))
+                | (~Q(estado="PREPARADA") & Q(confirmada_en__isnull=False)),
+                name="lote_confirmado_si_no_preparado",
+            ),
+            models.CheckConstraint(
+                condition=(Q(estado="TERMINADA") & Q(finalizada_en__isnull=False))
+                | (~Q(estado="TERMINADA") & Q(finalizada_en__isnull=True)),
+                name="lote_finalizado_si_terminado",
+            ),
+        ]
+
+    def save(self, *args, **kwargs):
+        if self.vence_en is None:
+            self.vence_en = self.creada_en + VIGENCIA_LOTE
+        super().save(*args, **kwargs)
+
+    def __str__(self) -> str:
+        return f"Publicación {self.pk}"
+
+
+class BloqueLote(models.Model):
+    """[004] RN-23 a a f, data-model § 6.2: un bloque pendiente de un lote, con la instantánea
+    de la versión que se vio al preparar (``estado_visto`` y ``actualizada_en_vista``)."""
+
+    class Clase(models.TextChoices):
+        PUBLICAR = "PUBLICAR", "Se publica"
+        CON_ADVERTENCIAS = "CON_ADVERTENCIAS", "Con advertencias"
+        FUERA = "FUERA", "Queda fuera"
+
+    class Resultado(models.TextChoices):
+        PENDIENTE = "PENDIENTE", "Pendiente"
+        PUBLICADO = "PUBLICADO", "Publicado"
+        FUERA = "FUERA", "Quedó fuera"
+
+    lote = models.ForeignKey(PublicacionLote, on_delete=models.CASCADE, related_name="bloques")
+    concurso = models.ForeignKey(Concurso, on_delete=models.CASCADE, related_name="+")
+    modalidad = models.CharField(max_length=20, choices=ModalidadChoices.choices)
+    bloque = models.CharField(max_length=10, choices=Bloque.choices)
+    version_numeros = models.ForeignKey(
+        VersionNumeros, on_delete=models.CASCADE, related_name="+", null=True, blank=True
+    )
+    version_premios = models.ForeignKey(
+        VersionPremios, on_delete=models.CASCADE, related_name="+", null=True, blank=True
+    )
+    estado_visto = models.CharField(max_length=12, choices=EstadoVersion.choices)
+    actualizada_en_vista = models.DateTimeField()
+    clase = models.CharField(max_length=16, choices=Clase.choices)
+    #: Lista de ``{codigo, texto}``: bloqueantes o motivo de exclusión (clase ``FUERA``).
+    motivos = models.JSONField(default=list, blank=True)
+    #: Lista de ``{codigo, texto}``: advertencias a confirmar (clase ``CON_ADVERTENCIAS``).
+    advertencias = models.JSONField(default=list, blank=True)
+    es_correccion = models.BooleanField(default=False)
+    resultado = models.CharField(
+        max_length=10, choices=Resultado.choices, default=Resultado.PENDIENTE
+    )
+    motivo_resultado = models.TextField(blank=True, default="")
+    procesado_en = models.DateTimeField(null=True, blank=True)
+    #: Orden de procesamiento: el del listado (fecha del sorteo descendente y modalidad).
+    orden = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["orden", "id"]
+        indexes = [models.Index(fields=["lote", "resultado"], name="bloque_lote_resultado")]
+        constraints = [
+            models.CheckConstraint(
+                condition=(Q(version_numeros__isnull=False) & Q(version_premios__isnull=True))
+                | (Q(version_numeros__isnull=True) & Q(version_premios__isnull=False)),
+                name="bloque_lote_una_version",
+            ),
+            models.CheckConstraint(
+                condition=(Q(resultado="PENDIENTE") & Q(procesado_en__isnull=True))
+                | (~Q(resultado="PENDIENTE") & Q(procesado_en__isnull=False)),
+                name="bloque_lote_procesado_si_no_pendiente",
+            ),
+        ]
+
+    @property
+    def version(self):
+        return self.version_numeros or self.version_premios

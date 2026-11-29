@@ -25,6 +25,7 @@ from resultados.models import (
     Concurso,
     EstadoVersion,
     ModalidadConcurso,
+    OrigenVersion,
     PremioCategoria,
     RegistroCambio,
     VersionNumeros,
@@ -35,7 +36,7 @@ NUMEROS = consultas.NUMEROS
 PREMIOS = consultas.PREMIOS
 CAMPOS_PREMIO = ("ganadores", "importe_categoria", "importe_individual", "pozo_vacante_acumulado")
 PREMIO_EXTRA_REQUIERE = "Premio Extra requiere Primer Sorteo, La Segunda y Revancha"
-COTEJO_FALTANTE = "Confirmá que cotejaste esta información con la fuente oficial."
+COTEJO_FALTANTE = MENSAJES["admin.falta_cotejo"]  # [004] AC-8.4: catalogado sin cambiar el texto
 
 
 class ErrorResultados(Exception):
@@ -70,6 +71,7 @@ def _registrar(
     valor_nuevo=None,
     motivo: str = "",
     fuente: str = "",
+    origen: dict | None = None,
 ) -> RegistroCambio:
     return RegistroCambio.objects.create(
         concurso=concurso,
@@ -81,6 +83,7 @@ def _registrar(
         autor=autor,
         motivo=motivo,
         fuente=fuente,
+        origen=origen,
     )
 
 
@@ -382,29 +385,46 @@ def resolver_observacion(autor, version):
     return version
 
 
-def _numeros_actuales(mc: ModalidadConcurso):
-    """Valores cargados de un bloque de números (en trabajo o publicado), para RN-22."""
-    trabajo = mc.versiones_numeros.filter(estado__in=ESTADOS_EN_TRABAJO).first()
-    if trabajo is not None:
-        return trabajo.numeros
-    vigente = mc.versiones_numeros.filter(estado=EstadoVersion.PUBLICADA).first()
-    return vigente.numeros if vigente else None
+def _datos_perdidos(version, contexto: consultas.ContextoRevision) -> list[Observacion]:
+    """[004] RN-11, AC-2.4, R-11: una versión cargada desde un archivo que deja "no disponible" un
+    dato que la publicada vigente tiene exige confirmar "Se pierde un dato publicado: <dato>" (con
+    el control de advertencias de [001] RN-17). Las versiones sin origen no cambian."""
+    from dominio.carga.rotulos import rotulo_dato
+
+    vigente = contexto.vigente
+    if not contexto.tiene_origen or vigente is None:
+        return []
+    nuevos = consultas.valores_de_version(version)
+    publicados = consultas.valores_de_version(vigente)
+    bloque = _bloque_de(version)
+    return [
+        Observacion("PERDIDA_DATO", mensaje("carga.perdida_dato", dato=rotulo_dato(clave)))
+        for clave in consultas.claves_bloque(version.modalidad_concurso.modalidad_enum, bloque)
+        if nuevos.get(clave) is None and publicados.get(clave) is not None
+    ]
 
 
-def revisar_para_publicar(version, hoy: date | None = None) -> tuple[list, list]:
-    """RN-17 (a) a (c) y RN-22: lo que impide publicar y lo que exige confirmación."""
+def revisar_para_publicar(
+    version, hoy: date | None = None, contexto: consultas.ContextoRevision | None = None
+) -> tuple[list, list]:
+    """RN-17 (a) a (c) y RN-22: lo que impide publicar y lo que exige confirmación.
+
+    [004] R-23: el ``contexto`` (otras modalidades, origen y publicada vigente) se arma en bloque
+    para el listado y el lote (``evaluar_versiones``) o, si falta, para esta sola versión. Los
+    controles son siempre los de ``dominio.consistencia``: el listado, el lote y la publicación
+    individual nunca discrepan (SC-013)."""
     hoy = hoy or timezone.localdate()
+    if contexto is None:
+        contexto = consultas.contexto_revision(version)
     mc = version.modalidad_concurso
     fuente = (version.fuente_descripcion, version.fuente_fecha_consulta)
     if isinstance(version, VersionNumeros):
-        otras = {}
-        for otro in mc.concurso.modalidades.exclude(pk=mc.pk):
-            if otro.modalidad_enum.tiene_extraccion_propia:
-                numeros = _numeros_actuales(otro)
-                if numeros:
-                    otras[otro.modalidad_enum] = numeros
         bloqueantes, advertencias = revisar_numeros(
-            sorted(version.numeros), otras, mc.concurso.fecha_sorteo, hoy, fuente
+            sorted(version.numeros),
+            contexto.otras_numeros,
+            mc.concurso.fecha_sorteo,
+            hoy,
+            fuente,
         )
     else:
         categorias = [
@@ -424,6 +444,7 @@ def revisar_para_publicar(version, hoy: date | None = None) -> tuple[list, list]
             version.sin_ganadores,
             fuente,
         )
+    advertencias = [*advertencias, *_datos_perdidos(version, contexto)]
     if version.estado == EstadoVersion.OBSERVADO:
         bloqueantes = [
             Observacion(
@@ -440,15 +461,63 @@ def revisar_para_publicar(version, hoy: date | None = None) -> tuple[list, list]
     return bloqueantes, advertencias
 
 
+clave_version = consultas.clave_version
+
+
+def evaluar_versiones(versiones, hoy: date | None = None) -> dict:
+    """[004] R-23: ``clave_version → EvaluacionBloque`` de muchas versiones pendientes con el
+    contexto precargado en bloque (listado, columna "Revisión" y lote), con los mismos controles
+    que la publicación individual."""
+    from dominio.revision_sorteo import evaluar_bloque
+
+    versiones = list(versiones)
+    hoy = hoy or timezone.localdate()
+    contextos = consultas.contextos_revision(versiones)
+    evaluaciones = {}
+    for version in versiones:
+        clave = clave_version(version)
+        contexto = contextos[clave]
+        bloqueantes, advertencias = revisar_para_publicar(version, hoy, contexto)
+        evaluaciones[clave] = evaluar_bloque(
+            version.estado, bloqueantes, advertencias, contexto.sin_corroborar
+        )
+    return evaluaciones
+
+
+def revision_de_sorteos(concurso_ids, hoy: date | None = None) -> dict:
+    """[004] RN-22, R-22: ``concurso_id → RevisionSorteo`` evaluando solo las versiones pendientes
+    (los sorteos sin pendientes son "Sin pendientes" sin evaluarlos)."""
+    from collections import defaultdict
+
+    from dominio.revision_sorteo import SIN_PENDIENTES, situacion
+
+    concurso_ids = list(concurso_ids)
+    versiones = consultas.versiones_pendientes(concurso_ids)
+    evaluaciones = evaluar_versiones(versiones, hoy)
+    por_sorteo = defaultdict(list)
+    for version in versiones:
+        por_sorteo[version.modalidad_concurso.concurso_id].append(
+            evaluaciones[clave_version(version)]
+        )
+    return {
+        cid: situacion(por_sorteo[cid]) if cid in por_sorteo else SIN_PENDIENTES
+        for cid in concurso_ids
+    }
+
+
 def publicar(
     autor,
     version,
     advertencias_confirmadas: bool,
     cotejo_confirmado: bool,
     hoy: date | None = None,
+    origen_lote=None,
 ):
     """RN-17 (a) a (e). Si es una corrección, la publicada anterior pasa a ``REEMPLAZADA``,
-    la marca de revisión se quita y se registra ``PUBLICAR_CORRECCION`` (RN-23, P-01)."""
+    la marca de revisión se quita y se registra ``PUBLICAR_CORRECCION`` (RN-23, P-01).
+
+    [004] RN-23 e, AC-8.11: ``origen_lote`` (la publicación de los sorteos filtrados) agrega
+    ``{"publicacion_lote": id}`` al origen del registro; las reglas no cambian."""
     bloque = _bloque_de(version)
     with transaction.atomic():
         mc = _bloquear_mc(version.modalidad_concurso)
@@ -480,6 +549,9 @@ def publicar(
             setattr(mc, f"{bloque}_en_revision", False)
             setattr(mc, f"{bloque}_motivo_revision", "")
             mc.save(update_fields=[f"{bloque}_en_revision", f"{bloque}_motivo_revision"])
+        # [004] R-09, AC-5.2: desde qué archivo viene la versión que sustituye a la anterior.
+        campo = "version_numeros" if bloque == NUMEROS else "version_premios"
+        cargada = OrigenVersion.objects.select_related("archivo").filter(**{campo: version}).first()
         _registrar(
             autor,
             mc.concurso,
@@ -490,8 +562,16 @@ def publicar(
             valor_nuevo=version.valor_json(),
             motivo=version.motivo_correccion if version.es_correccion else "",
             fuente=_texto_fuente(version.fuente_descripcion, version.fuente_fecha_consulta),
+            origen=_origen_publicacion(cargada, origen_lote),
         )
     return version
+
+
+def _origen_publicacion(cargada, origen_lote) -> dict | None:
+    origen = origen_de_archivo(cargada.archivo) if cargada else {}
+    if origen_lote is not None:
+        origen["publicacion_lote"] = origen_lote.pk
+    return origen or None
 
 
 # --- Revisión y corrección (US7) -------------------------------------------------------
@@ -612,3 +692,260 @@ def iniciar_correccion(
             fuente=_texto_fuente(nueva.fuente_descripcion, nueva.fuente_fecha_consulta),
         )
     return nueva
+
+
+# --- [004] Carga desde un archivo CSV (R-09, R-10, RN-11, RN-12) ---------------------------
+#
+# Las únicas escrituras de la carga sobre resultados: aplican las mismas transiciones de versión
+# de [001] y nunca publican. ``cargas`` decide con ``dominio.carga.planificacion`` y llama aquí.
+
+
+def origen_de_archivo(archivo) -> dict:
+    """``RegistroCambio.origen`` de una carga ([004] R-09)."""
+    return {
+        "carga": archivo.carga_id,
+        "archivo": archivo.nombre,
+        "version_contrato": archivo.version_contrato,
+    }
+
+
+def crear_concurso_desde_archivo(autor, numero: int, fecha_sorteo: date, modalidades, origen):
+    """[004] R-09, RN-01, RN-02: como ``crear_concurso`` (incluida [001] RN-13), con el origen del
+    archivo en el registro de cambios. ``IntegrityError`` → ``ConcursoDuplicado`` (otra operación
+    lo creó en el medio, R-08)."""
+    elegidas = _validar_modalidades(modalidades)
+    if Concurso.objects.filter(numero=numero).exists():
+        raise ConcursoDuplicado(numero)
+    try:
+        with transaction.atomic():
+            concurso = Concurso.objects.create(
+                numero=numero, fecha_sorteo=fecha_sorteo, creado_por=autor
+            )
+            for modalidad in elegidas:
+                ModalidadConcurso.objects.create(concurso=concurso, modalidad=modalidad.value)
+            _registrar(
+                autor,
+                concurso,
+                Accion.CREAR_CONCURSO,
+                Bloque.CONCURSO,
+                valor_nuevo=_valor_concurso(concurso, [m.value for m in elegidas]),
+                origen=origen,
+            )
+    except IntegrityError as error:
+        raise ConcursoDuplicado(numero) from error
+    return concurso
+
+
+def _asignar_valores(version, bloque: str, valores: Mapping) -> None:
+    if bloque == NUMEROS:
+        version.asignar_numeros(valores["numeros"])
+        return
+    version.aciertos_categoria_ganadora = valores.get("aciertos_categoria_ganadora")
+    version.sin_ganadores = bool(valores.get("sin_ganadores"))
+
+
+def _guardar_categorias(version, modalidad: Modalidad, valores: Mapping) -> None:
+    for codigo in modalidad.categorias:
+        PremioCategoria.objects.update_or_create(
+            version_premios=version,
+            categoria=codigo,
+            defaults={campo: valores.get(f"{codigo}.{campo}") for campo in CAMPOS_PREMIO},
+        )
+
+
+def cargar_bloque_desde_archivo(autor, mc: ModalidadConcurso, bloque: str, plan, archivo, sorteo):
+    """[004] R-09, RN-11, RN-12: aplica un ``PlanBloque`` de ``dominio.carga`` sobre el bloque.
+
+    Con el bloque bloqueado (``_bloquear_mc``): si hay una versión en trabajo, se reemplazan sus
+    valores (RN-11 b); si solo hay una publicada, se crea una corrección con el motivo "Carga desde
+    el archivo <nombre>" (RN-11 c, [001] RN-23); si no hay ninguna, se crea en Borrador. Queda en
+    Borrador u Observado (nunca se publica), con la fuente del plan (RN-09) y su ``OrigenVersion``
+    (RN-10, R-10). ``sorteo`` son los metadatos del sorteo en el archivo. Un plan "Sin cambios" no
+    escribe nada (RN-16). Devuelve la versión escrita o ``None``.
+    """
+    if not plan.escribe:
+        return None
+    modelo = _modelo(bloque)
+    modalidad = mc.modalidad_enum
+    with transaction.atomic():
+        mc = _bloquear_mc(mc)
+        trabajo = modelo.objects.filter(
+            modalidad_concurso=mc, estado__in=ESTADOS_EN_TRABAJO
+        ).first()
+        vigente = modelo.objects.filter(
+            modalidad_concurso=mc, estado=EstadoVersion.PUBLICADA
+        ).first()
+        anterior = trabajo or vigente
+        valor_anterior = anterior.valor_json() if anterior is not None else None
+        ahora = timezone.now()
+        if trabajo is not None:
+            version = trabajo
+        else:
+            version = modelo(modalidad_concurso=mc, creada_por=autor, creada_en=ahora)
+            if vigente is not None:
+                version.es_correccion = True
+                version.motivo_correccion = mensaje(
+                    "carga.motivo_correccion", nombre=archivo.nombre
+                )
+        _asignar_valores(version, bloque, plan.valores)
+        version.estado = plan.estado.value
+        version.motivo_observacion = plan.motivo_observacion
+        if plan.fuente is not None:
+            version.fuente_descripcion = plan.fuente[0][:300]
+            version.fuente_fecha_consulta = plan.fuente[1]
+        version.actualizada_por = autor
+        version.actualizada_en = ahora
+        version.save()
+        if bloque == PREMIOS:
+            _guardar_categorias(version, modalidad, plan.valores)
+        campo = "version_numeros" if bloque == NUMEROS else "version_premios"
+        OrigenVersion.objects.update_or_create(
+            **{campo: version},
+            defaults={
+                "archivo": archivo,
+                "cargado_por": autor,
+                "cargado_en": ahora,
+                "sorteo": sorteo,
+                "datos": plan.metadatos,
+            },
+        )
+        _registrar(
+            autor,
+            mc.concurso,
+            Accion.CARGAR_DESDE_ARCHIVO,
+            _bloque_registro(bloque),
+            modalidad,
+            valor_anterior=valor_anterior,
+            valor_nuevo=version.valor_json(),
+            motivo=version.motivo_correccion if version.es_correccion else "",
+            fuente=_texto_fuente(version.fuente_descripcion, version.fuente_fecha_consulta),
+            origen=origen_de_archivo(archivo),
+        )
+    return version
+
+
+# --- [004] Publicación en lote para el trabajador (P-05, R-24) ------------------------------
+#
+# ``cargas`` solo usa ``resultados.servicios`` (prueba estructural de [004] R-20): el trabajador
+# ``procesar_cargas`` publica los lotes por estas dos funciones, que delegan en
+# ``resultados.lotes``.
+
+
+def descartar_lotes_vencidos() -> int:
+    from resultados import lotes
+
+    return lotes.descartar_lotes_vencidos()
+
+
+def vuelta_de_lotes() -> tuple[bool, dict | None]:
+    """Hasta 200 bloques del lote ``EN_CURSO`` más antiguo. Devuelve si había un lote y, si
+    terminó en esta vuelta, ``{id, publicados, fuera}`` para informarlo."""
+    from resultados import lotes
+
+    lote = lotes.siguiente_lote()
+    if lote is None:
+        return False, None
+    lotes.procesar_bloques_lote(lote)
+    lote.refresh_from_db()
+    if lote.estado != lote.Estado.TERMINADA:
+        return True, None
+    return True, {"id": lote.pk, **lotes.resultado_lote(lote)}
+
+
+# --- [004] HU-09: eliminar un sorteo completo (RN-24 a RN-26, R-25) -------------------------
+#
+# Única vía de borrado de un sorteo, de su registro de cambios y de sus jugadas (pruebas
+# estructurales). No deja registro ni copia (RN-25; excepciones de la Constitución v1.3.0 en los
+# Principios III, IV y IX). Las cargas y sus archivos se conservan (RN-24).
+
+
+class ResumenEliminacion:
+    """Solo para el aviso ``eliminar.hecho``; no se guarda."""
+
+    def __init__(self, numero: int, jugadas: int, publicado: bool):
+        self.numero = numero
+        self.jugadas = jugadas
+        self.publicado = publicado
+
+
+def _publicado_o_en_revision(concurso) -> bool:
+    return (
+        VersionNumeros.objects.filter(
+            modalidad_concurso__concurso=concurso, estado=EstadoVersion.PUBLICADA
+        ).exists()
+        or VersionPremios.objects.filter(
+            modalidad_concurso__concurso=concurso, estado=EstadoVersion.PUBLICADA
+        ).exists()
+    )
+
+
+def sorteo_en_uso(concurso) -> bool:
+    """AC-9.7: forma parte de una carga en curso (archivo pendiente) o de un lote en curso."""
+    from cargas.consultas import numeros_en_cargas_en_curso
+    from resultados.models import BloqueLote, PublicacionLote
+
+    if concurso.numero in numeros_en_cargas_en_curso():
+        return True
+    return BloqueLote.objects.filter(
+        concurso=concurso,
+        lote__estado=PublicacionLote.Estado.EN_CURSO,
+        resultado=BloqueLote.Resultado.PENDIENTE,
+    ).exists()
+
+
+def datos_eliminacion(concurso) -> dict:
+    """[004] AC-9.2, AC-9.3: lo que informa la confirmación (cantidades, nunca cuentas)."""
+    from jugadas.models import Jugada
+
+    publicado = _publicado_o_en_revision(concurso)
+    jugadas = Jugada.objects.filter(concurso=concurso).count()
+    versiones = (
+        VersionNumeros.objects.filter(modalidad_concurso__concurso=concurso).count()
+        + VersionPremios.objects.filter(modalidad_concurso__concurso=concurso).count()
+    )
+    return {
+        "publicado": publicado,
+        "jugadas": jugadas,
+        "versiones": versiones,
+        "requiere_numero": publicado or jugadas > 0,
+        "en_uso": sorteo_en_uso(concurso),
+    }
+
+
+def eliminar_concurso(autor, concurso, numero_confirmado):
+    """[004] FR-039, FR-040, RN-24, RN-25, R-25: elimina el sorteo con todo lo que depende de él
+    en **una** transacción, o nada. Errores como valores (``ErrorResultados`` devuelto, no
+    lanzado): ``eliminar.no_existe``, ``eliminar.en_uso``, ``eliminar.numero_no_coincide``."""
+    from jugadas.servicios import eliminar_jugadas_de_concurso
+    from resultados.models import BloqueLote
+
+    with transaction.atomic():
+        concurso = Concurso.objects.select_for_update().filter(pk=concurso.pk).first()
+        if concurso is None:
+            return ErrorResultados(MENSAJES["eliminar.no_existe"])
+        list(ModalidadConcurso.objects.select_for_update().filter(concurso=concurso))
+        if sorteo_en_uso(concurso):
+            return ErrorResultados(MENSAJES["eliminar.en_uso"])
+        datos = datos_eliminacion(concurso)
+        if datos["requiere_numero"]:
+            try:
+                coincide = int(str(numero_confirmado).strip()) == concurso.numero
+            except (TypeError, ValueError):
+                coincide = False
+            if not coincide:
+                return ErrorResultados(MENSAJES["eliminar.numero_no_coincide"])
+        jugadas = eliminar_jugadas_de_concurso(concurso)
+        BloqueLote.objects.filter(concurso=concurso).delete()
+        OrigenVersion.objects.filter(
+            version_numeros__modalidad_concurso__concurso=concurso
+        ).delete()
+        OrigenVersion.objects.filter(
+            version_premios__modalidad_concurso__concurso=concurso
+        ).delete()
+        VersionNumeros.objects.filter(modalidad_concurso__concurso=concurso).delete()
+        VersionPremios.objects.filter(modalidad_concurso__concurso=concurso).delete()
+        RegistroCambio.objects.eliminar_de_concurso(concurso)
+        ModalidadConcurso.objects.filter(concurso=concurso).delete()
+        numero = concurso.numero
+        concurso.delete()
+    return ResumenEliminacion(numero, jugadas, datos["publicado"])

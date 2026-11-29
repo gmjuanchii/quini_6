@@ -14,6 +14,9 @@ from tests.textos_visibles import plantillas
 
 VERBOS = {
     # Lista de T112.
+    # [004] Textos de la spec: "Extraer sorteo" (AC-3.2) y "Otorgar permiso" (AC-4.2).
+    "Extraer",
+    "Otorgar",
     "Ingresar",
     "Crear",
     "Registrar",
@@ -40,6 +43,8 @@ VERBOS = {
     "Observar",
     "Quitar",
     "Buscar",
+    # [004] P-06 (aprobado el 26/11/2026): "Aplicar filtros" de "Administrar sorteos".
+    "Aplicar",
     # Verbos en infinitivo que ya usan los botones aprobados de [001] y [002].
     "Filtrar",
     "Agregar",

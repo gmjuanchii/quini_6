@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load formato_ar ui %}
+{% comment %}
+[004] Una carga (contracts/componentes.md § 3, AC-1.2, AC-1.3, FR-017): En revisión, la revisión
+previa ("Todavía no se guardó nada…", un ResumenArchivo por archivo y "Cargar archivos" /
+"Cargando…"); En curso, el avance por archivo (fragmento sondeable cada 3 s con HTMX; sin scripts,
+al recargar); Terminada, el resumen final con el resultado de cada archivo.
+{% endcomment %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block contenido %}
+{% ruta_navegacion "adm.titulo" "/administracion/" "adm.opcion_sorteos" "/administracion/concursos/" "carga.titulo" "/administracion/cargas/" titulo %}
+<h1>{{ titulo }}</h1>
+{% if carga.estado == "EN_REVISION" %}
+  {% msg "carga.sin_guardar" as texto %}{% include "ui/_aviso.html" with variante="info" texto=texto extra="my-4" %}
+  <h2 class="visualmente-oculto">{% msg "carga.elegidos" %}</h2>
+  <div class="flex flex-col gap-4">{% for v in archivos %}{% include "ui/_resumen_archivo.html" %}{% endfor %}</div>
+  <form method="post" action="{% accion_formulario '/administracion/cargas/' carga.pk '/confirmar/' %}" class="my-6" novalidate data-validar-formulario data-trabajando>
+    {% csrf_token %}{% campo_idempotencia %}
+    {% msg "carga.confirmar" as texto %}{% msg "form.trabajando_cargar" as trabajando %}{% include "ui/_boton.html" with texto=texto texto_trabajando=trabajando %}
+  </form>
+{% else %}
+  {% include "cargas/_avance.html" %}
+{% endif %}
+{% endblock %}

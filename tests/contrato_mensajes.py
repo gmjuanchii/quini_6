@@ -14,6 +14,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 CATALOGO_001 = RAIZ / "specs" / "001-quini6-mvp" / "contracts" / "mensajes.md"
 CATALOGO_002 = RAIZ / "specs" / "002-extraccion-historica-csv" / "contracts" / "mensajes.md"
 CATALOGO_003 = RAIZ / "specs" / "003-modernizacion-ui-ux" / "contracts" / "mensajes.md"
+CATALOGO_004 = RAIZ / "specs" / "004-administracion-carga-csv" / "contracts" / "mensajes.md"
 
 _MARCA = re.compile(r"\s*[✓†‡].*$")
 _CLAVE = re.compile(r"^`([a-z0-9_]+(?:\.[a-z0-9_]+)+)`")
@@ -57,9 +58,10 @@ def leer_tabla(ruta: Path, columna: int | None = None) -> dict[str, str]:
 
 
 def catalogo_esperado() -> dict[str, str]:
-    """Catálogo vigente: [001] y [002], con lo que [003] reescribe o agrega encima."""
+    """Catálogo vigente: [001] y [002], con lo que [003] y [004] reescriben o agregan encima."""
     esperado: dict[str, str] = {}
     esperado.update(leer_tabla(CATALOGO_001))
     esperado.update(leer_tabla(CATALOGO_002))
     esperado.update(leer_tabla(CATALOGO_003))
+    esperado.update(leer_tabla(CATALOGO_004))
     return esperado

@@ -1,7 +1,8 @@
 # [003] R-20: enrutador de QUINI_6 (contracts/rutas.md § 3).
 #
 # Reglas, en este orden:
-#   1.  /api/*, /static/*, /administracion/extracciones/*/csv/  → Django siempre
+#   1.  /api/*, /static/*, /administracion/extracciones/*/csv/,
+#       /administracion/cargas/*/archivos/* ([004] descarga)      → Django siempre
 #   2.  /_next/*                                                → Next.js
 #   3.  POST con ?_interfaz=django en QUINI6_RUTAS_NEXT          → Django (formularios de Django
 #       abiertos antes de una conmutación o después de una reversa; los agrega {% accion_formulario %})
@@ -29,8 +30,16 @@
 :8080 {
 	encode zstd gzip
 
-	# 1. Siempre Django.
-	@django_siempre path /api/* /static/* /administracion/extracciones/*/csv/
+	# [004] R-13: límite del cuerpo de la subida de archivos. 53MiB es binario (lote de 50 MiB +
+	# 1 MiB del formulario + 2 MiB de redondeo); "52MB" sería decimal y rechazaría lotes válidos.
+	# Si se supera, 413 → infra/lote-excedido.html (handle_errors 413, abajo).
+	@subida_cargas path /administracion/cargas/ /api/v1/admin/cargas/
+	request_body @subida_cargas {
+		max_size 53MiB
+	}
+
+	# 1. Siempre Django (también la descarga de un archivo cargado, [004] contracts/rutas.md § 4).
+	@django_siempre path /api/* /static/* /administracion/extracciones/*/csv/ /administracion/cargas/*/archivos/*
 
 	# 2. Recursos de Next.js.
 	@next_assets path /_next/*
@@ -87,6 +96,16 @@
 	handle {
 		header X-Interfaz django
 		reverse_proxy {$QUINI6_DJANGO_UPSTREAM:host.docker.internal:8000}
+	}
+
+	# [004] R-13: el cuerpo de la subida superó 53MiB → página estática con el texto del catálogo.
+	handle_errors 413 {
+		header X-Interfaz ninguna
+		root * /srv
+		rewrite * /lote-excedido.html
+		file_server {
+			status 413
+		}
 	}
 
 	# AC-14.6: ningún destino respondió → página estática con el diseño y el pie legal.

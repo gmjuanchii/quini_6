@@ -1,0 +1,34 @@
+{% load formato_ar ui %}{% comment %}
+PanelOrigen ([004] FR-018, AC-2.2, AC-5.3, contracts/componentes.md § 1): <details> "Origen" (abierto en
+la página de publicación) con el archivo y su descarga, la versión del contrato, cuándo y quién la cargó,
+la fuente registrada, el estado del sorteo en el archivo y una tabla por dato con su procedencia,
+discrepancias, observaciones y marcas como texto ("Sin corroborar", "Calculado: …", "Conservado de la
+versión anterior"). Solo para administradores. Mismo marcado que frontend/src/components/panel-origen.tsx.
+Parámetros: origen (resultados.consultas.origen_de_bloque) y abierto.
+{% endcomment %}<details class="panel-origen my-3 rounded-card border border-border bg-surface p-3" data-panel-origen{% if abierto %} open{% endif %}>
+  <summary class="cursor-pointer font-semibold">{% msg "carga.origen" %}</summary>
+  <dl class="mt-3 grid gap-x-4 gap-y-2 sm:grid-cols-2">
+    <div><dt class="text-sm text-muted-foreground">{% msg "carga.origen_archivo" %}</dt><dd class="m-0 break-all">{{ origen.archivo }} · <a href="{{ origen.descarga }}" class="text-primary" download>{% msg "carga.descargar" nombre=origen.archivo %}</a></dd></div>
+    <div><dt class="text-sm text-muted-foreground">{% msg "carga.origen_version" %}</dt><dd class="m-0">{{ origen.version_contrato }}</dd></div>
+    <div><dt class="text-sm text-muted-foreground">{% msg "carga.origen_cargado_el" %}</dt><dd class="cifras m-0">{{ origen.cargado_en|fecha_hora_ar }}</dd></div>
+    <div><dt class="text-sm text-muted-foreground">{% msg "carga.origen_cargado_por" %}</dt><dd class="m-0 break-all">{{ origen.cargado_por }}</dd></div>
+    <div><dt class="text-sm text-muted-foreground">{% msg "carga.origen_fuente" %}</dt><dd class="m-0">{{ origen.fuente_texto|default:"—" }}</dd></div>
+    <div><dt class="text-sm text-muted-foreground">{% msg "rot.res_estado_sorteo" %}</dt><dd class="m-0">{{ origen.sorteo.estado_texto|default:"—" }}{% if origen.sorteo.motivos %} — {{ origen.sorteo.motivos|join:" | " }}{% endif %}{% if origen.sorteo.sin_corroborar %} · {% msg "carga.marca_sin_corroborar" %}{% endif %}</dd></div>
+  </dl>
+  {% if origen.datos %}
+    <table class="apilable mt-3">
+      <caption class="visualmente-oculto">{% msg "carga.origen" %}: {{ origen.archivo }}</caption>
+      <thead><tr><th scope="col" class="px-3 py-2 text-left">{% msg "rot.dato" %}</th><th scope="col" class="px-3 py-2 text-left">{% msg "carga.origen_procedencia" %}</th><th scope="col" class="px-3 py-2 text-left">{% msg "carga.origen_discrepancias" %}</th><th scope="col" class="px-3 py-2 text-left">{% msg "carga.origen_observaciones" %}</th></tr></thead>
+      <tbody>
+        {% for d in origen.datos %}
+          <tr data-dato-origen="{{ d.clave }}">
+            <th scope="row" class="px-3 py-2 text-left align-top font-medium">{{ d.rotulo }}{% for marca in d.marcas %}<span class="{% clases 'insignia' variante='info' extra='ml-2' %}">{{ marca }}</span>{% endfor %}</th>
+            <td data-rotulo="{% msg 'carga.origen_procedencia' %}" class="px-3 py-2 align-top break-words">{% for p in d.procedencia %}<p class="m-0">{{ p }}</p>{% empty %}—{% endfor %}</td>
+            <td data-rotulo="{% msg 'carga.origen_discrepancias' %}" class="px-3 py-2 align-top break-words">{{ d.discrepancia|default:"—" }}</td>
+            <td data-rotulo="{% msg 'carga.origen_observaciones' %}" class="px-3 py-2 align-top break-words">{% for o in d.observaciones %}<p class="m-0">{{ o }}</p>{% empty %}—{% endfor %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
+</details>

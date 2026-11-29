@@ -6,6 +6,7 @@
 import type { Metadata } from "next";
 
 import { BackLink } from "@/components/back-link";
+import { RutaNavegacion } from "@/components/ruta-navegacion";
 import { msg } from "@/lib/mensajes";
 
 import {
@@ -22,6 +23,14 @@ export default async function EliminarExtraccion({ params }: { params: Promise<{
   const e = await extraccionAEliminar(id);
   return (
     <>
+      <RutaNavegacion
+        niveles={[
+          { texto: msg("adm.titulo"), href: "/administracion/" },
+          { texto: msg("adm.opcion_sorteos"), href: "/administracion/concursos/" },
+          { texto: msg("adm.extraer"), href: "/administracion/extracciones/" },
+          { texto: msg("ext.eliminar_titulo") },
+        ]}
+      />
       <BackLink href={LISTADO} texto={msg("nav.volver_extracciones")} />
       <section
         className="mx-auto mt-4 max-w-formulario rounded-card bg-surface p-6 shadow-1"

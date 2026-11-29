@@ -3,10 +3,12 @@
  * contenido que `templates/resultados/admin/historial.html`.
  */
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 
 import type { components } from "@/api/esquema";
 import { BackLink } from "@/components/back-link";
+import { RutaNavegacion } from "@/components/ruta-navegacion";
 import { fechaHora } from "@/lib/formato";
 import { msg } from "@/lib/mensajes";
 
@@ -20,9 +22,24 @@ export default async function Historial({ params }: { params: Promise<{ numero: 
   const numero = Number((await params).numero) || 0;
   const cambios = await leerAdmin<Cambio[]>(`/${numero}/historial/`);
   if (!cambios) notFound();
-  const columnas: [string, (c: Cambio) => string][] = [
+  const columnas: [string, (c: Cambio) => ReactNode][] = [
     [msg("rot.fecha_y_hora"), (c) => fechaHora(c.momento)],
-    [msg("rot.adm_accion"), (c) => c.accion],
+    [
+      msg("rot.adm_accion"),
+      // [004] AC-5.1, AC-5.2: el archivo y la versión del contrato de los cambios desde un archivo.
+      (c) => (
+        <>
+          {c.accion}
+          {c.origen && (
+            <p className="m-0 text-sm text-muted-foreground" data-origen-cambio="">
+              {msg("carga.origen_archivo")}: <span className="break-all">{c.origen.archivo}</span>
+              {" · "}
+              {msg("carga.origen_version")}: {c.origen.version_contrato}
+            </p>
+          )}
+        </>
+      ),
+    ],
     [msg("rot.adm_modalidad_bloque"), (c) => c.modalidad_y_bloque],
     [msg("rot.adm_valor_anterior"), (c) => c.valor_anterior],
     [msg("rot.adm_valor_nuevo"), (c) => c.valor_nuevo],
@@ -32,6 +49,14 @@ export default async function Historial({ params }: { params: Promise<{ numero: 
   ];
   return (
     <>
+      <RutaNavegacion
+        niveles={[
+          { texto: msg("adm.titulo"), href: "/administracion/" },
+          { texto: msg("adm.opcion_sorteos"), href: "/administracion/concursos/" },
+          { texto: msg("rot.sorteo_numero", { numero: numero }), href: `${BASE}/${numero}/` },
+          { texto: msg("rot.adm_ver_historial") },
+        ]}
+      />
       <BackLink href={`${BASE}/${numero}/`} texto={msg("rot.sorteo_numero", { numero })} />
       <h1>{msg("rot.adm_historial_titulo", { numero })}</h1>
       {cambios.length > 0 ? (

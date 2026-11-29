@@ -7,10 +7,11 @@ from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods, require_POST
 
 from cuentas.decoradores import administrador_requerido
-from dominio.mensajes import MENSAJES
+from dominio.mensajes import MENSAJES, mensaje
 from dominio.tipos import EstadoBloque, Modalidad, nombre_categoria
 from quini6.formulario_pendiente import con_pendiente, reanudable
 from quini6.idempotencia import con_idempotencia
+from quini6.navegacion import ruta_volver
 from resultados import consultas, servicios
 from resultados.forms import (
     ConcursoForm,
@@ -47,11 +48,36 @@ def _url_panel(numero: int) -> str:
     return f"{BASE}/{numero}/"
 
 
+class SorteoInexistente(Http404):
+    """[004] AC-9.9, caso límite "otra pestaña" (T195): el sorteo no existe o se eliminó."""
+
+
 def _concurso(numero: int) -> Concurso:
     concurso = consultas.cargar_concurso(numero)
     if concurso is None:
-        raise Http404
+        raise SorteoInexistente
     return concurso
+
+
+def sorteo_existente(vista):
+    """[004] T195: si el sorteo no existe (o se eliminó en otra pestaña), 404 con "El sorteo ya
+    no existe." y "Volver a sorteos". Como no queda registro (RN-25), el texto es el mismo para
+    un sorteo que nunca existió."""
+    from functools import wraps
+
+    @wraps(vista)
+    def envoltura(request, *args, **kwargs):
+        try:
+            return vista(request, *args, **kwargs)
+        except SorteoInexistente:
+            return render(
+                request,
+                "resultados/admin/no_existe.html",
+                {"volver": ruta_volver(request.GET.get("volver") or request.POST.get("volver"))},
+                status=404,
+            )
+
+    return envoltura
 
 
 def _contexto_bloque(numero: int, modalidad: Modalidad, bloque: str):
@@ -80,6 +106,9 @@ def _info_bloque(mc, bloque: str) -> dict:
         "en_revision": estado is EstadoBloque.EN_REVISION,
         "motivo_revision": getattr(mc, f"{bloque}_motivo_revision"),
         "url": f"{BASE}/{mc.concurso.numero}/{mc.modalidad_enum.slug}/{bloque}",
+        # [004] FR-018, FR-019 (R-10, R-11): origen del archivo y comparación con lo publicado.
+        "origen": consultas.origen_de_bloque(trabajo or vigente),
+        "comparacion": consultas.comparacion_de_bloque(trabajo),
     }
 
 
@@ -94,18 +123,139 @@ def _filas(concurso: Concurso) -> list[dict]:
     return filas
 
 
+def _filas_resumen(resumen: consultas.ResumenSorteo) -> list[dict]:
+    """Las filas por modalidad del listado desde el resumen plano (R-22), sin precargar
+    versiones ni categorías; mismas claves que ``_filas`` para ``_estado.html``."""
+    return [
+        {
+            "modalidad": modalidad,
+            "bloques": [
+                {
+                    "bloque": b.bloque,
+                    "nombre": NOMBRE_BLOQUE[b.bloque],
+                    "estado": b.estado,
+                    "texto_estado": TEXTO_ESTADO_ADMIN[b.estado],
+                    "clase_estado": CLASE_ESTADO[b.estado],
+                    "correccion_en_preparacion": b.correccion_en_preparacion,
+                }
+                for b in bloques
+            ],
+        }
+        for modalidad, bloques in resumen.modalidades
+    ]
+
+
+def _direccion_listado(parametros: dict) -> str:
+    """La dirección del listado con sus filtros y su página (para ``?volver=``, AC-6.7)."""
+    from quini6.tablas import con_parametros
+
+    consulta = con_parametros(parametros)
+    return f"{BASE}/" + (consulta if consulta != "?" else "")
+
+
+def _formulario_filtros(filtros_o_errores, anios: list[int]) -> dict:
+    """Datos de ``_filtros_sorteos.html`` (contracts/componentes.md § 4.1)."""
+    from dominio.filtros_sorteos import ErroresFiltros
+
+    if isinstance(filtros_o_errores, ErroresFiltros):
+        valores, errores, aplicados = filtros_o_errores.valores, filtros_o_errores.por_campo, 0
+        resumen = ""
+    else:
+        valores, errores = filtros_o_errores.a_parametros(), {}
+        aplicados = filtros_o_errores.aplicados
+        resumen = consultas.texto_resumen_filtros(filtros_o_errores)
+
+    def campo(nombre, clave, opciones=None):
+        datos = {
+            "nombre": nombre,
+            "id": f"filtro-{nombre}",
+            "etiqueta": MENSAJES[clave],
+            "valor": valores.get(nombre, ""),
+            "error": MENSAJES[errores[nombre]] if nombre in errores else "",
+        }
+        if opciones is not None:
+            datos["opciones"] = opciones
+        return datos
+
+    return {
+        "accion": f"{BASE}/",
+        "abierto": bool(aplicados or errores),
+        "aplicados": aplicados,
+        "resumen": resumen,
+        "errores": errores,
+        "campos": {"anio": campo("anio", "listado.anio", [(str(a), str(a)) for a in anios])},
+        "numeros": [
+            campo("numero_desde", "listado.numero_desde"),
+            campo("numero_hasta", "listado.numero_hasta"),
+        ],
+        "fechas": [
+            campo("fecha_desde", "listado.fecha_desde"),
+            campo("fecha_hasta", "listado.fecha_hasta"),
+        ],
+        "desplegables": [
+            campo("estado", "listado.estado", consultas.opciones_estado()),
+            campo("revision", "listado.revision", consultas.opciones_revision()),
+        ],
+    }
+
+
+def contexto_listado(request) -> dict:
+    """[004] HU-06, HU-07: listado filtrado y paginado (50 por página) con la columna
+    "Revisión". Con un filtro inválido se muestran los errores y el listado sin filtrar
+    (FR-032); los filtros y la página quedan en la dirección (FR-031)."""
+    from urllib.parse import urlencode
+
+    from dominio.filtros_sorteos import ErroresFiltros, FiltrosSorteos, leer_filtros
+    from resultados import lotes
+
+    anios = consultas.anios_con_sorteos()
+    leidos = leer_filtros(request.GET, anios)
+    filtros = FiltrosSorteos() if isinstance(leidos, ErroresFiltros) else leidos
+    pagina = consultas.listado_admin(filtros, request.GET.get("pagina"))
+    parametros = filtros.a_parametros()
+    volver = _direccion_listado({**parametros, "pagina": pagina.pagina})
+    sorteos = [
+        {
+            "concurso": s.concurso,
+            "completitud": s.texto_completitud,
+            "filas": _filas_resumen(s.resumen),
+            "revision": consultas.vista_revision(s.revision),
+            "href": f"{BASE}/{s.concurso.numero}/?" + urlencode({"volver": volver}),
+            "nombre_menu": f"{MENSAJES['listado.col_acciones']}: N.º {s.concurso.numero}",
+        }
+        for s in pagina.elementos
+    ]
+    for item in sorteos:
+        # AC-9.1: menú ⋮ por fila ([002] patrón de acciones por fila).
+        item["acciones"] = [
+            {"texto": MENSAJES["listado.ver"], "href": item["href"], "icono": "eye"},
+            {  # [004] AC-9.1
+                "texto": MENSAJES["eliminar.accion"],
+                "href": f"{BASE}/{item['concurso'].numero}/eliminar/?"
+                + urlencode({"volver": volver}),
+                "icono": "trash-2",
+                "destructivo": True,
+            },
+        ]
+    desde = (pagina.pagina - 1) * consultas.TAMANO_PAGINA_SORTEOS + 1 if pagina.total else 0
+    return {
+        "concursos": sorteos,
+        "pagina": pagina,
+        "parametros": parametros,
+        "filtros": _formulario_filtros(leidos, anios),
+        "rango": {"desde": desde, "hasta": desde + len(sorteos) - 1, "total": pagina.total},
+        "hay_sorteos": bool(anios),
+        "volver": volver,
+        # [004] AC-8.1, AC-8.10: botón del lote con los filtros vigentes, lote en curso y aviso.
+        "filtros_ocultos": parametros,
+        "lote_en_curso": lotes.lote_en_curso(),
+        "lote_terminado": aviso_lote_terminado(request.user),
+    }
+
+
 @administrador_requerido
 def listado(request):
-    concursos = consultas.con_versiones(Concurso.objects.order_by("-fecha_sorteo", "-numero"))
-    datos = [
-        {
-            "concurso": c,
-            "completitud": consultas.TEXTO_COMPLETITUD[consultas.completitud(c)],
-            "filas": _filas(c),
-        }
-        for c in concursos
-    ]
-    return render(request, "resultados/admin/listado.html", {"concursos": datos})
+    return render(request, "resultados/admin/listado.html", contexto_listado(request))
 
 
 @administrador_requerido
@@ -140,6 +290,7 @@ def nuevo(request):
 
 
 @administrador_requerido
+@sorteo_existente
 @reanudable("sorteo.modificar")
 @require_http_methods(["GET", "POST"])
 def modificar(request, numero: int):
@@ -172,16 +323,31 @@ def modificar(request, numero: int):
 
 
 @administrador_requerido
+@sorteo_existente
 def panel(request, numero: int):
     concurso = _concurso(numero)
+    filas = _filas(concurso)
+    # [004] AC-7.5, R-23: la evaluación de cada bloque pendiente, la misma de la columna.
+    pendientes = [b["trabajo"] for f in filas for b in f["bloques"] if b["trabajo"] is not None]
+    evaluaciones = servicios.evaluar_versiones(pendientes)
+    for fila in filas:
+        for b in fila["bloques"]:
+            if b["trabajo"] is not None:
+                b["evaluacion"] = evaluaciones[servicios.clave_version(b["trabajo"])]
+    from dominio.revision_sorteo import situacion
+
+    revision = situacion(evaluaciones.values())
     return render(
         request,
         "resultados/admin/panel.html",
         {
             "concurso": concurso,
             "completitud": consultas.TEXTO_COMPLETITUD[consultas.completitud(concurso)],
-            "filas": _filas(concurso),
+            "filas": filas,
             "admite_jugadas": consultas.admite_jugadas(concurso),
+            "volver": ruta_volver(request.GET.get("volver")),  # [004] AC-6.7, R-21
+            # [004] AC-7.5, RN-22: la misma situación que la columna "Revisión" del listado.
+            "revision": consultas.vista_revision(revision),
         },
     )
 
@@ -202,6 +368,7 @@ def _fuente_inicial(version) -> dict:
 
 
 @administrador_requerido
+@sorteo_existente
 @reanudable("sorteo.numeros")
 @require_http_methods(["GET", "POST"])
 def numeros(request, numero: int, modalidad: Modalidad):
@@ -246,6 +413,7 @@ def numeros(request, numero: int, modalidad: Modalidad):
 
 
 @administrador_requerido
+@sorteo_existente
 @reanudable("sorteo.premios")
 @require_http_methods(["GET", "POST"])
 def premios(request, numero: int, modalidad: Modalidad):
@@ -312,6 +480,7 @@ def _trabajo_o_error(request, mc, bloque):
 
 
 @administrador_requerido
+@sorteo_existente
 @require_POST
 def observar(request, numero: int, modalidad: Modalidad, bloque: str):
     _, mc = _contexto_bloque(numero, modalidad, bloque)
@@ -331,6 +500,7 @@ def observar(request, numero: int, modalidad: Modalidad, bloque: str):
 
 
 @administrador_requerido
+@sorteo_existente
 @require_POST
 def resolver(request, numero: int, modalidad: Modalidad, bloque: str):
     _, mc = _contexto_bloque(numero, modalidad, bloque)
@@ -349,6 +519,7 @@ def resolver(request, numero: int, modalidad: Modalidad, bloque: str):
 
 
 @administrador_requerido
+@sorteo_existente
 @require_http_methods(["GET", "POST"])
 def publicar(request, numero: int, modalidad: Modalidad, bloque: str):
     concurso, mc = _contexto_bloque(numero, modalidad, bloque)
@@ -384,6 +555,9 @@ def publicar(request, numero: int, modalidad: Modalidad, bloque: str):
         "bloqueantes": bloqueantes,
         "advertencias": advertencias,
         "errores": errores,
+        # [004] FR-018, FR-019, AC-2.2 a AC-2.4: origen (abierto) y comparación con lo publicado.
+        "origen": consultas.origen_de_bloque(trabajo),
+        "comparacion": consultas.comparacion_de_bloque(trabajo),
     }
     if bloque == PREMIOS:
         contexto["categorias"] = [
@@ -417,6 +591,7 @@ def _con_motivo(request, accion, *args):
 
 
 @administrador_requerido
+@sorteo_existente
 @require_POST
 def revision(request, numero: int, modalidad: Modalidad, bloque: str):
     _, mc = _contexto_bloque(numero, modalidad, bloque)
@@ -426,6 +601,7 @@ def revision(request, numero: int, modalidad: Modalidad, bloque: str):
 
 
 @administrador_requerido
+@sorteo_existente
 @require_POST
 def quitar_revision(request, numero: int, modalidad: Modalidad, bloque: str):
     _, mc = _contexto_bloque(numero, modalidad, bloque)
@@ -435,6 +611,7 @@ def quitar_revision(request, numero: int, modalidad: Modalidad, bloque: str):
 
 
 @administrador_requerido
+@sorteo_existente
 @require_POST
 def corregir(request, numero: int, modalidad: Modalidad, bloque: str):
     _, mc = _contexto_bloque(numero, modalidad, bloque)
@@ -462,6 +639,7 @@ def corregir(request, numero: int, modalidad: Modalidad, bloque: str):
 
 
 @administrador_requerido
+@sorteo_existente
 def historial(request, numero: int):
     concurso = _concurso(numero)
     return render(
@@ -469,3 +647,174 @@ def historial(request, numero: int):
         "resultados/admin/historial.html",
         {"concurso": concurso, "cambios": consultas.historial_cambios(concurso)},
     )
+
+
+# --- [004] HU-08: publicar los sorteos filtrados (R-24, contracts/rutas.md § 5) -------------
+
+
+def _url_lote(lote) -> str:
+    return f"{BASE}/publicaciones/{lote.pk}/"
+
+
+def _volver_de_lote(lote) -> str:
+    return _direccion_listado(dict(lote.filtros or {}))
+
+
+def aviso_lote_terminado(usuario, lote=None) -> dict | None:
+    """[004] AC-8.10 (U1): quien inició el lote ve una sola vez "Se publicaron N bloques…",
+    enlazado al resumen, la primera vez que abre el listado o el lote después de terminado. Se
+    muestra en la página (no como aviso de sesión, que es solo texto en [003])."""
+    from resultados import lotes
+
+    terminado = lotes.tomar_aviso_terminado(usuario, lote)
+    if terminado is None:
+        return None
+    resultado = lotes.resultado_lote(terminado)
+    return {
+        "id": terminado.pk,
+        "texto": mensaje(
+            "lote.terminado",
+            publicados=resultado["publicados"],
+            sorteos=resultado["sorteos_publicados"],
+            fuera=resultado["fuera"],
+        ),
+        "href": _url_lote(terminado),
+    }
+
+
+@administrador_requerido
+@reanudable("lote.preparar")
+@require_POST
+@con_idempotencia("lote.preparar")
+def preparar_publicacion(request):
+    """[004] FR-034, FR-035: prepara el lote con los filtros enviados (campos ocultos) → 303 a la
+    confirmación. Filtros inválidos → 303 al listado con esos filtros (que muestra los errores)."""
+    from dominio.filtros_sorteos import CAMPOS, ErroresFiltros, leer_filtros
+    from resultados import lotes
+
+    filtros = leer_filtros(request.POST, consultas.anios_con_sorteos())
+    if isinstance(filtros, ErroresFiltros):
+        valores = {c: request.POST.get(c, "") for c in CAMPOS}
+        return redirect(_direccion_listado(valores), permanent=False)
+    lote = lotes.preparar_lote(request.user, request.session.session_key, filtros)
+    return redirect(_url_lote(lote))
+
+
+def _contexto_lote(request, lote, errores=None) -> dict:
+    from dominio.filtros_sorteos import ErroresFiltros, leer_filtros
+    from resultados import lotes
+
+    filtros = leer_filtros(lote.filtros or {}, consultas.anios_con_sorteos())
+    return {
+        **lotes.detalle_lote(lote, request.GET.get("pagina")),
+        "resumen_filtros": ""
+        if isinstance(filtros, ErroresFiltros)
+        else consultas.texto_resumen_filtros(filtros),
+        "volver": _volver_de_lote(lote),
+        "errores": errores or {},
+        "url": _url_lote(lote),
+        "parametros_paginacion": {},
+    }
+
+
+@administrador_requerido
+@require_http_methods(["GET"])
+def publicacion(request, id: int):
+    """[004] AC-8.2 a AC-8.5, AC-8.8, AC-8.10: confirmación (``PREPARADA``), avance (``EN_CURSO``,
+    fragmento sondeable cada 3 s) o resumen (``TERMINADA``). Vencido o de otra sesión → 404."""
+    from resultados import lotes
+
+    lote = lotes.lote_de_sesion(id, request.session.session_key)
+    if lote is None:
+        raise Http404
+    if lote.estado == lote.Estado.TERMINADA and lote.creada_por_id == request.user.pk:
+        aviso_lote_terminado(request.user, lote)  # ya lo está viendo: no se repite en el listado
+    contexto = _contexto_lote(request, lote)
+    if request.headers.get("HX-Request") and lote.estado != lote.Estado.PREPARADA:
+        return render(request, "resultados/admin/_avance_lote.html", contexto)
+    return render(request, "resultados/admin/publicacion_lote.html", contexto)
+
+
+@administrador_requerido
+@reanudable("lote.confirmar")
+@require_POST
+@con_idempotencia("lote.confirmar")
+def confirmar_publicacion(request, id: int):
+    """[004] AC-8.3, AC-8.4, AC-8.9: confirma el lote (idempotente). Sin cotejo → 200 con el error
+    junto a la casilla. Vencido → 303 al listado con ``lote.vencido``."""
+    from resultados import lotes
+
+    lote = lotes.lote_de_sesion(id, request.session.session_key)
+    if lote is None:
+        messages.error(request, MENSAJES["lote.vencido"])
+        return redirect(f"{BASE}/")
+    resultado = lotes.confirmar_lote(
+        request.user,
+        lote,
+        cotejo=request.POST.get("cotejo") in ("on", "1", "true"),
+        advertencias=request.POST.get("advertencias") in ("on", "1", "true"),
+    )
+    if isinstance(resultado, lotes.ErrorLote):
+        if resultado.clave == "lote.vencido":
+            messages.error(request, resultado.texto)
+            return redirect(f"{BASE}/")
+        errores = {resultado.campo or "general": resultado.texto}
+        return render(
+            request,
+            "resultados/admin/publicacion_lote.html",
+            _contexto_lote(request, lote, errores),
+        )
+    return redirect(_url_lote(resultado))
+
+
+# --- [004] HU-09: eliminar un sorteo (contracts/rutas.md § 5, R-25) -------------------------
+
+
+def _contexto_eliminar(request, concurso, error: str = "") -> dict:
+    datos = servicios.datos_eliminacion(concurso)
+    revision = servicios.revision_de_sorteos([concurso.id])[concurso.id]
+    return {
+        "concurso": concurso,
+        "completitud": consultas.TEXTO_COMPLETITUD[consultas.completitud(concurso)],
+        "revision": consultas.vista_revision(revision),
+        "datos": datos,
+        "error": error,
+        "volver": ruta_volver(request.GET.get("volver") or request.POST.get("volver")),
+    }
+
+
+@administrador_requerido
+@sorteo_existente
+@reanudable("sorteo.eliminar")
+@require_http_methods(["GET", "POST"])
+@con_idempotencia("sorteo.eliminar")
+def eliminar(request, numero: int):
+    """[004] AC-9.1 a AC-9.4, AC-9.7, AC-9.9, FR-038 a FR-040: confirmación (GET, no modifica
+    nada) y eliminación (POST). Número que no coincide → 200 con el error junto al campo; en uso
+    → 303 a la confirmación con ``eliminar.en_uso``; ya eliminado → 404 ``eliminar.no_existe``."""
+    concurso = _concurso(numero)
+    if request.method == "POST":
+        resultado = servicios.eliminar_concurso(
+            request.user, concurso, request.POST.get("numero_confirmado")
+        )
+        if isinstance(resultado, servicios.ResumenEliminacion):
+            messages.success(request, mensaje("eliminar.hecho", numero=resultado.numero))
+            return redirect(ruta_volver(request.POST.get("volver")))
+        texto = resultado.mensajes[0]
+        if texto == MENSAJES["eliminar.no_existe"]:
+            raise SorteoInexistente
+        if texto == MENSAJES["eliminar.en_uso"]:
+            messages.error(request, texto)
+            destino = f"{BASE}/{numero}/eliminar/"
+            volver = request.POST.get("volver")
+            if volver:
+                from urllib.parse import urlencode
+
+                destino += "?" + urlencode({"volver": ruta_volver(volver)})
+            return redirect(destino)
+        return render(
+            request,
+            "resultados/admin/eliminar.html",
+            _contexto_eliminar(request, concurso, error=texto),
+        )
+    return render(request, "resultados/admin/eliminar.html", _contexto_eliminar(request, concurso))

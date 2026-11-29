@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { BackLink } from "@/components/back-link";
+import { RutaNavegacion } from "@/components/ruta-navegacion";
 import { msg } from "@/lib/mensajes";
 import { rutaActual } from "@/lib/sesion";
 
@@ -21,6 +22,14 @@ export default async function ModificarSorteo({ params }: { params: Promise<{ nu
   if (!datos) notFound();
   return (
     <>
+      <RutaNavegacion
+        niveles={[
+          { texto: msg("adm.titulo"), href: "/administracion/" },
+          { texto: msg("adm.opcion_sorteos"), href: "/administracion/concursos/" },
+          { texto: msg("rot.sorteo_numero", { numero: numero }), href: `${BASE}/${numero}/` },
+          { texto: msg("rot.adm_modificar_sorteo") },
+        ]}
+      />
       <BackLink href={`${BASE}/`} texto={msg("nav.volver_sorteos")} />
       <h1>{msg("rot.adm_modificar_titulo", { numero })}</h1>
       <p className="ayuda">{msg("admin.ayuda_modalidades")}</p>

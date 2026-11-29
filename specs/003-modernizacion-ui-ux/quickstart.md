@@ -22,6 +22,7 @@ $env:QUINI6_E2E = "1"; python manage.py preparar_e2e   # datos de prueba determi
 npm run css:watch                        # terminal 2: Tailwind para las plantillas
 python manage.py runserver               # terminal 3: http://127.0.0.1:8000/
 python manage.py procesar_extracciones   # terminal 4: trabajador de [002]
+python manage.py procesar_cargas         # terminal 5: trabajador de las cargas de [004]
 ```
 
 Etapa 2 (además): `npm run dev -w frontend` (http://127.0.0.1:3000) y `docker compose up -d proxy`; el sitio se abre en **http://localhost:8080/** a través de Caddy.
@@ -70,7 +71,7 @@ npm run lhci -- --base http://localhost:8080 --ingreso http://127.0.0.1:8001   #
 **Guiones contra Next.js (Etapa 2)**: además de `E2E_BASE_URL` y `E2E_CONVIVENCIA`, `E2E_RUTAS_NEXT` lleva el mismo valor que `QUINI6_RUTAS_NEXT` del enrutador; con él, cada guion deduce qué aplicación debe atender cada ruta (contracts/rutas.md § 3), así el mismo guion sirve en cada etapa de la conmutación. Para probar todas las pantallas a la vez:
 
 ```powershell
-$rutas = "/administracion/extracciones/ /administracion/extracciones/* /estadisticas/ /mis-jugadas/ /mis-jugadas/* / /resultados/ /resultados/* /ingresar/ /registrarse/ /salir/ /preferencias/* /administracion/concursos/ /administracion/concursos/*"
+$rutas = "/administracion/extracciones/ /administracion/extracciones/* /estadisticas/ /mis-jugadas/ /mis-jugadas/* / /resultados/ /resultados/* /ingresar/ /registrarse/ /salir/ /preferencias/* /administracion/concursos/ /administracion/concursos/* /administracion/ /administracion/cargas/ /administracion/cargas/* /administracion/permisos/ /administracion/permisos/*"  # + [004] pantalla 7
 $env:QUINI6_RUTAS_NEXT = $rutas; $env:E2E_RUTAS_NEXT = $rutas
 # Django (8001, base E2E), Next.js (3000, QUINI6_API_INTERNA=http://127.0.0.1:8001) y Caddy con esas rutas
 $env:E2E_BASE_URL = "http://localhost:8080"; $env:E2E_CONVIVENCIA = "1"; npm run e2e

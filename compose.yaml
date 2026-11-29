@@ -26,11 +26,15 @@ services:
       QUINI6_NEXT_UPSTREAM: ${QUINI6_NEXT_UPSTREAM:-host.docker.internal:3000}
       # [003] T153, T168: vacías = ninguna ruta (un patrón que no coincide con nada). En el entorno de
       # pruebas, QUINI6_RUTAS_NEXT lleva las rutas de la pantalla en prueba (quickstart § 2).
+      # [004] Pantalla 7 (contracts/rutas.md § 4): "/administracion/ /administracion/cargas/
+      # /administracion/cargas/* /administracion/permisos/ /administracion/permisos/*"; la descarga
+      # /administracion/cargas/*/archivos/* la atiende siempre Django (regla 1 del Caddyfile).
       QUINI6_RUTAS_NEXT: ${QUINI6_RUTAS_NEXT:-/_sin-rutas-next/}
       QUINI6_RUTAS_NEXT_SIN_RESPALDO: ${QUINI6_RUTAS_NEXT_SIN_RESPALDO:-/_sin-rutas-next/}
     volumes:
       - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./infra/no-disponible.html:/srv/no-disponible.html:ro
+      - ./infra/lote-excedido.html:/srv/lote-excedido.html:ro  # [004] R-13
     extra_hosts:
       - "host.docker.internal:host-gateway"
 

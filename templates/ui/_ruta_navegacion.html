@@ -1,0 +1,6 @@
+{% load ui %}{% comment %}
+RutaNavegacion ([004] FR-005, AC-3.5, contracts/componentes.md § 1): un <li> por nivel; los anteriores
+son enlaces y el último es la página actual (aria-current="page"); el separador › es decorativo. Se parte
+en varias líneas a 360 px sin desplazamiento horizontal. Mismo marcado que ruta-navegacion.tsx.
+Parámetro: niveles, lista de {texto, href} (href vacío en el último).
+{% endcomment %}<nav aria-label="{% msg 'nav.ruta' %}" class="mb-4 text-sm"><ol class="flex flex-wrap items-center gap-x-2 gap-y-1">{% for nivel in niveles %}<li class="inline-flex min-w-0 items-center gap-2">{% if nivel.href and not forloop.last %}<a href="{{ nivel.href }}" class="break-words text-primary underline-offset-2 hover:underline focus-visible:underline">{{ nivel.texto }}</a><span aria-hidden="true" class="text-muted-foreground">›</span>{% else %}<span aria-current="page" class="break-words font-medium text-foreground">{{ nivel.texto }}</span>{% endif %}</li>{% endfor %}</ol></nav>

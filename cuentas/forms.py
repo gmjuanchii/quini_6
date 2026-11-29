@@ -50,3 +50,18 @@ class IngresoForm(forms.Form):
 
     email = _correo()
     password = _contrasena("current-password")
+
+
+class OtorgarPermisoForm(forms.Form):
+    """[004] AC-4.2, AC-4.3: correo de la cuenta a la que se otorga el permiso."""
+
+    correo = forms.EmailField(
+        label=MENSAJES["permisos.correo"],
+        max_length=254,
+        error_messages={"required": MENSAJES["cuenta.falta_correo"], "invalid": CORREO_INVALIDO},
+        widget=forms.EmailInput(attrs={"autocomplete": "off", "spellcheck": "false"}),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["correo"].reglas_previas = [regla("correo", "cuenta.correo_invalido")]

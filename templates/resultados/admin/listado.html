@@ -2,37 +2,73 @@
 {% load formato_ar ui %}
 {% block titulo %}{% msg "admin.titulo_listado" %}{% endblock %}
 {% block contenido %}
-<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-  <h1>Sorteos</h1>
-  <a class="{% clases 'boton' variante='principal' %}" href="/administracion/concursos/nuevo/">{% msg "admin.crear" %}</a>
+{% ruta_navegacion "adm.titulo" "/administracion/" "adm.opcion_sorteos" %}
+<h1>{% msg "admin.titulo_listado" %}</h1>
+{# [004] FR-002, AC-3.2: "Extraer sorteo" y "Cargar sorteo" con la misma variante, uno junto al otro; apilados y a todo el ancho a 360 px. #}
+<div class="my-4 grid grid-cols-1 gap-3 sm:flex sm:flex-wrap" data-acciones-sorteos>
+  <a class="{% clases 'boton' variante='principal' extra='w-full sm:w-auto' %}" href="/administracion/extracciones/">{% msg "adm.extraer" %}</a>
+  <a class="{% clases 'boton' variante='principal' extra='w-full sm:w-auto' %}" href="/administracion/cargas/">{% msg "admin.crear" %}</a>
 </div>
-<p><a href="/administracion/extracciones/">Extracción histórica de sorteos</a></p>
-{% if concursos %}
-  {# [003] HU-09: tabla apilable con los nombres de RN-05 (AC-9.3, AC-9.5); el estado de cada bloque, por modalidad. #}
-  <div class="overflow-x-auto rounded-card border border-border bg-surface shadow-1 max-md:overflow-visible max-md:border-0 max-md:bg-transparent max-md:shadow-none">
-  <table class="apilable">
-    <caption class="visualmente-oculto">Sorteos cargados, del más reciente al más antiguo</caption>
-    <thead><tr><th scope="col" class="px-3 py-2 text-left">Sorteo</th><th scope="col" class="px-3 py-2 text-left">Fecha del sorteo</th><th scope="col" class="px-3 py-2 text-left">Estado</th><th scope="col" class="px-3 py-2 text-left">Modalidad</th></tr></thead>
-    <tbody>
-      {% for item in concursos %}
-        <tr class="fila-enlace">
-          <td data-rotulo="Sorteo" class="cifras whitespace-nowrap align-top"><a href="/administracion/concursos/{{ item.concurso.numero }}/" data-enlace-fila class="font-semibold text-primary">N.º {{ item.concurso.numero }}</a></td>
-          <td data-rotulo="Fecha del sorteo" class="cifras whitespace-nowrap align-top">{{ item.concurso.fecha_sorteo|fecha_ar }}</td>
-          <td data-rotulo="Estado" class="align-top"><strong>{{ item.completitud }}</strong></td>
-          <td data-rotulo="Modalidad" class="align-top">
-            <ul class="m-0 flex list-none flex-col gap-1 p-0">
-              {% for fila in item.filas %}
-                <li><span class="font-medium">{{ fila.modalidad.nombre }}</span>:
-                  {% if fila.modalidad.tiene_extraccion_propia %}Números {% include "resultados/admin/_estado.html" with b=fila.bloques.0 %} · Premios {% include "resultados/admin/_estado.html" with b=fila.bloques.1 %}{% else %}Premios {% include "resultados/admin/_estado.html" with b=fila.bloques.0 %}{% endif %}
-                </li>
-              {% endfor %}
-            </ul>
-          </td>
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+{% if lote_terminado %}
+  {# [004] AC-8.10 (U1): una sola vez, a quien inició el lote, enlazado a su resumen. #}
+  <div class="{% clases 'aviso' variante='success' extra='my-3' %}" role="status" data-lote-terminado>{% icono "circle-check" %}<p class="m-0 min-w-0 flex-1"><a href="{{ lote_terminado.href }}" class="font-medium text-foreground underline">{{ lote_terminado.texto }}</a></p></div>
+{% endif %}
+{% if lote_en_curso %}
+  {# [004] AC-8.10: publicación en curso, para cualquier administrador, con su avance. #}
+  {% msg "lote.en_curso" correo=lote_en_curso.correo procesados=lote_en_curso.avance.procesados total=lote_en_curso.avance.total as t_en_curso %}
+  <div class="{% clases 'aviso' variante='info' extra='my-3' %}" role="status" data-lote-en-curso>{% icono "loader-circle" clase="size-5 shrink-0 motion-safe:animate-spin" %}<div class="min-w-0 flex-1"><p class="m-0">{{ t_en_curso }}</p><p class="m-0 mt-1"><a href="/administracion/concursos/publicaciones/{{ lote_en_curso.lote.pk }}/" class="font-medium">{% msg "lote.ver_avance" %}</a></p></div></div>
+{% endif %}
+{% if hay_sorteos %}
+  <div class="my-4 flex flex-col gap-3">
+    {# [004] HU-06: filtros plegables (AC-6.11) y resumen de los aplicados (AC-6.6). #}
+    {% include "ui/_filtros_sorteos.html" with filtros=filtros %}
   </div>
+  {% if concursos %}
+    {# [004] AC-6.1, AC-6.11: el total de resultados se anuncia al lector de pantalla. #}
+    <div class="my-3 flex flex-wrap items-center justify-between gap-3">
+      <p class="m-0 font-medium" role="status" data-rango-sorteos>{% msg "listado.rango" desde=rango.desde hasta=rango.hasta total=rango.total %}</p>
+      {# [004] AC-8.1, FR-034: se aplica a todos los sorteos filtrados, no solo a esta página; dos pasos (NFR-010). #}
+      <form method="post" action="{% accion_formulario '/administracion/concursos/publicaciones/' %}" novalidate data-validar-formulario data-trabajando>
+        {% csrf_token %}{% campo_idempotencia %}
+        {% for nombre, valor in filtros_ocultos.items %}<input type="hidden" name="{{ nombre }}" value="{{ valor }}">{% endfor %}
+        {% msg "lote.publicar_filtrados" as t_lote %}{% msg "form.trabajando_preparar" as t_preparando %}{% include "ui/_boton.html" with texto=t_lote texto_trabajando=t_preparando variante="secundario" icono="" %}
+      </form>
+    </div>
+    {# [003] HU-09: tabla apilable (AC-9.3, AC-9.5); [004] AC-7.1: columna "Revisión"; AC-9.1: menú ⋮ por fila. #}
+    <div class="rounded-card border border-border bg-surface shadow-1 max-md:-mx-4 max-md:overflow-x-clip max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:px-4 max-md:shadow-none">
+    <table class="apilable">
+      <caption class="visualmente-oculto">Sorteos cargados, del más reciente al más antiguo</caption>
+      <thead><tr><th scope="col" class="px-3 py-2 text-left">Sorteo</th><th scope="col" class="px-3 py-2 text-left">Fecha del sorteo</th><th scope="col" class="px-3 py-2 text-left">Estado</th><th scope="col" class="px-3 py-2 text-left">{% msg "listado.col_revision" %}</th><th scope="col" class="px-3 py-2 text-left">Modalidad</th><th scope="col" class="px-3 py-2"><span class="visualmente-oculto">{% msg "listado.col_acciones" %}</span></th></tr></thead>
+      <tbody>
+        {% for item in concursos %}
+          <tr class="fila-enlace" data-sorteo="{{ item.concurso.numero }}">
+            <td data-rotulo="Sorteo" class="cifras whitespace-nowrap align-top"><a href="{{ item.href }}" data-enlace-fila class="font-semibold text-primary">N.º {{ item.concurso.numero }}</a></td>
+            <td data-rotulo="Fecha del sorteo" class="cifras whitespace-nowrap align-top">{{ item.concurso.fecha_sorteo|fecha_ar }}</td>
+            <td data-rotulo="Estado" class="align-top"><strong>{{ item.completitud }}</strong></td>
+            <td data-rotulo="{% msg 'listado.col_revision' %}" class="align-top">{% include "ui/_insignia_revision.html" with r=item.revision %}</td>
+            <td data-rotulo="Modalidad" class="align-top">
+              <ul class="m-0 flex list-none flex-col gap-1 p-0">
+                {% for fila in item.filas %}
+                  <li><span class="font-medium">{{ fila.modalidad.nombre }}</span>:
+                    {% if fila.modalidad.tiene_extraccion_propia %}Números {% include "resultados/admin/_estado.html" with b=fila.bloques.0 %} · Premios {% include "resultados/admin/_estado.html" with b=fila.bloques.1 %}{% else %}Premios {% include "resultados/admin/_estado.html" with b=fila.bloques.0 %}{% endif %}
+                  </li>
+                {% endfor %}
+              </ul>
+            </td>
+            <td class="align-top text-right">
+              {% include "ui/_menu_acciones.html" with nombre=item.nombre_menu opciones=item.acciones %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <div class="mt-4">{% include "ui/_paginacion.html" with pagina=pagina parametros=parametros numeros=True %}</div>
+  {% else %}
+    {# [004] AC-6.9: ningún sorteo coincide; "Quitar filtros" vuelve al listado completo. #}
+    {% msg "listado.sin_coincidencias" as titulo_vacio %}{% msg "listado.quitar" as texto_quitar %}
+    {% include "ui/_estado_vacio.html" with variante="sin_resultados" titulo=titulo_vacio limpiar_href="/administracion/concursos/" limpiar_texto=texto_quitar %}
+  {% endif %}
 {% else %}
   {% msg "admin.sin_concursos" as titulo_vacio %}{% msg "vacio.resultados.accion_cargar" as accion_vacio %}
   {% include "ui/_estado_vacio.html" with variante="sin_datos" icono="list-ordered" titulo=titulo_vacio accion_texto=accion_vacio accion_href="/administracion/concursos/nuevo/" %}

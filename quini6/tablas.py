@@ -26,9 +26,7 @@ def con_parametros(parametros, **cambios) -> str:
     Nunca conserva la marca ``_interfaz`` de los formularios POST ([003] R-20): los enlaces son GET.
     """
     pares = [
-        (k, v)
-        for k, v in _pares(parametros)
-        if k not in cambios and k != "_interfaz" and v != ""
+        (k, v) for k, v in _pares(parametros) if k not in cambios and k != "_interfaz" and v != ""
     ]
     pares += [(k, str(v)) for k, v in cambios.items() if v not in (None, "")]
     return "?" + urlencode(pares) if pares else "?"

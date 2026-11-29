@@ -9,10 +9,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { BackLink } from "@/components/back-link";
+import { InsigniaRevision } from "@/components/insignia-revision";
+import { RutaNavegacion } from "@/components/ruta-navegacion";
 import { Callout } from "@/components/callout";
+import { ComparacionValores } from "@/components/comparacion-valores";
+import { PanelOrigen } from "@/components/panel-origen";
 import { boton } from "@/components/ui/variantes";
 import { dosDigitos, fecha, fechaHora } from "@/lib/formato";
 import { msg } from "@/lib/mensajes";
+import { rutaVolver } from "@/lib/volver";
 import { rutaActual } from "@/lib/sesion";
 import { cn } from "@/lib/utils";
 
@@ -166,6 +171,9 @@ async function Bloque({ numero, slug, b }: { numero: number; slug: string; b: Bl
           )}
         </>
       )}
+      {/* [004] FR-018, FR-019: origen del archivo y comparación con lo publicado. */}
+      {b.origen && <PanelOrigen origen={b.origen} />}
+      {b.comparacion && <ComparacionValores filas={b.comparacion} />}
       <div className="my-3 flex flex-wrap items-center gap-2">
         {(b.acciones.includes("editar") || b.acciones.includes("cargar")) && (
           <Link className={boton({ variante: "secundario" })} href={`${url}/`}>
@@ -225,15 +233,36 @@ async function Bloque({ numero, slug, b }: { numero: number; slug: string; b: Bl
   );
 }
 
-export default async function Panel({ params }: Props) {
+export default async function Panel({
+  params,
+  searchParams,
+}: Props & { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const numero = Number((await params).numero) || 0;
+  // [004] AC-6.7, R-21: "Volver a sorteos" vuelve al listado con sus filtros y su página.
+  const sp = await searchParams;
+  const volver = rutaVolver(Array.isArray(sp.volver) ? sp.volver[0] : sp.volver);
   const p = await leerAdmin<PanelSorteo>(`/${numero}/`);
   if (!p) notFound();
   return (
     <>
-      <BackLink href={`${BASE}/`} texto={msg("nav.volver_sorteos")} />
+      <RutaNavegacion
+        niveles={[
+          { texto: msg("adm.titulo"), href: "/administracion/" },
+          { texto: msg("adm.opcion_sorteos"), href: volver },
+          { texto: msg("rot.sorteo_numero", { numero }) },
+        ]}
+      />
+      <BackLink href={volver} texto={msg("nav.volver_sorteos")} />
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h1>{msg("rot.sorteo_numero", { numero })}</h1>
+        {p.revision && (
+          <p className="m-0 flex flex-wrap items-center gap-2">
+            <span className="text-sm font-medium text-muted-foreground">
+              {msg("listado.col_revision")}:
+            </span>
+            <InsigniaRevision revision={p.revision} />
+          </p>
+        )}
         <div className="my-3 flex flex-wrap items-center gap-2">
           <Link className={boton({ variante: "secundario" })} href={`${BASE}/${numero}/modificar/`}>
             {msg("rot.adm_modificar_sorteo")}

@@ -24,11 +24,25 @@ export function interfaz(respuesta: Response | null): string | null {
  * § 3); vacía = solo la pantalla 1, como en la Fase 18. */
 export const RUTAS_NEXT = (process.env.E2E_RUTAS_NEXT ?? "").split(/\s+/).filter(Boolean);
 
+/** [004] T118, contracts/rutas.md § 4: patrones de la pantalla 7 (entrada de Administración, carga
+ * de archivos y permisos) para `QUINI6_RUTAS_NEXT` y `E2E_RUTAS_NEXT` del entorno de pruebas. */
+export const RUTAS_PANTALLA_7 = [
+  "/administracion/",
+  "/administracion/cargas/",
+  "/administracion/cargas/*",
+  "/administracion/permisos/",
+  "/administracion/permisos/*",
+];
+
 /** Quién debe atender una ruta según las reglas 1, 4 y 5 de contracts/rutas.md § 3. */
 export function atiende(ruta: string): "django" | "next" | null {
   if (RUTAS_NEXT.length === 0) return null;
   const camino = new URL(ruta, "http://x").pathname;
-  if (/^\/(api|static)\//.test(camino) || /^\/administracion\/extracciones\/[^/]+\/csv\/$/.test(camino)) {
+  if (
+    /^\/(api|static)\//.test(camino) ||
+    /^\/administracion\/extracciones\/[^/]+\/csv\/$/.test(camino) ||
+    /^\/administracion\/cargas\/[^/]+\/archivos\/[^/]+\/$/.test(camino) // [004] descarga
+  ) {
     return "django";
   }
   const conmutada = RUTAS_NEXT.some((patron) =>

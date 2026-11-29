@@ -2,6 +2,7 @@
 {% load static formato_ar ui %}
 {% block titulo %}Extracción del {{ extraccion.iniciada_en|fecha_hora_ar }}{% endblock %}
 {% block contenido %}
+{% msg "rot.extraccion_del" fecha_hora=extraccion.iniciada_en|fecha_hora_ar as t_ext %}{% ruta_navegacion "adm.titulo" "/administracion/" "adm.opcion_sorteos" "/administracion/concursos/" "adm.extraer" "/administracion/extracciones/" t_ext %}
 {% msg "nav.volver_extracciones" as t %}{% include "ui/_volver.html" with href="/administracion/extracciones/" texto=t %}
 <h1>Extracción histórica de sorteos</h1>
 {# [003] AC-1.5: la misma etiqueta que en el listado y, debajo, su explicación (RN-02). #}

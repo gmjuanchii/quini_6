@@ -1,0 +1,47 @@
+{% load ui %}{% comment %}
+ResumenArchivo ([004] AC-1.2, AC-1.3, AC-5.4, NFR-002, contracts/componentes.md § 1). Una tarjeta por
+archivo: <h3> con el nombre, insignia del resultado (texto + icono + color), versión del contrato,
+filas, sorteos y los cuatro conteos en una lista de definición; "Errores por fila" en una tabla
+paginada de a 25 (?archivo=&pagina=, apilada en tarjetas a 360 px) y "Advertencias" en una lista; en el
+resumen final, el resultado por sorteo y el enlace "Descargar <nombre>". Mismo marcado que
+frontend/src/components/resumen-archivo.tsx. Parámetro: v (cargas.consultas.ArchivoVista).
+{% endcomment %}<section class="flex flex-col gap-4 rounded-card border border-border bg-surface p-4 shadow-1 sm:p-6" aria-labelledby="archivo-{{ v.archivo.orden }}" data-resumen-archivo="{{ v.archivo.orden }}">
+  <div class="flex flex-wrap items-center gap-3">
+    <h3 id="archivo-{{ v.archivo.orden }}" class="m-0 min-w-0 break-all text-lg font-semibold">{{ v.archivo.nombre }}</h3>
+    <span class="{% clases 'insignia' variante=v.insignia.variante %}" data-insignia-archivo="{{ v.insignia.clave }}">{% icono v.insignia.icono clase="size-4 shrink-0" %}<span>{{ v.insignia.texto }}</span></span>
+  </div>
+  {% if v.revision.motivo_texto %}<p class="m-0 font-medium text-danger-text" data-motivo-archivo>{{ v.revision.motivo_texto }}</p>{% endif %}
+  <dl class="m-0 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
+    <div><dt class="text-sm text-muted-foreground">{% msg "carga.col_version" %}</dt><dd class="m-0 font-medium">{{ v.revision.version|default:"—" }}</dd></div>
+    <div><dt class="text-sm text-muted-foreground">{% msg "carga.col_filas" %}</dt><dd class="cifras m-0 font-medium">{{ v.revision.filas|default_if_none:"—" }}</dd></div>
+    <div><dt class="text-sm text-muted-foreground">{% msg "carga.col_sorteos" %}</dt><dd class="cifras m-0 font-medium">{{ v.revision.sorteos|default_if_none:"—" }}</dd></div>
+    <div><dt class="text-sm text-muted-foreground">{% msg "carga.col_crear" %}</dt><dd class="cifras m-0 font-medium">{{ v.revision.crear }}</dd></div>
+    <div><dt class="text-sm text-muted-foreground">{% msg "carga.col_reemplazar" %}</dt><dd class="cifras m-0 font-medium">{{ v.revision.reemplazar }}</dd></div>
+    <div><dt class="text-sm text-muted-foreground">{% msg "carga.col_sin_cambios" %}</dt><dd class="cifras m-0 font-medium">{{ v.revision.sin_cambios }}</dd></div>
+    <div><dt class="text-sm text-muted-foreground">{% msg "carga.col_no_cargar" %}</dt><dd class="cifras m-0 font-medium">{{ v.revision.no_cargar }}</dd></div>
+  </dl>
+  {% if v.errores.total %}
+    <div class="flex flex-col gap-2">
+      <h4 class="m-0 font-semibold">{% msg "carga.errores_fila" %}</h4>
+      <table class="apilable">
+        <caption class="visualmente-oculto">{% msg "carga.errores_fila" %}: {{ v.archivo.nombre }}</caption>
+        <thead><tr><th scope="col" class="px-3 py-2 text-left">{% msg "rot.adm_motivo" %}</th></tr></thead>
+        <tbody>{% for error in v.errores.elementos %}<tr><td data-rotulo="{% msg 'rot.adm_motivo' %}" class="px-3 py-2">{{ error.texto }}</td></tr>{% endfor %}</tbody>
+      </table>
+      {% include "ui/_paginacion.html" with pagina=v.errores parametros=v.parametros %}
+    </div>
+  {% endif %}
+  {% if v.advertencias %}
+    <div class="flex flex-col gap-2">
+      <h4 class="m-0 font-semibold">{% msg "carga.advertencias" %}</h4>
+      <ul class="m-0 flex flex-col gap-1 pl-5">{% for aviso in v.advertencias %}<li>{% if aviso.sorteo %}{% msg "rot.numero_sorteo" numero=aviso.sorteo %}: {% endif %}{{ aviso.texto }}</li>{% endfor %}</ul>
+    </div>
+  {% endif %}
+  {% if v.sorteos %}
+    <div class="flex flex-col gap-2">
+      <h4 class="m-0 font-semibold">{% msg "carga.col_sorteos" %}</h4>
+      <ul class="m-0 flex flex-col gap-1 pl-5" data-sorteos-archivo>{% for s in v.sorteos %}<li><span class="cifras font-medium">{% msg "rot.numero_sorteo" numero=s.numero %}</span>: {{ s.texto }}{% if s.motivo %} — {{ s.motivo }}{% endif %}</li>{% endfor %}</ul>
+    </div>
+  {% endif %}
+  {% if v.procesado %}<p class="m-0"><a href="{{ v.descarga }}" class="inline-flex min-h-control items-center gap-1.5 font-medium text-primary" download>{% icono "download" clase="size-4 shrink-0" %}<span>{% msg "carga.descargar" nombre=v.archivo.nombre %}</span></a></p>{% endif %}
+</section>

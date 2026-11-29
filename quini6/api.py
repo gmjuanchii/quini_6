@@ -4,12 +4,14 @@ Cada pantalla agrega su router cuando se migra (contrato primero, R-32) y sus fi
 tests/api/test_matriz_acceso_api.py.
 """
 
+from cargas.api import router as router_cargas
 from cuentas.api import router as router_cuentas
 from estadisticas.api import router as router_estadisticas
 from extracciones.api import router as router_extracciones
 from jugadas.api import router as router_jugadas
 from quini6.api_avisos import router as router_avisos
 from quini6.api_base import ProblemaAPI, crear_api, error_de_campo, nivel, problema
+from quini6.api_inicio import router as router_inicio
 from quini6.api_pendiente import router as router_pendiente
 from quini6.api_periodos import router as router_periodos
 from resultados.api import router as router_resultados
@@ -27,3 +29,5 @@ api.add_router("", router_jugadas)  # [003] pantalla 3 (T189)
 api.add_router("", router_pendiente)  # [003] R-12, AC-14.4
 api.add_router("", router_resultados)  # [003] pantalla 4 (T195)
 api.add_router("", router_admin_sorteos)  # [003] pantalla 6 (T207)
+api.add_router("", router_cargas)  # [004] pantalla 7 (T051)
+api.add_router("", router_inicio)  # [004] pantalla 7 (T085)

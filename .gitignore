@@ -20,3 +20,4 @@ frontend/.next/
 frontend/storybook-static/
 .lighthouseci/
 *.log
+e2e/datos/

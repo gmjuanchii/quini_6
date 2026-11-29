@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load static formato_ar ui %}
+{% comment %}
+[004] "Cargar sorteo" (contracts/componentes.md § 3, AC-1.1, AC-1.12, AC-5.4): ruta de navegación,
+formulario de subida (SelectorArchivos + "Revisar archivos" / "Revisando…"), "Cargar a mano" y
+"Cargas anteriores". Funciona sin scripts (NFR-003).
+{% endcomment %}
+{% block titulo %}{% msg "carga.titulo" %}{% endblock %}
+{% block contenido %}
+{% ruta_navegacion "adm.titulo" "/administracion/" "adm.opcion_sorteos" "/administracion/concursos/" "carga.titulo" %}
+<h1>{% msg "carga.titulo" %}</h1>
+<form method="post" action="{% accion_formulario %}" enctype="multipart/form-data" class="my-4 grid max-w-2xl gap-4 rounded-card border border-border bg-surface p-4 shadow-1 sm:p-6" novalidate data-validar-formulario data-trabajando>
+  {% csrf_token %}{% campo_idempotencia %}
+  {% include "ui/_selector_archivos.html" with campo=form.archivos limites=limites %}
+  <div>{% msg "carga.revisar" as texto %}{% msg "form.trabajando_revisar" as trabajando %}{% include "ui/_boton.html" with texto=texto texto_trabajando=trabajando %}</div>
+</form>
+
+<section class="my-6 flex flex-col gap-2" aria-labelledby="cargar-a-mano">
+  <h2 id="cargar-a-mano" class="m-0">{% msg "carga.manual" %}</h2>
+  <p class="m-0 text-muted-foreground">{% msg "carga.manual_ayuda" %}</p>
+  <p class="m-0"><a href="/administracion/concursos/nuevo/" class="{% clases 'boton' variante='secundario' %}">{% msg "carga.manual" %}</a></p>
+</section>
+
+<section class="my-6 flex flex-col gap-3" aria-labelledby="cargas-anteriores">
+  <h2 id="cargas-anteriores" class="m-0">{% msg "carga.anteriores" %}</h2>
+  {% if cargas.elementos %}
+    <div class="overflow-x-auto rounded-card border border-border bg-surface shadow-1 max-md:overflow-visible max-md:border-0 max-md:bg-transparent max-md:shadow-none">
+    <table class="apilable">
+      <caption class="visualmente-oculto">{% msg "carga.anteriores" %}</caption>
+      <thead><tr><th scope="col" class="px-3 py-2 text-left">{% msg "rot.fecha_y_hora" %}</th><th scope="col" class="px-3 py-2 text-left">{% msg "rot.ejecutada_por" %}</th><th scope="col" class="px-3 py-2 text-left">{% msg "rot.resultado" %}</th></tr></thead>
+      <tbody>
+        {% for c in cargas.elementos %}
+          <tr>
+            <td data-rotulo="{% msg 'rot.fecha_y_hora' %}" class="cifras whitespace-nowrap align-top"><a href="/administracion/cargas/{{ c.pk }}/" class="font-semibold text-primary">{{ c.creada_en|fecha_hora_ar }}</a></td>
+            <td data-rotulo="{% msg 'rot.ejecutada_por' %}" class="align-top break-all">{{ c.creada_por.email }}</td>
+            <td data-rotulo="{% msg 'rot.resultado' %}" class="align-top">
+              <ul class="m-0 flex list-none flex-col gap-1 p-0">
+                {% for a in c.lista_archivos %}<li class="flex flex-wrap items-center gap-2"><span class="break-all">{{ a.nombre }}</span><span class="{% clases 'insignia' variante=a.insignia.variante %}">{% icono a.insignia.icono clase="size-4 shrink-0" %}<span>{{ a.insignia.texto }}</span></span></li>{% endfor %}
+              </ul>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% include "ui/_paginacion.html" with pagina=cargas parametros=request.GET %}
+  {% else %}
+    {% msg "carga.sin_cargas" as titulo_vacio %}
+    {% include "ui/_estado_vacio.html" with variante="sin_datos" icono="list-ordered" titulo=titulo_vacio %}
+  {% endif %}
+</section>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/selector-archivos.js' %}" defer></script>{% endblock %}

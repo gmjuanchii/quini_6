@@ -495,6 +495,569 @@ def historial_versiones(concurso: Concurso) -> list[tuple[date, DatosConcurso, D
     ]
 
 
+# --- [004] Solo administración: valores, origen y comparación de un bloque (R-10, R-11) ------
+#
+# Ninguna consulta pública lee lo que sigue (tests/unit/carga/test_estructura_004.py): solo el
+# panel del sorteo y la revisión para publicar, que son de nivel Admin.
+
+
+def claves_bloque(modalidad: Modalidad, bloque: str) -> list[str]:
+    from dominio.carga.rotulos import claves_premios
+
+    return ["numeros"] if bloque == NUMEROS else claves_premios(modalidad)
+
+
+def valores_de_version(version) -> dict:
+    """Valores de una versión por clave de dato ([004] R-10): ``numeros`` o, en premios,
+    ``aciertos_categoria_ganadora``, ``sin_ganadores`` y ``{CATEGORIA}.{campo}``."""
+    if isinstance(version, VersionNumeros):
+        return {"numeros": version.numeros}
+    valores = {
+        "aciertos_categoria_ganadora": version.aciertos_categoria_ganadora,
+        "sin_ganadores": version.sin_ganadores,
+    }
+    for c in version.categorias.all():
+        for campo in (
+            "ganadores",
+            "importe_categoria",
+            "importe_individual",
+            "pozo_vacante_acumulado",
+        ):
+            valores[f"{c.categoria}.{campo}"] = getattr(c, campo)
+    return valores
+
+
+def texto_valor(clave: str, valor) -> str:
+    """El valor formateado es-AR ([003] contracts/formatos.md) o "No disponible"."""
+    from dominio.mensajes import mensaje
+    from quini6.templatetags.formato_ar import cantidad_ar, dos_digitos, pesos
+
+    if valor is None:
+        return mensaje("dato.no_disponible")
+    if clave == "numeros":
+        return " ".join(dos_digitos(n) for n in sorted(valor))
+    if clave == "sin_ganadores":
+        from dominio.extraccion.tipos import SIN_GANADORES
+
+        return SIN_GANADORES if valor else "—"
+    if clave.endswith(".ganadores") or clave == "aciertos_categoria_ganadora":
+        return cantidad_ar(valor)
+    return pesos(valor)
+
+
+def _datos_origen(origen, actuales: dict, modalidad: Modalidad, bloque: str) -> list[dict]:
+    """[004] R-10, P-02: los metadatos por dato, solo de los datos que conservan el valor que
+    escribió la carga (un dato cambiado a mano se muestra sin la procedencia del archivo)."""
+    from dominio.carga.rotulos import rotulo_dato
+    from dominio.carga.tipos import valor_json
+    from dominio.mensajes import mensaje
+
+    datos = []
+    for clave in claves_bloque(modalidad, bloque):
+        meta = (origen.datos or {}).get(clave)
+        if not meta or valor_json(actuales.get(clave)) != meta.get("valor"):
+            continue
+        marcas = []
+        if meta.get("sin_corroborar"):
+            marcas.append(mensaje("carga.marca_sin_corroborar"))
+        if meta.get("calculo"):
+            marcas.append(mensaje("carga.marca_calculado", calculo=meta["calculo"]))
+        if meta.get("conservado"):
+            marcas.append(mensaje("carga.marca_conservado"))
+        procedencia = list(meta.get("procedencia") or [])
+        observaciones = list(meta.get("observaciones") or [])
+        if not (procedencia or marcas or meta.get("discrepancia") or observaciones):
+            continue
+        datos.append(
+            {
+                "clave": clave,
+                "rotulo": rotulo_dato(clave),
+                "procedencia": procedencia,
+                "discrepancia": meta.get("discrepancia"),
+                "observaciones": observaciones,
+                "marcas": marcas,
+            }
+        )
+    return datos
+
+
+def origen_de_bloque(version) -> dict | None:
+    """[004] FR-018, AC-2.2, AC-5.3: de qué archivo y carga vienen los valores de la versión, la
+    fuente registrada, el estado del sorteo en el archivo y los metadatos por dato. ``None`` si la
+    versión no se cargó desde un archivo."""
+    from resultados.models import OrigenVersion
+
+    if version is None:
+        return None
+    campo = "version_numeros" if isinstance(version, VersionNumeros) else "version_premios"
+    origen = (
+        OrigenVersion.objects.select_related("archivo", "cargado_por")
+        .filter(**{campo: version})
+        .first()
+    )
+    if origen is None:
+        return None
+    modalidad = version.modalidad_concurso.modalidad_enum
+    bloque = NUMEROS if isinstance(version, VersionNumeros) else PREMIOS
+    archivo = origen.archivo
+    sorteo = origen.sorteo or {}
+    fuente = version.fuente_descripcion or ""
+    if version.fuente_fecha_consulta:
+        from quini6.templatetags.formato_ar import fecha_ar
+
+        fuente = f"{fuente} ({fecha_ar(version.fuente_fecha_consulta)})" if fuente else ""
+    return {
+        "archivo": archivo.nombre,
+        "carga": archivo.carga_id,
+        "descarga": f"/administracion/cargas/{archivo.carga_id}/archivos/{archivo.orden}/",
+        "cargado_en": origen.cargado_en,
+        "cargado_por": origen.cargado_por.email,
+        "version_contrato": archivo.version_contrato,
+        "fuente_texto": fuente,
+        "sorteo": {
+            "estado_texto": sorteo.get("estado", ""),
+            "motivos": list(sorteo.get("motivos") or []),
+            "combina_fuentes": bool(sorteo.get("combina_fuentes")),
+            "sin_corroborar": bool(sorteo.get("sin_corroborar")),
+        },
+        "datos": _datos_origen(origen, valores_de_version(version), modalidad, bloque),
+    }
+
+
+def comparacion_de_bloque(version) -> list[dict] | None:
+    """[004] FR-019, AC-2.3, R-11: "Publicado vigente | Nuevo" por dato, para una versión en
+    trabajo con origen de archivo sobre un bloque con versión publicada vigente; ``None`` si no
+    corresponde. ``cambia`` señala por texto los datos que cambian."""
+    from dominio.carga.rotulos import rotulo_dato
+    from dominio.carga.tipos import valor_json
+    from resultados.models import OrigenVersion
+
+    if version is None or not version.en_trabajo:
+        return None
+    campo = "version_numeros" if isinstance(version, VersionNumeros) else "version_premios"
+    if not OrigenVersion.objects.filter(**{campo: version}).exists():
+        return None
+    mc = version.modalidad_concurso
+    vigente = (
+        type(version).objects.filter(modalidad_concurso=mc, estado=EstadoVersion.PUBLICADA).first()
+    )
+    if vigente is None:
+        return None
+    bloque = NUMEROS if isinstance(version, VersionNumeros) else PREMIOS
+    nuevos, publicados = valores_de_version(version), valores_de_version(vigente)
+    filas = []
+    for clave in claves_bloque(mc.modalidad_enum, bloque):
+        antes, ahora = publicados.get(clave), nuevos.get(clave)
+        filas.append(
+            {
+                "clave": clave,
+                "rotulo": rotulo_dato(clave),
+                "publicado": texto_valor(clave, antes),
+                "nuevo": texto_valor(clave, ahora),
+                "cambia": valor_json(antes) != valor_json(ahora),
+            }
+        )
+    return filas
+
+
+# --- [004] Ampliación: contexto de revisión y resumen del listado (R-22, R-23) --------------
+#
+# Solo administración (como la sección anterior): la situación de revisión y los bloques
+# pendientes nunca llegan a una consulta pública.
+
+
+def clave_version(version) -> tuple[str, int]:
+    """Clave estable de una versión de números o de premios (los ``pk`` se repiten entre tablas)."""
+    return (NUMEROS if isinstance(version, VersionNumeros) else PREMIOS, version.pk)
+
+
+@dataclass(frozen=True)
+class ContextoRevision:
+    """Lo que ``revisar_para_publicar`` necesita, además de la versión (R-23).
+
+    ``otras_numeros``: números actuales (en trabajo o, si no, publicados) de las otras modalidades
+    con extracción propia del sorteo, para [001] RN-22. ``vigente``: la versión publicada del
+    bloque cuando la versión tiene ``OrigenVersion`` (para la pérdida de dato de [004] RN-11).
+    ``sin_corroborar``: algún dato con la marca "Sin corroborar" de la carga que conserva el valor
+    del archivo, o el sorteo entero sin corroborar (RN-12)."""
+
+    otras_numeros: dict = field(default_factory=dict)
+    tiene_origen: bool = False
+    vigente: object = None
+    sin_corroborar: bool = False
+
+
+def _sin_corroborar(origen, version) -> bool:
+    from dominio.carga.tipos import valor_json
+
+    if origen is None:
+        return False
+    if (origen.sorteo or {}).get("sin_corroborar"):
+        return True
+    actuales = valores_de_version(version)
+    return any(
+        meta.get("sin_corroborar") and valor_json(actuales.get(clave)) == meta.get("valor")
+        for clave, meta in (origen.datos or {}).items()
+        if isinstance(meta, dict)
+    )
+
+
+def contextos_revision(versiones) -> dict[tuple[str, int], ContextoRevision]:
+    """Contexto de muchas versiones con un número fijo de consultas, sin consultas por bloque
+    (R-22, NFR-009). Las versiones deben traer ``modalidad_concurso`` (``select_related``)."""
+    from django.db.models import prefetch_related_objects
+
+    from resultados.models import OrigenVersion
+
+    versiones = list(versiones)
+    if not versiones:
+        return {}
+    numeros_v = [v for v in versiones if isinstance(v, VersionNumeros)]
+    premios_v = [v for v in versiones if isinstance(v, VersionPremios)]
+    prefetch_related_objects(premios_v, "categorias")
+
+    # Números actuales por sorteo y modalidad: en trabajo primero, si no, el publicado.
+    actuales: dict[int, dict[str, tuple[int, frozenset]]] = {}
+    concursos = {v.modalidad_concurso.concurso_id for v in numeros_v}
+    if concursos:
+        filas = VersionNumeros.objects.filter(
+            modalidad_concurso__concurso_id__in=concursos,
+            estado__in=(*ESTADOS_EN_TRABAJO, EstadoVersion.PUBLICADA),
+        ).values_list(
+            "modalidad_concurso_id",
+            "modalidad_concurso__concurso_id",
+            "modalidad_concurso__modalidad",
+            "estado",
+            "n1",
+            "n2",
+            "n3",
+            "n4",
+            "n5",
+            "n6",
+        )
+        for mc_id, concurso_id, modalidad, estado, *ns in filas:
+            por_modalidad = actuales.setdefault(concurso_id, {})
+            if estado == EstadoVersion.PUBLICADA and modalidad in por_modalidad:
+                continue
+            por_modalidad[modalidad] = (mc_id, frozenset(ns))
+
+    # Orígenes de las versiones (una consulta por tabla de versiones).
+    origenes: dict[tuple[str, int], object] = {}
+    if numeros_v:
+        for o in OrigenVersion.objects.filter(version_numeros__in=numeros_v):
+            origenes[(NUMEROS, o.version_numeros_id)] = o
+    if premios_v:
+        for o in OrigenVersion.objects.filter(version_premios__in=premios_v):
+            origenes[(PREMIOS, o.version_premios_id)] = o
+
+    # Publicadas vigentes de los bloques con origen (para la pérdida de dato).
+    vigentes: dict[tuple[str, int], object] = {}
+    for modelo, bloque, lista in (
+        (VersionNumeros, NUMEROS, numeros_v),
+        (VersionPremios, PREMIOS, premios_v),
+    ):
+        mcs = {v.modalidad_concurso_id for v in lista if (bloque, v.pk) in origenes}
+        if not mcs:
+            continue
+        qs = modelo.objects.filter(modalidad_concurso_id__in=mcs, estado=EstadoVersion.PUBLICADA)
+        if modelo is VersionPremios:
+            qs = qs.prefetch_related("categorias")
+        for vigente in qs:
+            vigentes[(bloque, vigente.modalidad_concurso_id)] = vigente
+
+    contextos = {}
+    for version in versiones:
+        clave = clave_version(version)
+        bloque, mc = clave[0], version.modalidad_concurso
+        otras = {}
+        if bloque == NUMEROS:
+            for modalidad, (mc_id, numeros) in actuales.get(mc.concurso_id, {}).items():
+                enum = Modalidad(modalidad)
+                if mc_id != mc.pk and enum.tiene_extraccion_propia and numeros:
+                    otras[enum] = numeros
+        origen = origenes.get(clave)
+        vigente = vigentes.get((bloque, mc.pk)) if origen is not None else None
+        if vigente is not None and vigente.pk == version.pk:
+            vigente = None
+        contextos[clave] = ContextoRevision(
+            otras_numeros=otras,
+            tiene_origen=origen is not None,
+            vigente=vigente,
+            sin_corroborar=_sin_corroborar(origen, version),
+        )
+    return contextos
+
+
+def contexto_revision(version) -> ContextoRevision:
+    """El contexto de una sola versión (publicación individual)."""
+    if not hasattr(version, "modalidad_concurso"):
+        raise ValueError("La versión debe tener su modalidad.")
+    return contextos_revision([version])[clave_version(version)]
+
+
+@dataclass(frozen=True)
+class BloqueResumen:
+    """Estado de un bloque para el listado, sin precargar categorías (R-22)."""
+
+    bloque: str
+    estado: EstadoBloque
+    correccion_en_preparacion: bool = False
+
+
+@dataclass
+class ResumenSorteo:
+    """Resumen de un sorteo para el listado: modalidades y bloques con su estado (RN-16), la
+    completitud (RN-19) y si tiene bloques pendientes (RN-22)."""
+
+    concurso_id: int
+    modalidades: list[tuple[Modalidad, list[BloqueResumen]]] = field(default_factory=list)
+
+    @property
+    def bloques(self) -> list[BloqueResumen]:
+        return [b for _, bloques in self.modalidades for b in bloques]
+
+    @property
+    def completitud(self) -> str:
+        publicados = [b.estado.publicado for b in self.bloques]
+        if not publicados or not any(publicados):
+            return "SIN_RESULTADOS"
+        return "COMPLETO" if all(publicados) else "INCOMPLETO"
+
+    @property
+    def tiene_pendientes(self) -> bool:
+        return any(
+            b.estado in (EstadoBloque.BORRADOR, EstadoBloque.OBSERVADO)
+            or b.correccion_en_preparacion
+            for b in self.bloques
+        )
+
+
+def resumen_por_bloque(concurso_ids) -> dict[int, ResumenSorteo]:
+    """[004] R-22: estado de cada bloque de muchos sorteos con tres consultas planas
+    (``values()`` sobre modalidades y versiones), sin precargar categorías."""
+    concurso_ids = list(concurso_ids)
+    if not concurso_ids:
+        return {}
+    estados: dict[tuple[str, int], set[str]] = {}
+    for bloque, modelo in ((NUMEROS, VersionNumeros), (PREMIOS, VersionPremios)):
+        filas = modelo.objects.filter(
+            modalidad_concurso__concurso_id__in=concurso_ids,
+            estado__in=(*ESTADOS_EN_TRABAJO, EstadoVersion.PUBLICADA),
+        ).values_list("modalidad_concurso_id", "estado")
+        for mc_id, estado in filas:
+            estados.setdefault((bloque, mc_id), set()).add(estado)
+    orden = {m.value: i for i, m in enumerate(ORDEN_MODALIDADES)}
+    resumenes = {cid: ResumenSorteo(cid) for cid in concurso_ids}
+    filas_mc = sorted(
+        ModalidadConcurso.objects.filter(concurso_id__in=concurso_ids).values_list(
+            "id", "concurso_id", "modalidad", "numeros_en_revision", "premios_en_revision"
+        ),
+        key=lambda f: orden[f[2]],
+    )
+    for mc_id, concurso_id, modalidad, rev_numeros, rev_premios in filas_mc:
+        enum = Modalidad(modalidad)
+        bloques = []
+        for bloque, en_revision in ((NUMEROS, rev_numeros), (PREMIOS, rev_premios)):
+            if bloque == NUMEROS and not enum.tiene_extraccion_propia:
+                continue
+            presentes = estados.get((bloque, mc_id), set())
+            trabajo = presentes & set(ESTADOS_EN_TRABAJO)
+            if EstadoVersion.PUBLICADA in presentes:
+                estado = EstadoBloque.EN_REVISION if en_revision else EstadoBloque.PUBLICADO
+            elif EstadoVersion.OBSERVADO in trabajo:
+                estado = EstadoBloque.OBSERVADO
+            elif trabajo:
+                estado = EstadoBloque.BORRADOR
+            else:
+                estado = EstadoBloque.SIN_CARGAR
+            bloques.append(
+                BloqueResumen(
+                    bloque,
+                    estado,
+                    correccion_en_preparacion=EstadoVersion.PUBLICADA in presentes
+                    and bool(trabajo),
+                )
+            )
+        resumenes[concurso_id].modalidades.append((enum, bloques))
+    return resumenes
+
+
+def versiones_pendientes(concurso_ids) -> list:
+    """Versiones en Borrador u Observado de los sorteos, con su modalidad y su sorteo."""
+    concurso_ids = list(concurso_ids)
+    if not concurso_ids:
+        return []
+    filtro = {"estado__in": ESTADOS_EN_TRABAJO, "modalidad_concurso__concurso_id__in": concurso_ids}
+    return [
+        *VersionNumeros.objects.filter(**filtro).select_related("modalidad_concurso__concurso"),
+        *VersionPremios.objects.filter(**filtro).select_related("modalidad_concurso__concurso"),
+    ]
+
+
+#: [004] RN-21: 50 sorteos por página en "Administrar sorteos".
+TAMANO_PAGINA_SORTEOS = 50
+
+#: [004] AC-7.1, contracts/componentes.md § 4.1: variante e icono de cada situación de revisión
+#: (iconos de la lista cerrada de [003] componentes.md § 2; siempre con texto).
+PRESENTACION_REVISION = {
+    "con_errores": ("revision-error", "circle-x"),
+    "individual": ("revision-individual", "triangle-alert"),
+    "con_advertencias": ("revision-advertencia", "info"),
+    "listo": ("revision-listo", "circle-check"),
+    "sin_pendientes": ("revision-sin-pendientes", "circle-dashed"),
+}
+
+
+def vista_revision(revision) -> dict:
+    """[004] AC-7.1, AC-7.2: texto ("Con errores bloqueantes: 2 bloques"), variante e icono de
+    una ``RevisionSorteo`` (lo usan la plantilla ``_insignia_revision.html`` y la API)."""
+    from dominio.mensajes import MENSAJES, mensaje
+
+    situacion = revision.situacion
+    nombre = MENSAJES[situacion.clave]
+    if revision.bloques_afectados > 1:
+        texto = mensaje("revision.bloques", situacion=nombre, n=revision.bloques_afectados)
+    elif revision.bloques_afectados == 1:
+        texto = mensaje("revision.un_bloque", situacion=nombre)
+    else:
+        texto = nombre
+    clase, icono = PRESENTACION_REVISION[situacion.value]
+    return {
+        "situacion": situacion.name,
+        "valor": situacion.value,
+        "nombre": nombre,
+        "texto": texto,
+        "bloques": revision.bloques_afectados,
+        "clase": clase,
+        "icono": icono,
+    }
+
+
+def texto_resumen_filtros(filtros) -> str:
+    """[004] AC-6.6: "Filtros: año 2024 · revisión: con errores bloqueantes"; vacío sin filtros."""
+    from dominio.mensajes import MENSAJES, mensaje
+    from quini6.templatetags.formato_ar import fecha_ar
+
+    def _o_puntos(valor, formato=str):
+        return "…" if valor is None else formato(valor)
+
+    partes = []
+    for clave, valores in filtros.resumen():
+        if clave == "listado.resumen_fecha":
+            valores = {k: _o_puntos(v, fecha_ar) for k, v in valores.items()}
+        elif clave == "listado.resumen_numero":
+            valores = {k: _o_puntos(v) for k, v in valores.items()}
+        elif clave == "listado.resumen_estado":
+            valores = {"estado": TEXTO_COMPLETITUD[valores["estado"]].lower()}
+        elif clave == "listado.resumen_revision":
+            valores = {"revision": MENSAJES[valores["revision"].clave].lower()}
+        partes.append(mensaje(clave, **valores))
+    return mensaje("listado.resumen", filtros=" · ".join(partes)) if partes else ""
+
+
+def opciones_estado() -> list[tuple[str, str]]:
+    """Valores del filtro "Estado": los de [001] RN-19, con el texto de la columna "Estado"."""
+    from dominio.filtros_sorteos import ESTADOS
+
+    return [(valor, TEXTO_COMPLETITUD[codigo]) for valor, codigo in ESTADOS.items()]
+
+
+def opciones_revision() -> list[tuple[str, str]]:
+    """Valores del filtro "Revisión": los cinco de RN-22, en su orden de prioridad."""
+    from dominio.mensajes import MENSAJES
+    from dominio.revision_sorteo import SituacionRevision
+
+    return [(s.value, MENSAJES[s.clave]) for s in SituacionRevision]
+
+
+def anios_con_sorteos() -> list[int]:
+    """Años con sorteos cargados, del más reciente al más antiguo (AC-6.2)."""
+    return sorted({d.year for d in Concurso.objects.dates("fecha_sorteo", "year")}, reverse=True)
+
+
+def _sorteos_filtrados(filtros):
+    qs = Concurso.objects.order_by("-fecha_sorteo", "-numero")
+    if filtros.anio is not None:
+        qs = qs.filter(fecha_sorteo__year=filtros.anio)
+    if filtros.numero_desde is not None:
+        qs = qs.filter(numero__gte=filtros.numero_desde)
+    if filtros.numero_hasta is not None:
+        qs = qs.filter(numero__lte=filtros.numero_hasta)
+    if filtros.fecha_desde is not None:
+        qs = qs.filter(fecha_sorteo__gte=filtros.fecha_desde)
+    if filtros.fecha_hasta is not None:
+        qs = qs.filter(fecha_sorteo__lte=filtros.fecha_hasta)
+    return qs
+
+
+@dataclass
+class SorteoListado:
+    """Una fila del listado: el sorteo, sus bloques, su completitud y su situación de revisión."""
+
+    concurso: Concurso
+    resumen: ResumenSorteo
+    revision: object  # dominio.revision_sorteo.RevisionSorteo
+
+    @property
+    def completitud(self) -> str:
+        return self.resumen.completitud
+
+    @property
+    def texto_completitud(self) -> str:
+        return TEXTO_COMPLETITUD[self.resumen.completitud]
+
+
+def ids_filtrados(filtros, hoy: date | None = None) -> tuple[list[int], dict, dict]:
+    """[004] R-21, R-22: ids de los sorteos que cumplen los filtros, en el orden del listado.
+
+    Año, número y fecha van a la base. "Estado" usa ``resumen_por_bloque``; "Revisión" evalúa
+    solo los sorteos con bloques pendientes. Devuelve también los resúmenes y las revisiones ya
+    calculados (para no repetirlos al armar la página)."""
+    from resultados.servicios import revision_de_sorteos
+
+    ids = list(_sorteos_filtrados(filtros).values_list("id", flat=True))
+    resumenes: dict = {}
+    revisiones: dict = {}
+    if filtros.estado is not None or filtros.revision is not None:
+        resumenes = resumen_por_bloque(ids)
+        if filtros.estado is not None:
+            ids = [i for i in ids if resumenes[i].completitud == filtros.estado]
+        if filtros.revision is not None:
+            from dominio.revision_sorteo import SIN_PENDIENTES
+
+            pendientes = [i for i in ids if resumenes[i].tiene_pendientes]
+            revisiones = revision_de_sorteos(pendientes, hoy)
+            ids = [
+                i for i in ids if revisiones.get(i, SIN_PENDIENTES).situacion is filtros.revision
+            ]
+    return ids, resumenes, revisiones
+
+
+def listado_admin(filtros, pagina, hoy: date | None = None):
+    """[004] FR-030, FR-031, FR-033: la página ``pagina`` (50 sorteos) del listado filtrado, con
+    los bloques, la completitud y la situación de revisión de cada sorteo. Una página fuera de
+    rango muestra la última (AC-6.10)."""
+    from dominio.revision_sorteo import SIN_PENDIENTES
+    from quini6.tablas import paginar
+    from resultados.servicios import revision_de_sorteos
+
+    ids, resumenes, revisiones = ids_filtrados(filtros, hoy)
+    pagina = paginar(ids, pagina, tamano=TAMANO_PAGINA_SORTEOS)
+    visibles = pagina.elementos
+    faltan = [i for i in visibles if i not in resumenes]
+    resumenes = {**resumenes, **resumen_por_bloque(faltan)}
+    faltan = [i for i in visibles if i not in revisiones and resumenes[i].tiene_pendientes]
+    revisiones = {**revisiones, **revision_de_sorteos(faltan, hoy)}
+    concursos = Concurso.objects.in_bulk(visibles)
+    elementos = [
+        SorteoListado(concursos[i], resumenes[i], revisiones.get(i, SIN_PENDIENTES))
+        for i in visibles
+    ]
+    from dataclasses import replace
+
+    return replace(pagina, elementos=elementos, filtro=filtros)
+
+
 # --- Estadísticas (US6) ------------------------------------------------------------------
 
 

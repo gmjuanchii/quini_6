@@ -21,7 +21,12 @@
       "success": "bg-success-soft text-success-on-soft",
       "warning": "bg-warning-soft text-warning-on-soft",
       "danger": "bg-danger-soft text-danger-on-soft",
-      "neutral": "bg-neutral-soft text-neutral-on-soft"
+      "neutral": "bg-neutral-soft text-neutral-on-soft",
+      "revision-error": "bg-danger-soft text-danger-on-soft",
+      "revision-individual": "bg-warning-soft text-warning-on-soft",
+      "revision-advertencia": "bg-warning-soft text-warning-on-soft",
+      "revision-listo": "bg-success-soft text-success-on-soft",
+      "revision-sin-pendientes": "bg-neutral-soft text-neutral-on-soft"
     },
     "tamanos": {}
   },

@@ -7,6 +7,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { BackLink } from "@/components/back-link";
+import { RutaNavegacion } from "@/components/ruta-navegacion";
 import { nuevaClaveIdempotencia } from "@/lib/acciones";
 import { msg } from "@/lib/mensajes";
 import { rutaActual } from "@/lib/sesion";
@@ -23,6 +24,14 @@ export default async function NuevoSorteo() {
   if (!datos) notFound();
   return (
     <>
+      <RutaNavegacion
+        niveles={[
+          { texto: msg("adm.titulo"), href: "/administracion/" },
+          { texto: msg("adm.opcion_sorteos"), href: "/administracion/concursos/" },
+          { texto: msg("carga.titulo"), href: "/administracion/cargas/" },
+          { texto: msg("carga.manual") },
+        ]}
+      />
       <BackLink href={`${BASE}/`} texto={msg("nav.volver_sorteos")} />
       <h1>{msg("admin.crear")}</h1>
       <FormularioDjango

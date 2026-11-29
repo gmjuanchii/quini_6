@@ -35,9 +35,18 @@ B = P + "<int:numero>/<modalidad:modalidad>/<bloque:bloque>/"
 urlpatterns = [
     path(P, v.listado, name="admin_listado"),
     path(P + "nuevo/", v.nuevo, name="admin_nuevo"),
+    # [004] HU-08 (contracts/rutas.md § 5): publicar los sorteos filtrados.
+    path(P + "publicaciones/", v.preparar_publicacion, name="admin_lote_preparar"),
+    path(P + "publicaciones/<int:id>/", v.publicacion, name="admin_lote"),
+    path(
+        P + "publicaciones/<int:id>/confirmar/",
+        v.confirmar_publicacion,
+        name="admin_lote_confirmar",
+    ),
     path(P + "<int:numero>/", v.panel, name="admin_panel"),
     path(P + "<int:numero>/modificar/", v.modificar, name="admin_modificar"),
     path(P + "<int:numero>/historial/", v.historial, name="admin_historial"),
+    path(P + "<int:numero>/eliminar/", v.eliminar, name="admin_eliminar"),  # [004] HU-09
     path(P + "<int:numero>/<modalidad:modalidad>/numeros/", v.numeros, name="admin_numeros"),
     path(P + "<int:numero>/<modalidad:modalidad>/premios/", v.premios, name="admin_premios"),
     path(B + "observar/", v.observar, name="admin_observar"),

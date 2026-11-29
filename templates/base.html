@@ -29,7 +29,7 @@
           <li><a href="/estadisticas/" class="{{ clase_enlace }}"{% if seccion_activa == "estadisticas" %} aria-current="page"{% endif %}>{% msg "nav.estadisticas" %}</a></li>
           {% if user.is_authenticated %}
             <li><a href="/mis-jugadas/" class="{{ clase_enlace }}"{% if seccion_activa == "jugadas" %} aria-current="page"{% endif %}>{% msg "nav.mis_jugadas" %}</a></li>
-            {% if user.es_administrador %}<li><a href="/administracion/concursos/" class="{{ clase_enlace }}"{% if seccion_activa == "administracion" %} aria-current="page"{% endif %}>{% msg "nav.administracion" %}</a></li>{% endif %}
+            {% if user.es_administrador %}<li><a href="/administracion/" class="{{ clase_enlace }}"{% if seccion_activa == "administracion" %} aria-current="page"{% endif %}>{% msg "nav.administracion" %}</a></li>{% endif %}
           {% endif %}
           {% endwith %}
         </ul>

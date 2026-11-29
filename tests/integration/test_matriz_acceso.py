@@ -51,6 +51,28 @@ RUTAS_ADMIN = [
     ],
     ("GET", f"{A}/1/la-segunda/numeros/publicar/"),
     ("POST", f"{A}/1/la-segunda/numeros/publicar/"),
+    # [004] T076: entrada de Administración; T031: cargas de archivos
+    ("GET", "/administracion/"),
+    ("GET", "/administracion/cargas/"),
+    ("POST", "/administracion/cargas/"),
+    # [004] T174: publicación de los sorteos filtrados (HU-08); el GET de un lote existente lo
+    # prueba tests/integration/test_004_lote.py (un lote es de la sesión que lo preparó).
+    ("POST", f"{A}/publicaciones/"),
+    ("POST", f"{A}/publicaciones/1/confirmar/"),
+    # [004] T189: eliminar sorteo (HU-09)
+    ("GET", f"{A}/1/eliminar/"),
+    ("POST", f"{A}/1/eliminar/"),
+    # [004] T092: permisos
+    ("GET", "/administracion/permisos/"),
+    ("POST", "/administracion/permisos/"),
+]
+#: [004] Rutas de nivel Admin cuyo recurso no existe en el escenario (se prueba solo el rechazo).
+RUTAS_ADMIN_SIN_RECURSO = [
+    ("GET", "/administracion/cargas/1/"),
+    ("POST", "/administracion/cargas/1/confirmar/"),
+    ("GET", "/administracion/cargas/1/archivos/1/"),
+    ("GET", "/administracion/permisos/1/quitar/"),
+    ("POST", "/administracion/permisos/1/quitar/"),
 ]
 DATOS = {
     "numero": "2",
@@ -155,7 +177,7 @@ def test_propietaria_accede(escenario):
 
 
 @pytest.mark.parametrize("rol", ["visitante", "ana", "beto"])
-@pytest.mark.parametrize(("metodo", "ruta"), RUTAS_ADMIN)
+@pytest.mark.parametrize(("metodo", "ruta"), RUTAS_ADMIN + RUTAS_ADMIN_SIN_RECURSO)
 def test_admin(escenario, rol, metodo, ruta):
     clientes, _ = escenario
     antes = _foto()

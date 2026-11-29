@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% load formato_ar ui %}
+{% comment %}
+[004] "Administrar permisos" (contracts/componentes.md § 3, AC-4.1, AC-4.2, AC-4.7): administradores
+(con "Cuenta actual" y el menú ⋮ "Quitar permiso"), "Otorgar permiso" e "Historial de permisos".
+{% endcomment %}
+{% block titulo %}{% msg "permisos.titulo" %}{% endblock %}
+{% block contenido %}
+{% ruta_navegacion "adm.titulo" "/administracion/" "permisos.titulo" %}
+<h1>{% msg "permisos.titulo" %}</h1>
+
+<section class="my-4 flex flex-col gap-3" aria-labelledby="administradores">
+  <h2 id="administradores" class="m-0">{% msg "permisos.administradores" %}</h2>
+  <div class="overflow-x-auto rounded-card border border-border bg-surface shadow-1 max-md:overflow-visible max-md:border-0 max-md:bg-transparent max-md:shadow-none">
+  <table class="apilable">
+    <caption class="visualmente-oculto">{% msg "permisos.administradores" %}</caption>
+    <thead><tr><th scope="col" class="px-3 py-2 text-left">{% msg "permisos.col_cuenta" %}</th><th scope="col" class="px-3 py-2 text-right"><span class="visualmente-oculto">{% msg "rot.acciones" %}</span></th></tr></thead>
+    <tbody>
+      {% for cuenta in administradores %}
+        <tr data-administrador="{{ cuenta.email }}">
+          <td data-rotulo="{% msg 'permisos.col_cuenta' %}" class="break-all"><span>{{ cuenta.email }}</span>{% if cuenta.es_actual %} <span class="{% clases 'insignia' variante='info' extra='ml-2' %}">{% msg "permisos.cuenta_actual" %}</span>{% endif %}</td>
+          <td class="whitespace-nowrap md:text-right">{% include "ui/_menu_acciones.html" with nombre=cuenta.nombre_acciones opciones=cuenta.opciones %}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section class="my-6 flex flex-col gap-3" aria-labelledby="otorgar">
+  <h2 id="otorgar" class="m-0">{% msg "permisos.otorgar" %}</h2>
+  <form method="post" action="{% accion_formulario %}" class="grid max-w-xl gap-4 rounded-card border border-border bg-surface p-4 shadow-1 sm:p-6" novalidate data-validar-formulario data-trabajando>
+    {% csrf_token %}{% campo_idempotencia %}
+    {% include "_campo.html" with campo=form.correo %}
+    <div>{% msg "permisos.otorgar" as texto %}{% msg "form.trabajando_otorgar" as trabajando %}{% include "ui/_boton.html" with texto=texto texto_trabajando=trabajando %}</div>
+  </form>
+</section>
+
+<section class="my-6 flex flex-col gap-3" aria-labelledby="historial-permisos">
+  <h2 id="historial-permisos" class="m-0">{% msg "permisos.historial" %}</h2>
+  {% if historial.elementos %}
+    <div class="overflow-x-auto rounded-card border border-border bg-surface shadow-1 max-md:overflow-visible max-md:border-0 max-md:bg-transparent max-md:shadow-none">
+    <table class="apilable">
+      <caption class="visualmente-oculto">{% msg "permisos.historial" %}</caption>
+      <thead><tr><th scope="col" class="px-3 py-2 text-left">{% msg "permisos.col_fecha_hora" %}</th><th scope="col" class="px-3 py-2 text-left">{% msg "permisos.col_autor" %}</th><th scope="col" class="px-3 py-2 text-left">{% msg "permisos.col_cuenta" %}</th><th scope="col" class="px-3 py-2 text-left">{% msg "permisos.col_accion" %}</th></tr></thead>
+      <tbody>
+        {% for cambio in historial.elementos %}
+          <tr>
+            <td data-rotulo="{% msg 'permisos.col_fecha_hora' %}" class="cifras whitespace-nowrap">{{ cambio.fecha_hora|fecha_hora_ar }}</td>
+            <td data-rotulo="{% msg 'permisos.col_autor' %}" class="break-all">{% if cambio.autor %}{{ cambio.autor.email }}{% else %}{% msg "permisos.consola" %}{% endif %}</td>
+            <td data-rotulo="{% msg 'permisos.col_cuenta' %}" class="break-all">{{ cambio.cuenta.email }}</td>
+            <td data-rotulo="{% msg 'permisos.col_accion' %}">{% if cambio.accion == "OTORGAR" %}{% msg "permisos.accion_otorgar" %}{% else %}{% msg "permisos.accion_quitar" %}{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% include "ui/_paginacion.html" with pagina=historial parametros=request.GET %}
+  {% else %}
+    {% msg "permisos.sin_historial" as titulo_vacio %}
+    {% include "ui/_estado_vacio.html" with variante="sin_datos" icono="list-ordered" titulo=titulo_vacio %}
+  {% endif %}
+</section>
+{% endblock %}

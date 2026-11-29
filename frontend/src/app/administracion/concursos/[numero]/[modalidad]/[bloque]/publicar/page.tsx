@@ -10,7 +10,10 @@ import { notFound, redirect } from "next/navigation";
 import { llamarApi } from "@/api/servidor";
 import type { components } from "@/api/esquema";
 import { BackLink } from "@/components/back-link";
+import { RutaNavegacion } from "@/components/ruta-navegacion";
 import { Callout } from "@/components/callout";
+import { ComparacionValores } from "@/components/comparacion-valores";
+import { PanelOrigen } from "@/components/panel-origen";
 import { dosDigitos, fecha, pesos } from "@/lib/formato";
 import { msg } from "@/lib/mensajes";
 import { rutaActual, verificarRespuesta } from "@/lib/sesion";
@@ -42,6 +45,14 @@ export default async function Publicar({ params }: Props) {
   ).toLowerCase();
   return (
     <>
+      <RutaNavegacion
+        niveles={[
+          { texto: msg("adm.titulo"), href: "/administracion/" },
+          { texto: msg("adm.opcion_sorteos"), href: "/administracion/concursos/" },
+          { texto: msg("rot.sorteo_numero", { numero: numero }), href: `${BASE}/${numero}/` },
+          { texto: msg("rot.adm_publicar") },
+        ]}
+      />
       <BackLink href={`${BASE}/${numero}/`} texto={msg("rot.sorteo_numero", { numero })} />
       <h1>
         {msg("rot.adm_publicar_titulo", {
@@ -115,6 +126,9 @@ export default async function Publicar({ params }: Props) {
             {msg("rot.adm_motivo_correccion_valor", { motivo: r.motivo_correccion })}
           </p>
         )}
+        {/* [004] FR-018, FR-019, AC-2.2, AC-2.3: origen abierto y comparación. */}
+        {r.origen && <PanelOrigen origen={r.origen} abierto />}
+        {r.comparacion && <ComparacionValores filas={r.comparacion} />}
       </section>
       {r.bloqueantes.length > 0 ? (
         <Callout variante="danger" titulo={msg("rot.adm_errores_publicar")}>

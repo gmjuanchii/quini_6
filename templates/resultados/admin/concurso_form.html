@@ -2,6 +2,7 @@
 {% load ui %}
 {% block titulo %}{% if modificar %}Modificar sorteo{% else %}{% msg "admin.crear" %}{% endif %}{% endblock %}
 {% block contenido %}
+{% if modificar %}{% msg "rot.sorteo_numero" numero=concurso.numero as t_sorteo %}{% with n=concurso.numero|stringformat:"s" %}{% with u_sorteo="/administracion/concursos/"|add:n|add:"/" %}{% ruta_navegacion "adm.titulo" "/administracion/" "adm.opcion_sorteos" "/administracion/concursos/" t_sorteo u_sorteo "rot.adm_modificar_sorteo" %}{% endwith %}{% endwith %}{% else %}{% ruta_navegacion "adm.titulo" "/administracion/" "adm.opcion_sorteos" "/administracion/concursos/" "carga.titulo" "/administracion/cargas/" "carga.manual" %}{% endif %}
 {% msg "nav.volver_sorteos" as t %}{% include "ui/_volver.html" with href="/administracion/concursos/" texto=t %}
 <h1>{% if modificar %}Modificar el sorteo N.º {{ concurso.numero }}{% else %}{% msg "admin.crear" %}{% endif %}</h1>
 {% if duplicado %}
