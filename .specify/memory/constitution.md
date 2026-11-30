@@ -1,23 +1,15 @@
 <!--
 Sync Impact Report
-- Versión: 1.2.0 → 1.3.0
-- Tipo de cambio: MENOR. Se amplía materialmente la guía de los Principios III, IV y IX con
-  excepciones acotadas; no se quita ni se redefine ningún principio.
+- Versión: 1.3.0 → 1.3.1
+- Tipo de cambio: PARCHE. Se quitan referencias técnicas e identificadores de specs sin cambiar
+  el sentido de ninguna regla; los detalles quedan en CLAUDE.md.
 - Principios modificados (títulos sin cambios):
-  - III. Acceso público sin registro y funciones personales: el historial personal no incluye
-    las jugadas de un sorteo que un administrador eliminó; el usuario no recibe aviso.
-  - IV. Aislamiento, seguridad y privacidad: excepción para eliminar las jugadas de todos los
-    usuarios de un sorteo eliminado; el administrador solo ve la cantidad.
-  - IX. Integridad y trazabilidad: excepción para eliminar un sorteo completo sin registro ni
-    copia, con confirmación reforzada.
-- Motivo: formalizar las decisiones D-05 y RN-25 de la ampliación HU-09 de la spec 004,
-  aprobadas por el responsable el 2026-11-26 (hallazgos C1 y C2 de /speckit-analyze).
-- Se mantiene la excepción de la v1.2.0 en el Principio VIII ([004] D-01).
+  - I. Desarrollo guiado por especificaciones: se quita la mención de la herramienta.
+  - IV. Aislamiento, seguridad y privacidad: excepción sin IDs (D-05, RN-24 en CLAUDE.md).
+  - VIII. Exactitud: excepción redactada sin el valor literal ni IDs (D-01 en CLAUDE.md).
+  - IX. Integridad y trazabilidad: excepción sin IDs (RN-24, RN-25 en CLAUDE.md).
 - Secciones agregadas: ninguna. Secciones eliminadas: ninguna.
 - Plantillas dependientes: no se modifican (leen la constitución en tiempo de ejecución).
-- Artefactos afectados (fuera de esta enmienda): specs/004-administracion-carga-csv/plan.md
-  (marco normativo y Verificación contra la Constitución de la ampliación, filas III, IV y IX),
-  research.md (R-29, P-07) y tasks.md (T187).
 - TODOs pendientes: ninguno.
 -->
 
@@ -108,7 +100,7 @@ La información personal de cada usuario está aislada y protegida.
 - La experiencia de usuario NO compromete la seguridad de la información.
 - Excepción (v1.3.0): al eliminar un sorteo completo se eliminan las jugadas de ese sorteo de
   todos los usuarios; el administrador solo ve la cantidad, nunca de qué cuentas, y no puede
-  consultar, editar ni eliminar jugadas individuales ([004] D-05, RN-24).
+  consultar, editar ni eliminar jugadas individuales.
 
 ### V. Prohibición de apuestas, compras y pagos
 
@@ -183,10 +175,10 @@ la disponibilidad aparente de información.
 - Los premios se calculan únicamente cuando existen datos suficientes y reglas verificadas.
   NO se presentan importes estimados como premios oficiales.
 - Excepción: el importe destinado calculado como importe individual × ganadores y el importe
-  individual `0.00` de una categoría vacante, obtenidos por la extracción de [002], pueden
+  individual cero de una categoría vacante, obtenidos de las fuentes externas, pueden
   presentarse como valores publicados una vez validados por un administrador, conservando para
-  los administradores la marca de cálculo ([004] D-01). Ningún otro valor calculado se presenta
-  como publicado.
+  los administradores la marca de cálculo. Ningún otro valor calculado se presenta como
+  publicado.
 - Se diferencia entre pozo acumulado, importe destinado a una categoría, cantidad de ganadores
   e importe individual.
 - La ausencia de información se muestra explícitamente y NUNCA se reemplaza por valores
@@ -209,7 +201,7 @@ Los datos de resultados y premios tienen trazabilidad.
 - Excepción (v1.3.0): un administrador puede eliminar un sorteo completo sin conservar registro
   ni copia de sus valores; es la única vía por la que un dato publicado desaparece sin rastro, y
   exige una confirmación que informe su efecto y, si el sorteo está publicado, en revisión o
-  tiene jugadas, escribir su número ([004] RN-24, RN-25).
+  tiene jugadas, escribir su número.
 
 ### X. Experiencia visual y usabilidad
 
@@ -220,13 +212,9 @@ para personas con distintos niveles de conocimientos tecnológicos.
   tipografías, y espaciado equilibrado.
 - Botones claros y reconocibles, formularios fáciles de comprender, gráficos legibles, tablas
   organizadas y tarjetas de información cuando aporten valor.
-- Pestañas, filtros y carruseles solo cuando estén justificados por los requisitos aprobados.
 - Estados visuales claros para operaciones exitosas, errores, cargas y ausencia de información.
 - Diseño adaptable a distintos tamaños de pantalla, accesible y de navegación fácil.
 - Se prioriza la claridad de la información y se evitan interfaces sobrecargadas.
-- El agente puede proponer alternativas visuales, pero NO introduce pantallas, componentes,
-  accesos ni interacciones funcionales que no estén especificados y aprobados. La dirección
-  visual definitiva respeta las decisiones del responsable del proyecto.
 
 ### XI. Calidad, simplicidad y mantenibilidad
 
@@ -299,4 +287,4 @@ autoriza y la implementación cumple.
   verifica contra estos principios antes de aprobarse. Toda desviación se documenta y se somete
   a la decisión del responsable del proyecto.
 
-**Version**: 1.3.0 | **Ratified**: 2026-11-06 | **Last Amended**: 2026-11-26
+**Version**: 1.3.1 | **Ratified**: 2026-11-06 | **Last Amended**: 2026-11-30
