@@ -1,14 +1,29 @@
 """[004] R-19, FR-029: los textos de la spec 004 están en el catálogo único con su redacción."""
 
 from dominio.mensajes import MENSAJES, mensaje
-from tests.contrato_mensajes import CATALOGO_004, leer_tabla
+from tests.contrato_mensajes import (
+    CATALOGO_004,
+    SECCIONES_005,
+    leer_tabla,
+    normalizar,
+    retiradas_005,
+    secciones_005,
+)
+
+
+def _contrato_004_vigente() -> dict[str, str]:
+    """El contrato [004] sin las claves que la spec 005 ya reescribió o retiró ([005] T005)."""
+    reescritas = set(secciones_005(SECCIONES_005)) | retiradas_005(SECCIONES_005)
+    return {k: v for k, v in leer_tabla(CATALOGO_004).items() if k not in reescritas}
 
 
 def test_cada_clave_del_contrato_004_esta_en_el_catalogo_con_el_mismo_texto():
-    contrato = leer_tabla(CATALOGO_004)
+    contrato = _contrato_004_vigente()
     assert len(contrato) > 100
     faltan = sorted(k for k in contrato if k not in MENSAJES)
-    distintos = {k: (MENSAJES[k], v) for k, v in contrato.items() if MENSAJES.get(k, v) != v}
+    distintos = {
+        k: (MENSAJES[k], v) for k, v in contrato.items() if normalizar(MENSAJES.get(k, v)) != v
+    }
     assert not faltan, faltan
     assert not distintos, distintos
 
@@ -28,19 +43,19 @@ def test_textos_citados_por_la_spec():
         "El encabezado no corresponde a ninguna versión del contrato"
     )
     assert mensaje("carga.archivo_excedido", nombre="grande.csv") == (
-        "El archivo grande.csv supera el tamaño máximo de 5 MB"
+        "El archivo grande.csv supera el tamaño máximo de 5 MB"
     )
-    assert MENSAJES["carga.lote_excedido"] == "El lote supera el máximo de 20 archivos o 50 MB"
+    assert MENSAJES["carga.lote_excedido"] == "El lote supera el máximo de 20 archivos o 50 MB"
     assert MENSAJES["carga.motivo_fin_de_linea"].endswith("\\r\\n, como exige el contrato")
 
 
 def test_la_ampliacion_esta_en_el_contrato_y_en_el_catalogo():
     """[004] R-28, P-06: § 6 a § 9 de contracts/mensajes.md (HU-06 a HU-09)."""
-    contrato = leer_tabla(CATALOGO_004)
+    contrato = _contrato_004_vigente()
     for prefijo in ("listado.", "revision.", "lote.", "eliminar."):
         claves = [k for k in contrato if k.startswith(prefijo)]
         assert claves, prefijo
-        assert all(contrato[k] == MENSAJES[k] for k in claves)
+        assert all(contrato[k] == normalizar(MENSAJES[k]) for k in claves)
     assert "form.trabajando_preparar" in contrato
     assert "historial.publicacion_lote" in contrato
 
@@ -57,5 +72,5 @@ def test_textos_de_la_ampliacion_citados_por_la_spec():
         "No hay filtros aplicados: se publican los bloques listos de todos los sorteos (520)."
     )
     assert mensaje("eliminar.jugadas", n=3) == "Se eliminan 3 jugadas de usuarios"
-    assert mensaje("eliminar.hecho", numero=3205) == "Se eliminó el sorteo N.º 3205."
+    assert mensaje("eliminar.hecho", numero=3205) == "Se eliminó el sorteo N.º 3205."
     assert MENSAJES["lote.col_premios"] == "Premios"

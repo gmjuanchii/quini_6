@@ -1,8 +1,15 @@
 {% extends "base.html" %}
 {% load formato_ar ui %}
-{% block titulo %}Resultados del Quini 6{% endblock %}
+{% comment %}
+Resultados, portada pública ([001] US1; [003] AC-8.4; [005] HU-07, HU-10, T122, T141, AC-7.1, AC-7.6,
+AC-10.1, ui/patrones.md § 5.1): título → el último sorteo publicado con las bolillas de cada modalidad
+("Ver premios y detalle" secundario: la portada no tiene un principal) → el próximo sorteo, si lo hay → "Buscar un sorteo" → "Todos
+los sorteos" (h2 con ancla, total, tabla y páginas de 20 que vuelven a la sección). Mismo marcado que
+frontend/src/app/resultados/page.tsx.
+{% endcomment %}
+{% block titulo %}{% msg "rot.res_titulo" %}{% endblock %}
 {% block contenido %}
-<h1>Resultados del Quini 6</h1>
+<h1 class="m-0 mb-6">{% msg "rot.res_titulo" %}</h1>
 
 {% if not pendiente and not ultimos and not concursos %}
   {# [003] AC-8.4, RN-06: un único estado vacío; los accesos solo para administración. #}
@@ -15,43 +22,47 @@
   {% endif %}
 {% else %}
 
-{% if pendiente %}
-  <section class="my-4 rounded-card border border-border bg-surface p-4 shadow-1 sm:p-6" id="concurso-actual" aria-labelledby="titulo-actual">
-    <h2 id="titulo-actual">Sorteo N.º {{ pendiente.numero }} — sorteo del {{ pendiente.fecha_sorteo|fecha_ar }}</h2>
-    <p><span class="estado estado--pendiente">Resultados pendientes</span></p>
-    <p><a href="/resultados/{{ pendiente.numero }}/">Ver el sorteo</a></p>
-  </section>
-{% endif %}
-
 {% if ultimos %}
-  <section class="my-4 rounded-card border border-border bg-surface p-4 shadow-1 sm:p-6" id="ultimos-resultados" aria-labelledby="titulo-ultimos">
-    <h2 id="titulo-ultimos">Últimos resultados: Sorteo N.º {{ ultimos.concurso.numero }} — sorteo del {{ ultimos.concurso.fecha_sorteo|fecha_ar }}</h2>
-    <p>Estado del sorteo: <span class="estado {% if ultimos.completitud == 'COMPLETO' %}estado--con-premio{% else %}estado--pendiente{% endif %}">{{ ultimos.texto_completitud }}</span></p>
+  {# Una tarjeta: un sorteo es una entidad (RN-07). #}
+  <section class="flex flex-col gap-4 rounded-card border border-border bg-surface p-4 sm:p-6" id="ultimos-resultados" aria-labelledby="titulo-ultimos">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-2"><h2 id="titulo-ultimos" class="m-0">{% msg "rot.res_ultimos" numero=ultimos.concurso.numero fecha=ultimos.concurso.fecha_sorteo|fecha_ar %}</h2>{% include "ui/_insignia.html" with i=insignia_ultimos %}</div>
     {% for m in ultimos.modalidades %}
-      <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h3>{{ m.nombre }}</h3>
+      <div class="flex flex-col gap-2" data-modalidad-ultimos>
+        <h3 class="m-0 text-lg" translate="no">{{ m.nombre }}</h3>
         {% if m.es_premio_extra %}
-          {% if m.conjunto %}<span>{{ m.conjunto|length }} números distintos</span>{% else %}<span class="estado estado--pendiente">{{ m.texto_estado_numeros }}</span>{% endif %}
+          {% if m.conjunto %}<p class="m-0">{% msg "rot.res_numeros_distintos" n=m.conjunto|length %}</p>{% else %}<p class="m-0">{% include "ui/_insignia.html" with i=m.texto_estado_numeros|insignia:"estado--neutral" %}</p>{% endif %}
         {% elif m.numeros_publicados %}
-          {% include "resultados/_bolillas.html" with numeros=m.numeros rotulo="Números ganadores" %}
+          {% msg "rot.numeros_ganadores" as t_ganadores %}{% include "resultados/_bolillas.html" with numeros=m.numeros rotulo=t_ganadores grande=True %}
         {% else %}
-          <span class="estado estado--pendiente">{{ m.texto_estado_numeros }}</span>
+          <p class="m-0">{% include "ui/_insignia.html" with i=m.texto_estado_numeros|insignia:"estado--neutral" %}</p>
         {% endif %}
+        {% if m.revision_numeros %}{% msg "rot.en_revision" as t_rev %}<p class="m-0">{% include "ui/_insignia.html" with i=t_rev|insignia:"estado--warning" %}</p>{% endif %}
       </div>
-      {% if m.revision_numeros %}<p><span class="estado estado--revision">Información en revisión</span></p>{% endif %}
     {% endfor %}
-    <p><a class="{% clases 'boton' variante='principal' %}" href="/resultados/{{ ultimos.concurso.numero }}/">Ver premios y detalle</a></p>
+    <p class="m-0">{% msg "rot.ver_premios" as t_ver %}{% include "ui/_boton.html" with href=href_ultimos texto=t_ver variante="secundario" extra="w-full md:w-auto" only %}</p>
   </section>
 {% else %}
-  <p class="text-muted-foreground">{% msg "vacio.resultados.titulo" %}</p>
+  <p class="m-0 text-muted-foreground">{% msg "vacio.resultados.titulo" %}</p>
+{% endif %}
+
+{# [001] AC-1.2, [005] AC-7.6: el próximo sorteo, aparte y después del último publicado. #}
+{% if pendiente %}
+  <section class="mt-6 flex flex-col gap-3 rounded-card border border-border bg-surface p-4 sm:p-6" id="concurso-actual" aria-labelledby="titulo-actual">
+    <h2 id="titulo-actual" class="m-0">{% msg "rot.res_sorteo_del" numero=pendiente.numero fecha=pendiente.fecha_sorteo|fecha_ar %}</h2>
+    {% msg "rot.res_pendientes" as t_pend %}<p class="m-0">{% include "ui/_insignia.html" with i=t_pend|insignia:"estado--neutral" %}</p>
+    <p class="m-0"><a href="/resultados/{{ pendiente.numero }}/">{% msg "rot.ver_sorteo" %}</a></p>
+  </section>
 {% endif %}
 
 {% include "resultados/_busqueda_form.html" %}
 
-<section aria-labelledby="titulo-listado">
-  <h2 id="titulo-listado">Todos los sorteos</h2>
+{# [005] HU-10, AC-10.1: la página vuelve al título del listado (ancla + tabindex="-1", sin scripts). #}
+<section class="seccion-detalle" aria-labelledby="todos-los-sorteos" data-seccion>
+  <h2 id="todos-los-sorteos" tabindex="-1" class="m-0 scroll-mt-4">{% msg "rot.todos_los_sorteos" %}</h2>
   {% if concursos %}
+    {% include "ui/_barra_resultados.html" with rango=rango only %}
     {% include "resultados/_listado.html" %}
+    {% include "ui/_paginacion.html" with pagina=pagina parametros=request.GET ancla="todos-los-sorteos" only %}
   {% endif %}
 </section>
 {% endif %}

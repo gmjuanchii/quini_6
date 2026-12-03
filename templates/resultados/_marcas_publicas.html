@@ -1,0 +1,5 @@
+{% load formato_ar ui %}{% comment %}
+[005] RN-05, AC-6.6, T107: marcas de un bloque público como insignias (§ 4.5): "Información en
+revisión" (warning) y "Corregido el ‹fecha›" (info). Mismo marcado que Marcas de
+frontend/src/app/resultados/_componentes/resultados.tsx. Parámetros: revision, corregido.
+{% endcomment %}{% if revision or corregido %}<p class="m-0 flex flex-wrap gap-2">{% if revision %}<span class="{% clases 'insignia' variante='warning' %}" data-insignia>{% icono "triangle-alert" clase="size-4 shrink-0" %}<span>{% msg "rot.en_revision" %}</span></span>{% endif %}{% if corregido %}<span class="{% clases 'insignia' variante='info' %}" data-insignia>{% icono "info" clase="size-4 shrink-0" %}<span>{% msg "rot.corregido_el" fecha=corregido|fecha_ar %}</span></span>{% endif %}</p>{% endif %}

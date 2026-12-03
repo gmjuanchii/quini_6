@@ -39,7 +39,8 @@ def _get(client, **params):
 
 
 def _fila(contenido, numero):
-    m = re.search(rf'<tr id="frecuencia-{numero:02d}">(.*?)</tr>', contenido, re.S)
+    # [005] AC-7.4: la fila del número consultado lleva aria-current.
+    m = re.search(rf'<tr id="frecuencia-{numero:02d}"[^>]*>(.*?)</tr>', contenido, re.S)
     assert m, f"no está la fila de {numero:02d}"
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", m.group(1))).strip()
 

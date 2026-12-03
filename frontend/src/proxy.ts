@@ -12,6 +12,9 @@
  * - Con sesión, o sin `csrftoken`, devuelve al navegador las `Set-Cookie` de Django: renueva la
  *   sesión como una página de Django (`SESSION_SAVE_EVERY_REQUEST`) y entrega `csrftoken` para los
  *   formularios POST.
+ * - Detalle público de un sorteo que Django informa inexistente → "Página inexistente" con **404** y
+ *   completa en el HTML ([005] AC-1.5, UX-PAR-01): por el mismo motivo que la de "Sin permisos",
+ *   `notFound()` en la página queda solo como respaldo.
  * - Rutas privadas con `Cache-Control: no-store` (NFR-008).
  * - Pasa a las páginas la ruta pedida en `x-quini6-ruta` (sección activa, `next` al ingresar).
  * - "Volver al formulario" ([003] AC-14.4, R-12): un POST común (no una Server Action) con el campo
@@ -30,6 +33,8 @@ const API_INTERNA = (process.env.QUINI6_API_INTERNA ?? "http://127.0.0.1:8000").
 const PRIVADAS = /^\/(mis-jugadas|administracion)(\/|$)/;
 const ADMINISTRACION = /^\/administracion(\/|$)/;
 const RUTA_SIN_PERMISOS = "/acceso/sin-permisos/";
+const DETALLE_SORTEO = /^\/resultados\/([^/]+)\/$/;
+const RUTA_NO_ENCONTRADA = "/acceso/no-encontrada/";
 
 type SesionDjango = { correo: string | null; es_administrador: boolean };
 
@@ -54,6 +59,21 @@ async function consultarSesion(pedido: NextRequest) {
     return { sesion, setCookies: respuesta.headers.getSetCookie() };
   } catch {
     return { sesion: null, setCookies: [] as string[] }; // Django no responde: la página mostrará el error
+  }
+}
+
+/** [005] AC-1.5: `false` si la ruta es el detalle de un sorteo que no existe (Django responde 404). */
+async function sorteoExiste(ruta: string): Promise<boolean> {
+  const numero = DETALLE_SORTEO.exec(ruta)?.[1];
+  if (!numero || numero === "buscar") return true;
+  if (!/^\d+$/.test(numero)) return false;
+  try {
+    const respuesta = await fetch(`${API_INTERNA}/api/v1/sorteos/${numero}/`, {
+      cache: "no-store",
+    });
+    return respuesta.status !== 404;
+  } catch {
+    return true; // Django no responde: la página mostrará el error
   }
 }
 
@@ -153,12 +173,18 @@ export async function proxy(pedido: NextRequest) {
   else cabeceras.delete(CABECERA_REANUDAR); // nunca la que envíe el navegador
 
   const sinPermisos = ADMINISTRACION.test(ruta) && sesion?.correo && !sesion.es_administrador;
+  const inexistente = pedido.method === "GET" && !(await sorteoExiste(ruta));
   const respuesta = sinPermisos
     ? NextResponse.rewrite(new URL(RUTA_SIN_PERMISOS, pedido.url), {
         status: 403,
         request: { headers: cabeceras },
       })
-    : NextResponse.next({ request: { headers: cabeceras } });
+    : inexistente
+      ? NextResponse.rewrite(new URL(RUTA_NO_ENCONTRADA, pedido.url), {
+          status: 404,
+          request: { headers: cabeceras },
+        })
+      : NextResponse.next({ request: { headers: cabeceras } });
   for (const linea of setCookies) respuesta.headers.append("set-cookie", linea);
   if (privada) respuesta.headers.set("Cache-Control", "no-store");
   return respuesta;

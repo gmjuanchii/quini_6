@@ -5,9 +5,9 @@ filas, sorteos y los cuatro conteos en una lista de definición; "Errores por fi
 paginada de a 25 (?archivo=&pagina=, apilada en tarjetas a 360 px) y "Advertencias" en una lista; en el
 resumen final, el resultado por sorteo y el enlace "Descargar <nombre>". Mismo marcado que
 frontend/src/components/resumen-archivo.tsx. Parámetro: v (cargas.consultas.ArchivoVista).
-{% endcomment %}<section class="flex flex-col gap-4 rounded-card border border-border bg-surface p-4 shadow-1 sm:p-6" aria-labelledby="archivo-{{ v.archivo.orden }}" data-resumen-archivo="{{ v.archivo.orden }}">
+{% endcomment %}<section class="flex flex-col gap-4 rounded-card border border-border bg-surface p-4 sm:p-6" aria-labelledby="archivo-{{ v.archivo.orden }}" data-resumen-archivo="{{ v.archivo.orden }}">
   <div class="flex flex-wrap items-center gap-3">
-    <h3 id="archivo-{{ v.archivo.orden }}" class="m-0 min-w-0 break-all text-lg font-semibold">{{ v.archivo.nombre }}</h3>
+    <h3 id="archivo-{{ v.archivo.orden }}" class="m-0 min-w-0 contenido-usuario text-lg font-semibold">{{ v.archivo.nombre }}</h3>
     <span class="{% clases 'insignia' variante=v.insignia.variante %}" data-insignia-archivo="{{ v.insignia.clave }}">{% icono v.insignia.icono clase="size-4 shrink-0" %}<span>{{ v.insignia.texto }}</span></span>
   </div>
   {% if v.revision.motivo_texto %}<p class="m-0 font-medium text-danger-text" data-motivo-archivo>{{ v.revision.motivo_texto }}</p>{% endif %}

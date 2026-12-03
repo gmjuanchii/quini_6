@@ -40,7 +40,7 @@ def _enviar(cliente, metodo, ruta, campos=None, clave=None, csrf=True):
     return cliente.generic(metodo, ruta, data=cuerpo, content_type="application/json", **extra)
 
 
-def _numeros(valores=("03", "08", "14", "21", "32", "40"), fuente="Extracto oficial N.º 3215"):
+def _numeros(valores=("03", "08", "14", "21", "32", "40"), fuente="Extracto oficial N.º 3215"):
     campos = {f"n{i}": v for i, v in enumerate(valores, start=1)}
     campos.update({"fuente_descripcion": fuente, "fuente_fecha_consulta": "03/03/2025"})
     return campos
@@ -66,7 +66,7 @@ def test_crear_201_aviso_e_idempotencia(admin):
     assert _enviar(admin, "POST", API, campos, clave).status_code == 201
     assert Concurso.objects.count() == 1
     assert admin.get("/api/v1/avisos/").json() == [
-        {"tipo": "exito", "texto": "Se creó el sorteo N.º 3215."}
+        {"tipo": "exito", "texto": "Se creó el sorteo N.º 3215."}
     ]
 
 
@@ -302,3 +302,101 @@ def test_historial_con_la_accion_y_el_origen(admin):
         "archivo": "a.csv",
         "version_contrato": "3.0",
     }
+
+
+# -- [005] HU-05 (T087): resumen de modalidades y filtros aplicados (contracts/api.md § 2.1, 2.2) --
+
+
+def _por_numero(respuesta) -> dict:
+    return {s["numero"]: s for s in respuesta.json()["pagina"]["elementos"]}
+
+
+def test_005_resumen_modalidades_en_el_listado(admin):
+    PS = Modalidad.PRIMER_SORTEO
+    neutral = crear_concurso(3401, date(2026, 3, 1), modalidades=[PS])
+    cargar_numeros(neutral, PS, [1, 2, 3, 4, 5, 6])
+    observado = crear_concurso(3402, date(2026, 3, 4), modalidades=[PS])
+    cargar_numeros(observado, PS, [1, 2, 3, 4, 5, 6], estado="OBSERVADO")
+    crear_concurso(3403, date(2026, 3, 8), modalidades=[])
+    filas = _por_numero(admin.get(f"{API}listado/"))
+    assert filas[3401]["resumen_modalidades"] == {
+        "texto": "1 de 2 bloques publicados · 1 sin cargar",
+        "tono": "neutral",
+    }
+    assert filas[3402]["resumen_modalidades"] == {
+        "texto": "0 de 2 bloques publicados · 1 sin cargar · 1 observado",
+        "tono": "warning",
+    }
+    assert filas[3403]["resumen_modalidades"] == {
+        "texto": mensaje("resumen.sin_modalidades"),
+        "tono": "neutral",
+    }
+    assert "filas" in filas[3401]  # compatibilidad
+
+
+def test_005_filtros_aplicados_con_su_enlace_para_quitarlos(admin):
+    crear_concurso(3401, date(2026, 3, 1))
+    datos = admin.get(f"{API}listado/?revision=listo&anio=2026&pagina=2").json()
+    filtros = datos["filtros"]
+    assert filtros["aplicados_lista"] == [
+        {"campo": "anio", "texto": "Año: 2026", "quitar": "?revision=listo"},
+        {
+            "campo": "revision",
+            "texto": f"Revisión: {MENSAJES['revision.listo']}",
+            "quitar": "?anio=2026",
+        },
+    ]
+    assert filtros["resumen_texto"]  # se conserva por compatibilidad
+    solo = admin.get(f"{API}listado/?fecha_desde=2026-03-01").json()["filtros"]
+    assert solo["aplicados_lista"] == [
+        {"campo": "fecha_desde", "texto": "Fecha desde: 01/03/2026", "quitar": ""}
+    ]
+
+
+def test_005_con_un_filtro_invalido_solo_los_validos(admin):
+    crear_concurso(3401, date(2026, 3, 1))
+    respuesta = admin.get(f"{API}listado/?anio=1990&revision=listo")
+    assert respuesta.status_code == 422
+    assert [f["campo"] for f in respuesta.json()["aplicados_lista"]] == ["revision"]
+
+
+# -- [005] HU-06 (T115): listo_para_avanzar en BloqueAdmin (contracts/api.md § 2.5) ---------------
+
+
+@pytest.mark.parametrize(
+    ("caso", "alguno_listo", "alguno_no_listo"),
+    [
+        ("listo", True, False),
+        ("mismos_numeros", True, False),  # con advertencias: se publica confirmándolas
+        ("sin_fuente", True, True),  # Primer Sorteo con errores bloqueantes
+        ("observado", True, True),  # Primer Sorteo en Observado
+        ("publicado", False, False),  # sin trabajo
+    ],
+)
+def test_005_listo_para_avanzar(admin, caso, alguno_listo, alguno_no_listo):
+    from tests.fabricas import crear_escenario_listado
+
+    escenario = crear_escenario_listado(cantidad=12)
+    panel = admin.get(f"{API}{escenario[caso]}/").json()
+    bloques = [b for f in panel["filas"] for b in f["bloques"]]
+    listos = [b["listo_para_avanzar"] for b in bloques if b["trabajo"] is not None]
+    assert any(listos) is alguno_listo
+    assert (not all(listos)) is alguno_no_listo
+    assert not any(b["listo_para_avanzar"] for b in bloques if b["trabajo"] is None)
+
+
+def test_005_listo_para_avanzar_coincide_con_la_vista_html(admin):
+    from resultados.views_admin import _filas
+    from tests.fabricas import crear_escenario_listado
+
+    escenario = crear_escenario_listado(cantidad=12)
+    for caso in ("listo", "mismos_numeros", "sin_fuente", "observado", "publicado"):
+        numero = escenario[caso]
+        panel = admin.get(f"{API}{numero}/").json()
+        api = [(b["bloque"], b["listo_para_avanzar"]) for f in panel["filas"] for b in f["bloques"]]
+        html = [
+            (b["bloque"], b["listo_para_avanzar"])
+            for f in _filas(Concurso.objects.get(numero=numero))
+            for b in f["bloques"]
+        ]
+        assert api == html, caso

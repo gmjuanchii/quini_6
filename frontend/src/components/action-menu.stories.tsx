@@ -31,3 +31,6 @@ export const SinEliminar: Historia = {
   args: { opciones: [{ texto: msg("ext.ver_detalle"), href: "#" }] },
   name: "En curso (sin Eliminar)",
 };
+
+// [005] AC-5.6, T058: sin acciones que no sean "ver", no se dibuja el ⋮.
+export const SinAcciones: StoryObj<typeof meta> = { args: { opciones: [] } };

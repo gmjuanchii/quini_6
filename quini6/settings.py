@@ -178,7 +178,12 @@ if not DEBUG:
 
 STATIC_URL = "static/"
 # [003] RN-08: logotipo, isotipo y favicon en ui/marca (compartidos con la Etapa 2).
-STATICFILES_DIRS = [BASE_DIR / "static", ("marca", BASE_DIR / "ui" / "marca")]
+# [005] T168: la fuente autoalojada se sirve como el logotipo, desde ui/ (sin copias).
+STATICFILES_DIRS = [
+    BASE_DIR / "static",
+    ("marca", BASE_DIR / "ui" / "marca"),
+    ("fuentes", BASE_DIR / "ui" / "fuentes"),
+]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},

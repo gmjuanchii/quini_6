@@ -14,6 +14,9 @@ COOKIE = "quini6_tema"
 TEMAS = ("claro", "oscuro")
 DISPOSITIVO = "dispositivo"
 DURACION = 400 * 24 * 60 * 60  # 400 días (data-model § 4)
+#: [005] AC-2.7, R-16: color de la barra del navegador (`theme-color`) = fondo de cada tema
+#: (`--q-background` de ui/tokens.css; tests/unit/test_tema.py lo verifica).
+COLOR_TEMA = {"claro": "#FAFAF9", "oscuro": "#161616"}  # [005] HU-09, T160 (tokens.md § 4)
 
 
 class _Redireccion(HttpResponseRedirect):
@@ -27,8 +30,9 @@ def tema_de(request) -> str:
 
 
 def tema(request) -> dict:
-    """Procesador de contexto: ``tema_actual`` para ``<html data-theme>`` y el selector."""
-    return {"tema_actual": tema_de(request)}
+    """Procesador de contexto: ``tema_actual`` para ``<html data-theme>`` y el selector, y
+    ``color_tema`` para ``<meta name="theme-color">`` ([005] AC-2.7)."""
+    return {"tema_actual": tema_de(request), "color_tema": COLOR_TEMA}
 
 
 def _destino(request) -> str:

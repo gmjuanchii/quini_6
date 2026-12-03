@@ -37,6 +37,7 @@ from dominio.extraccion.tipos import (
     viola_rn_26,
 )
 from dominio.importes import ErrorImporte, formatear_pesos, parsear_pesos
+from dominio.mensajes import mensaje_cantidad
 from dominio.numeros import formatear
 from dominio.tipos import FECHA_VIGENCIA_REGLAS, MODALIDADES_PREMIO_EXTRA, ORDEN_MODALIDADES
 
@@ -45,7 +46,6 @@ OBS_IMPORTE_INVALIDO = "Importe con formato no reconocido: «{texto}»"
 OBS_PREMIO_EXTRA_NO_COINCIDE = (
     "Los números de Pozo Extra de la fuente no coinciden con sus extracciones"
 )
-OBS_NUMEROS_CANTIDAD = "{modalidad}: la fuente publica {n} números en lugar de seis. No se usan."
 OBS_NUMEROS_REPETIDO = "{modalidad}: la fuente repite el número {nn}. No se usan."
 OBS_NUMEROS_RANGO = "{modalidad}: la fuente publica «{texto}», fuera de 00 a 45. No se usan."
 OBS_ROTULO_DESCONOCIDO = (
@@ -378,7 +378,9 @@ def _validar_seis(modalidad: Modalidad, textos, ctx: _Contexto) -> frozenset[int
     if len(tokens) != 6:
         ctx.observar(
             "obs.numeros_cantidad",
-            OBS_NUMEROS_CANTIDAD.format(modalidad=nombre_modalidad(modalidad), n=len(tokens)),
+            mensaje_cantidad(
+                "obs.numeros_cantidad", len(tokens), modalidad=nombre_modalidad(modalidad)
+            ),
             modalidad=modalidad,
         )
         valido = False

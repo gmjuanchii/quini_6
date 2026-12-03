@@ -59,11 +59,12 @@ test("administración: accesos directos en Resultados y filtros sin resultados (
   await expect(vacio(page)).toHaveAttribute("data-estado-vacio", "sin_datos");
 });
 
-test("búsqueda sin coincidencias con 'Limpiar filtros' (AC-8.3)", async ({ page }, info) => {
+// Enmendado por [005] AC-7.2: el estado vacío nombra lo buscado y ofrece "Ver todos los sorteos".
+test("búsqueda sin coincidencias con 'Ver todos los sorteos' (AC-8.3)", async ({ page }, info) => {
   await page.goto("/resultados/buscar/?numero=9999");
   await expect(vacio(page)).toHaveAttribute("data-estado-vacio", "sin_resultados");
-  await expect(vacio(page).getByRole("heading", { level: 2 })).toHaveText(msg("vacio.filtro.titulo"));
+  await expect(vacio(page).getByRole("heading", { level: 2 })).toHaveText(msg("busqueda.sin_sorteo", { N: 9999 }));
   await revisar(page, info);
-  await vacio(page).getByRole("link", { name: msg("vacio.filtro.accion") }).click();
+  await vacio(page).getByRole("link", { name: msg("busqueda.ver_todos") }).click();
   await expect(page).toHaveURL(/\/resultados\/$/);
 });

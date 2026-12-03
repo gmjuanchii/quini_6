@@ -1,36 +1,24 @@
 {% extends "base.html" %}
-{% load formato_ar ui %}
+{% load ui %}
+{% comment %}
+Eliminar sorteo ([004] HU-09, contracts/componentes.md § 4.3: la confirmación no modifica nada,
+NFR-010; [005] HU-03, T068, ui/patrones.md § 3.5): ruta hasta el sorteo (AC-1.3: el último nivel
+con el número), "Volver" a su panel y la Confirmacion que arma la vista, con el campo del número
+([004] RN-24). Mismo marcado que frontend/src/app/administracion/concursos/[numero]/eliminar/page.tsx.
+{% endcomment %}
 {% block titulo %}{% msg "eliminar.titulo" numero=concurso.numero %}{% endblock %}
 {% block contenido %}
-{# [004] HU-09, contracts/componentes.md § 4.3: confirmación que no modifica nada (NFR-010). #}
-{% msg "eliminar.accion" as t_eliminar %}{% ruta_navegacion "adm.titulo" "/administracion/" "adm.opcion_sorteos" volver t_eliminar|add:" N.º "|add:concurso.numero|stringformat:"s" %}
-{% msg "listado.volver" as t_volver %}{% include "ui/_volver.html" with href=volver texto=t_volver %}
-<h1>{% msg "eliminar.titulo" numero=concurso.numero %}</h1>
-<dl class="my-3 flex flex-wrap gap-x-6 gap-y-2">
-  <div><dt class="text-sm text-muted-foreground">{% msg "rot.fecha_del_sorteo" %}</dt><dd class="m-0 cifras font-medium">{{ concurso.fecha_sorteo|fecha_ar }}</dd></div>
-  <div><dt class="text-sm text-muted-foreground">{% msg "rot.estado" %}</dt><dd class="m-0 font-medium">{{ completitud }}</dd></div>
-  <div><dt class="text-sm text-muted-foreground">{% msg "listado.col_revision" %}</dt><dd class="m-0">{% include "ui/_insignia_revision.html" with r=revision %}</dd></div>
-</dl>
-<h2 class="text-lg font-semibold">{% msg "eliminar.se_elimina" %}</h2>
-<ul class="mb-4 flex flex-col gap-1 pl-5" data-se-elimina>
-  <li>{% msg "eliminar.versiones" %}</li>
-  <li>{% if datos.jugadas %}{% msg "eliminar.jugadas" n=datos.jugadas %}{% else %}{% msg "eliminar.sin_jugadas" %}{% endif %}</li>
-</ul>
-{% msg "eliminar.irreversible" as t_irrev %}{% include "ui/_aviso.html" with variante="danger" texto=t_irrev extra="my-3" %}
-{% if datos.publicado %}{% msg "eliminar.publicado" as t_pub %}{% include "ui/_aviso.html" with variante="warning" texto=t_pub extra="my-3" %}{% endif %}
-<form method="post" action="{% accion_formulario '/administracion/concursos/' concurso.numero '/eliminar/' %}" novalidate data-validar-formulario data-trabajando class="mt-4 flex flex-col gap-3">
+{% encabezado_pagina niveles con_titulo=False %}
+{% with c=confirmacion %}{% componente "ui/_confirmacion.html" titulo=c.titulo datos=c.datos consecuencia=c.consecuencia accion=c.accion cancelar=c.cancelar accion_url=c.accion_url %}
   {% csrf_token %}{% campo_idempotencia %}
   <input type="hidden" name="volver" value="{{ volver }}">
+  {% if datos.publicado %}{% msg "eliminar.publicado" as t_pub %}{% include "ui/_aviso.html" with variante="warning" texto=t_pub only %}{% endif %}
   {% if datos.requiere_numero %}
-  <div class="campo flex max-w-xs flex-col gap-1.5{% if error %} campo--error{% endif %}" data-campo="numero_confirmado">
+  <div class="campo flex flex-col gap-1.5{% if error %} campo--error{% endif %}" data-campo="numero_confirmado">
     <label for="numero_confirmado" class="font-medium">{% msg "eliminar.escribir_numero" %}</label>
-    <input type="text" inputmode="numeric" autocomplete="off" id="numero_confirmado" name="numero_confirmado" class="min-h-control rounded-control border border-border-input bg-surface px-3 text-foreground"{% if error %} aria-invalid="true" aria-describedby="numero_confirmado_error"{% endif %}>
+    <input type="text" inputmode="numeric" autocomplete="off" id="numero_confirmado" name="numero_confirmado" class="min-h-control max-w-xs rounded-control border border-border-input bg-surface px-3 text-foreground"{% if error %} aria-invalid="true" aria-describedby="numero_confirmado_error"{% endif %}>
     {% if error %}<p class="error flex items-start gap-1.5 text-sm font-medium text-danger-text" id="numero_confirmado_error">{% icono "circle-x" clase="mt-0.5 size-4 shrink-0" %}<span>{{ error }}</span></p>{% endif %}
   </div>
-  {% elif error %}{% include "ui/_aviso.html" with variante="danger" rol="alert" texto=error %}{% endif %}
-  <div class="flex flex-wrap items-center gap-3">
-    {% msg "form.trabajando_eliminar" as t_eliminando %}{% include "ui/_boton.html" with texto=t_eliminar texto_trabajando=t_eliminando variante="destructivo" icono="trash-2" %}
-    <a href="{{ volver }}">{% msg "rot.cancelar" %}</a>
-  </div>
-</form>
+  {% elif error %}{% include "ui/_aviso.html" with variante="danger" rol="alert" texto=error only %}{% endif %}
+{% endcomponente %}{% endwith %}
 {% endblock %}

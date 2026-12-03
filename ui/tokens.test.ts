@@ -84,3 +84,39 @@ it("el tema oscuro del dispositivo es idéntico al tema oscuro elegido", () => {
 it("ambos temas definen los mismos tokens", () => {
   expect(Object.keys(TEMAS.oscuro).sort()).toEqual(Object.keys(TEMAS.claro).sort());
 });
+
+// [005] AC-2.7, R-16, T034: el color de la barra del navegador es el fondo de cada tema.
+it("theme-color de frontend/src/lib/tema.ts coincide con --q-background de cada tema", () => {
+  const tema = readFileSync(new URL("../frontend/src/lib/tema.ts", import.meta.url), "utf8");
+  const [, claro, oscuro] = tema.match(/COLOR_TEMA = \{ claro: "(#[0-9A-Fa-f]{6})", oscuro: "(#[0-9A-Fa-f]{6})" \}/) ?? [];
+  expect(claro?.toLowerCase()).toBe(TEMAS.claro.background);
+  expect(oscuro?.toLowerCase()).toBe(TEMAS.oscuro.background);
+});
+
+
+// [005] HU-09, T157 (contracts/tokens.md §§ 1, 2 y "Pares adicionales").
+const PARES_005: [string, string, number][] = [
+  ["foreground", "muted", TEXTO],
+  ["muted-foreground", "muted", TEXTO],
+  ["border-input", "muted", NO_TEXTO],
+  ["ring", "muted", NO_TEXTO],
+];
+
+describe.each(Object.entries(TEMAS))("[005] tema %s", (_tema, valores) => {
+  it.each(PARES_005)("%s sobre %s alcanza %s:1", (frente, fondo, minimo) => {
+    expect(contraste(valores[frente], valores[fondo])).toBeGreaterThanOrEqual(minimo);
+  });
+});
+
+it("[005] el botón principal oscuro se distingue del fondo y de la superficie (≥ 3:1)", () => {
+  expect(contraste(TEMAS.oscuro["primary-solid"], TEMAS.oscuro.background)).toBeGreaterThanOrEqual(NO_TEXTO);
+  expect(contraste(TEMAS.oscuro["primary-solid"], TEMAS.oscuro.surface)).toBeGreaterThanOrEqual(NO_TEXTO);
+  expect(TEMAS.oscuro["primary-foreground"]).toBe("#ffffff"); // texto blanco en ambos temas
+});
+
+it("[005] valores de la renovación (claro cálido y oscuro grafito)", () => {
+  expect([TEMAS.claro.background, TEMAS.claro.muted, TEMAS.claro.foreground]).toEqual(["#fafaf9", "#f0efed", "#1c1917"]);
+  expect([TEMAS.oscuro.background, TEMAS.oscuro.surface, TEMAS.oscuro.muted]).toEqual(["#161616", "#1d1d1d", "#282828"]);
+  // Bordes en lugar de sombras: shadow-1 es un anillo de 1 px (el lector de bloques no lee dígitos).
+  expect(css).toContain("--q-shadow-1: 0 0 0 1px var(--q-border);");
+});

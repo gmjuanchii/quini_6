@@ -12,7 +12,10 @@ test("filtro y paginación de Extracción histórica por la dirección", async (
   await page.getByLabel(msg("ext.filtro_estado")).selectOption("finalizada");
   await page.getByRole("button", { name: msg("ext.filtrar") }).click();
   await expect(page).toHaveURL(/estado=finalizada/);
-  await expect(page.getByText(msg("ext.filtro_aplicado", { filtro: msg("etiqueta.finalizada") }))).toBeVisible();
+  // [005] RN-04: el filtro aplicado se ve como "Estado: …" en la barra de resultados.
+  await expect(
+    page.getByRole("list", { name: msg("filtro.lista") }).getByText(`${msg("ext.filtro_estado")}: ${msg("etiqueta.finalizada")}`),
+  ).toBeVisible();
   await page.goto("/administracion/extracciones/?orden=periodo");
   const paginacion = page.getByRole("navigation", { name: "Paginación" });
   await paginacion.getByRole("link", { name: msg("pag.siguiente") }).click();
@@ -27,8 +30,9 @@ test("eliminar con confirmación en una página aparte", async ({ page }) => {
   await fila.getByRole("menuitem", { name: msg("ext.eliminar") }).click();
   await expect(page).toHaveURL(/\/eliminar\/$/);
   await expect(page.getByRole("button", { name: msg("ext.eliminar") })).toBeVisible();
+  // [005] HU-03: "Cancelar" vuelve al nivel anterior de la ruta, el detalle de la extracción.
   await page.getByRole("link", { name: msg("ext.cancelar") }).click();
-  await expect(page).toHaveURL(/\/administracion\/extracciones\/$/);
+  await expect(page).toHaveURL(/\/administracion\/extracciones\/\d+\/$/);
 });
 
 test("el calendario del navegador y los atajos como enlaces", async ({ page }) => {

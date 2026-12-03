@@ -62,7 +62,7 @@ def test_ac_1_1_acceso_y_pantalla(cliente_admin):
     )
     texto = html(cliente_admin.get(INICIO))
     for esperado in (
-        "Extracción histórica de sorteos",
+        "Extracción histórica",  # [005] § 7 (RN-12): el nombre del destino
         "Fecha de inicio",
         "Fecha de finalización",
         "Iniciar extracción",
@@ -143,7 +143,8 @@ def test_ac_1_7_a_1_9_resumen_con_hueco(cliente_admin):
         ("Con inconsistencias", "0"),
         ("No recuperados", "1"),
     ):
-        assert f'<th scope="row">{rotulo}</th><td>{valor}</td>' in texto
+        # [005] T109, AC-6.4: el resumen es una lista de datos.
+        assert f"<dt>{rotulo}</dt><dd>{valor}</dd>" in texto
     assert "Fuentes utilizadas" in texto and "numerosganadores.com.ar" in texto
     assert "Sorteos que requieren revisión" in texto
     assert "Ninguna fuente informa este número de sorteo" in texto
@@ -188,13 +189,14 @@ def test_ac_1_12_y_1_13_detalle_del_sorteo(cliente_admin):
     assert "Obtenido" in texto
     assert "https://numerosganadores.com.ar/sorteos/3426" in texto
     assert "19/11/2026 10:15" in texto  # fecha y hora de la consulta, en Buenos Aires
-    assert "<h2>Tradicional</h2>" in texto and "01, 02, 10, 13, 38, 39" in texto
+    # [005] T110: cada modalidad es una SeccionDetalle.
+    assert ">Tradicional</h2>" in texto and "01, 02, 10, 13, 38, 39" in texto
     assert "$ 1.100.000.000,00" in texto and "Sin corroborar" in texto
     # D-33: sin el enlace al extracto oficial; cada dirección consultada es un enlace a la página
     # de la fuente, en una pestaña nueva.
     assert "Ver extracto oficial" not in texto
     assert (
-        '<a class="break-all" href="https://numerosganadores.com.ar/sorteos/3426" '
+        '<a class="contenido-usuario" href="https://numerosganadores.com.ar/sorteos/3426" '
         'target="_blank" rel="noopener noreferrer">https://numerosganadores.com.ar/sorteos/3426</a>'
     ) in texto
     # D-23: las fuentes solo figuran en "Fuentes consultadas", no junto a cada dato.

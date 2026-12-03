@@ -1,0 +1,18 @@
+{% load ui %}{% comment %}
+PageHeader ([005] RN-08, R-20, R-21, AC-6.1, AC-8.1, contracts/componentes.md § 1): ruta (en
+Administración) → "Volver" al nivel anterior con su nombre → h1 (= último nivel) con la insignia al
+lado → datos de la entidad en línea → acciones de la página (a la derecha desde 768 px; debajo y a
+todo el ancho por debajo). Sin título (con_titulo=False, las confirmaciones) solo ruta y "Volver". Ruta y "Volver" salen de la misma lista de niveles. A 360 px la ruta va
+en una línea de 14 px con desplazamiento propio (nunca el de la página). Lo arma
+{% encabezado_pagina %} (quini6/templatetags/ui.py). Mismo marcado que page-header.tsx.
+{% endcomment %}<div class="encabezado-pagina" data-encabezado-pagina>
+  {% if con_ruta %}<nav aria-label="{% msg 'nav.ruta' %}" class="ruta-navegacion text-sm"><ol>{% for nivel in niveles %}<li>{% if nivel.href and not forloop.last %}<a href="{{ nivel.href }}" class="text-primary underline-offset-2 hover:underline focus-visible:underline">{{ nivel.texto }}</a><span aria-hidden="true" class="text-muted-foreground">›</span>{% else %}<span aria-current="page" class="font-medium text-foreground">{{ nivel.texto }}</span>{% endif %}</li>{% endfor %}</ol></nav>{% endif %}
+  {% if anterior %}<p class="m-0"><a data-volver href="{{ anterior.href }}" class="inline-flex min-h-control items-center gap-1.5 rounded-control font-medium text-primary no-underline hover:underline focus-visible:underline">{% icono "arrow-left" clase="size-4 shrink-0" %}<span>{{ anterior.texto|sin_flecha }}</span></a></p>{% endif %}
+  {% if con_titulo %}<div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+    <div class="flex min-w-0 flex-col gap-2">
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-2"><h1 class="m-0 min-w-0 max-w-full break-words">{{ titulo }}</h1>{% if insignia.etiqueta %}{% include "ui/_insignia_estado.html" with etiqueta=insignia.etiqueta id="encabezado" %}{% elif insignia %}{% include "ui/_insignia.html" with i=insignia %}{% endif %}</div>
+      {% if datos %}{% include "ui/_lista_datos.html" with datos=datos en_linea=True %}{% endif %}
+    </div>
+    {% if acciones %}<div class="flex flex-col gap-2 md:flex-row md:flex-wrap md:justify-end">{% for a in acciones %}{% include "ui/_boton.html" with href=a.href texto=a.texto variante=a.variante|default:"secundario" icono=a.icono extra="w-full md:w-auto" only %}{% endfor %}</div>{% endif %}
+  </div>{% endif %}
+</div>

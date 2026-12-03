@@ -81,7 +81,8 @@ export interface paths {
         };
         /**
          * Inicio
-         * @description [004] AC-3.1: "Administrar sorteos" y "Administrar permisos" con su descripción.
+         * @description [004] AC-3.1: "Administrar sorteos" y "Administrar permisos" con su descripción; [005]
+         *     AC-11.1: con el dato de estado de cada una, calculado en cada pedido.
          */
         get: operations["quini6_api_inicio_inicio"];
         put?: never;
@@ -802,7 +803,8 @@ export interface paths {
         };
         /**
          * Listar
-         * @description Todos los sorteos en una sola página, como el listado HTML (contracts/api.md).
+         * @description [005] HU-10, T142 (contracts/api.md § 2.3): 20 por página, más recientes primero, como el
+         *     listado HTML; ``pagina`` inválida → 1 y mayor que la última → la última ([004] AC-6.10).
          */
         get: operations["resultados_api_listar"];
         put?: never;
@@ -1064,6 +1066,11 @@ export interface components {
             /** En Revision */
             en_revision: boolean;
             estado: components["schemas"]["EstadoAdmin"];
+            /**
+             * Listo Para Avanzar
+             * @default false
+             */
+            listo_para_avanzar: boolean;
             /** Motivo Revision */
             motivo_revision: string;
             /** Nombre */
@@ -1409,6 +1416,15 @@ export interface components {
             /** Valor */
             valor: number | string | number[] | null;
         };
+        /** DatoEstadoDTO */
+        DatoEstadoDTO: {
+            /** Partes */
+            partes: components["schemas"]["ParteDatoDTO"][];
+            /** Sin Pendientes */
+            sin_pendientes: boolean;
+            /** Texto Sin Pendientes */
+            texto_sin_pendientes?: string | null;
+        };
         /**
          * DatoOrigenDTO
          * @description [004] R-10, P-02: se omite si el valor del dato cambió a mano después de la carga.
@@ -1627,6 +1643,20 @@ export interface components {
             nombre: string;
         };
         /**
+         * FiltroAplicadoDTO
+         * @description [005] RN-04, R-05, contracts/api.md § 2.2: un filtro aplicado que se quita con un enlace
+         *     (``quini6.tablas.FiltroAplicado``); común a "Administrar sorteos" y a la Extracción
+         *     histórica.
+         */
+        FiltroAplicadoDTO: {
+            /** Campo */
+            campo: string;
+            /** Quitar */
+            quitar: string;
+            /** Texto */
+            texto: string;
+        };
+        /**
          * FiltrosSorteosDTO
          * @description [004] § 5.2: filtros aplicados (todos nulos si no se aplican).
          */
@@ -1638,6 +1668,11 @@ export interface components {
              * @default 0
              */
             aplicados: number;
+            /**
+             * Aplicados Lista
+             * @default []
+             */
+            aplicados_lista: components["schemas"]["FiltroAplicadoDTO"][];
             /** Estado */
             estado?: string | null;
             /** Fecha Desde */
@@ -2009,6 +2044,7 @@ export interface components {
             clave: string;
             /** Descripcion */
             descripcion: string;
+            estado?: components["schemas"]["DatoEstadoDTO"] | null;
             /** Href */
             href: string;
             /** Titulo */
@@ -2068,8 +2104,18 @@ export interface components {
         };
         /** PaginaCambiosPermiso */
         PaginaCambiosPermiso: {
+            /**
+             * Desde
+             * @default 0
+             */
+            desde: number;
             /** Elementos */
             elementos: components["schemas"]["CambioPermisoDTO"][];
+            /**
+             * Hasta
+             * @default 0
+             */
+            hasta: number;
             /** Pagina */
             pagina: number;
             /** Paginas */
@@ -2083,8 +2129,18 @@ export interface components {
         };
         /** PaginaCargas */
         PaginaCargas: {
+            /**
+             * Desde
+             * @default 0
+             */
+            desde: number;
             /** Elementos */
             elementos: components["schemas"]["CargaResumen"][];
+            /**
+             * Hasta
+             * @default 0
+             */
+            hasta: number;
             limites: components["schemas"]["LimitesCarga"];
             /** Pagina */
             pagina: number;
@@ -2114,11 +2170,26 @@ export interface components {
         };
         /** PaginaExtracciones */
         PaginaExtracciones: {
+            /**
+             * Aplicados Lista
+             * @default []
+             */
+            aplicados_lista: components["schemas"]["FiltroAplicadoDTO"][];
+            /**
+             * Desde
+             * @default 0
+             */
+            desde: number;
             /** Elementos */
             elementos: components["schemas"]["ExtraccionResumen"][];
             en_curso_propia: components["schemas"]["ExtraccionResumen"] | null;
             /** Filtro */
             filtro: string | null;
+            /**
+             * Hasta
+             * @default 0
+             */
+            hasta: number;
             /** Orden */
             orden: string;
             /** Pagina */
@@ -2134,8 +2205,18 @@ export interface components {
         };
         /** PaginaSorteos */
         PaginaSorteos: {
+            /**
+             * Desde
+             * @default 0
+             */
+            desde: number;
             /** Elementos */
             elementos: components["schemas"]["SorteoResumen"][];
+            /**
+             * Hasta
+             * @default 0
+             */
+            hasta: number;
             /** Mensaje */
             mensaje?: string | null;
             /** Pagina */
@@ -2144,6 +2225,16 @@ export interface components {
             paginas: number;
             /** Redirigir */
             redirigir?: string | null;
+            /**
+             * Tiene Anterior
+             * @default false
+             */
+            tiene_anterior: boolean;
+            /**
+             * Tiene Siguiente
+             * @default false
+             */
+            tiene_siguiente: boolean;
             /** Total */
             total: number;
         };
@@ -2198,6 +2289,17 @@ export interface components {
             revision?: components["schemas"]["RevisionSorteoDTO"] | null;
             /** Tiene Publicaciones */
             tiene_publicaciones: boolean;
+        };
+        /** ParteDatoDTO */
+        ParteDatoDTO: {
+            /** Cantidad */
+            cantidad: number;
+            /** Href */
+            href?: string | null;
+            /** Nombre Accesible */
+            nombre_accesible?: string | null;
+            /** Texto */
+            texto: string;
         };
         /** PedidoPendiente */
         PedidoPendiente: {
@@ -2300,6 +2402,19 @@ export interface components {
             parciales: number;
             /** Recuperados */
             recuperados: number;
+        };
+        /**
+         * ResumenModalidadesDTO
+         * @description [005] contracts/api.md § 2.1: resumen de una línea de la columna "Modalidad".
+         */
+        ResumenModalidadesDTO: {
+            /** Texto */
+            texto: string;
+            /**
+             * Tono
+             * @enum {string}
+             */
+            tono: "neutral" | "warning";
         };
         /** RevisionPublicacion */
         RevisionPublicacion: {
@@ -2495,7 +2610,8 @@ export interface components {
         };
         /**
          * SorteoListadoDTO
-         * @description [004] § 5.2: ``SorteoAdmin`` + situación de revisión y acciones del menú ⋮.
+         * @description [004] § 5.2: ``SorteoAdmin`` + situación de revisión y acciones del menú ⋮; [005] AC-5.5:
+         *     + ``resumen_modalidades`` (``filas`` se sigue entregando por compatibilidad).
          */
         SorteoListadoDTO: {
             /** Acciones */
@@ -2510,6 +2626,7 @@ export interface components {
             filas: components["schemas"]["FilaAdmin"][];
             /** Numero */
             numero: number;
+            resumen_modalidades: components["schemas"]["ResumenModalidadesDTO"];
             revision: components["schemas"]["RevisionSorteoDTO"];
         };
         /** SorteoPublico */

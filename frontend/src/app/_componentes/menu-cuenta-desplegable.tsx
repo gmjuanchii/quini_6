@@ -52,6 +52,7 @@ export function MenuCuenta({
       }}
     >
       <button
+        data-variante="fantasma"
         ref={botonRef}
         type="button"
         className={cn("solo-con-scripts", boton({ variante: "fantasma" }), "max-w-full gap-2 px-3")}

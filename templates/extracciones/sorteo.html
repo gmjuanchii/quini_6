@@ -1,106 +1,87 @@
 {% extends "base.html" %}
 {% load formato_ar ui %}
-{% block titulo %}Sorteo N.º {{ numero }} · Extracción del {{ extraccion.iniciada_en|fecha_hora_ar }}{% endblock %}
+{% comment %}
+Sorteo de una extracción ([002] AC-2.x; [005] HU-06, T110, AC-6.5, ui/patrones.md § 3.2): PageHeader
+("Sorteo N.º ‹n›", el estado al lado y la fecha como dato) → marcas del sorteo → "Fuentes consultadas"
+→ una sección por modalidad con los premios en **una** tabla (categorías en filas, datos en columnas;
+a 360 px, una tarjeta por categoría); cada Dato de [002] con su estado explícito y, debajo de la tabla,
+las discrepancias y diferencias toleradas de cada dato → "Observaciones". Mismo marcado que
+frontend/src/app/administracion/extracciones/[id]/sorteos/[numero]/page.tsx.
+{% endcomment %}
+{% block titulo %}{% msg "rot.sorteo_numero" numero=numero %} · {% msg "ext.titulo_detalle" fecha_hora=extraccion.iniciada_en|fecha_hora_ar %}{% endblock %}
 {% block contenido %}
-{% msg "rot.extraccion_del" fecha_hora=extraccion.iniciada_en|fecha_hora_ar as t_ext %}{% msg "rot.sorteo_numero" numero=numero as t_num %}{% with n=extraccion.pk|stringformat:"s" %}{% with u_ext="/administracion/extracciones/"|add:n|add:"/" %}{% ruta_navegacion "adm.titulo" "/administracion/" "adm.opcion_sorteos" "/administracion/concursos/" "adm.extraer" "/administracion/extracciones/" t_ext u_ext t_num %}{% endwith %}{% endwith %}
-{% msg "nav.volver_extraccion" fecha_hora=extraccion.iniciada_en|fecha_hora_ar as t %}{% with n=extraccion.pk|stringformat:"s" %}{% include "ui/_volver.html" with href="/administracion/extracciones/"|add:n|add:"/" texto=t %}{% endwith %}
-<h1>Sorteo N.º {{ numero }}</h1>
-<p>
-  Fecha: {% include "extracciones/_dato.html" with d=fecha %}
-  {% if fecha.sin_corroborar %}<span class="estado estado--pendiente">Sin corroborar</span>{% endif %}
-</p>
-{% if fecha.discrepancia %}
-  <div class="{% clases 'aviso' variante='danger' %}">{% icono "circle-x" %}<div class="m-0 min-w-0 flex-1">
-    <p><strong>Fecha: {{ fecha.discrepancia.tipo }}</strong></p>
-    <ul>{% for v in fecha.discrepancia.valores %}<li>{% include "extracciones/_dato.html" with d=v.valor %} ({{ v.fuente }})</li>{% endfor %}</ul>
-  </div></div>
-{% endif %}
+{% msg "ext.titulo_detalle" fecha_hora=extraccion.iniciada_en|fecha_hora_ar as t_ext %}{% msg "rot.sorteo_numero" numero=numero as t_num %}
+{% with n=extraccion.pk|stringformat:"s" %}{% with u_ext="/administracion/extracciones/"|add:n|add:"/" %}
+{% encabezado_pagina "adm.titulo" "/administracion/" "adm.opcion_sorteos" "/administracion/concursos/" "rot.adm_extraccion" "/administracion/extracciones/" t_ext u_ext t_num insignia=insignia datos=datos_encabezado %}
+{% endwith %}{% endwith %}
+{% if marcas or fecha.sin_corroborar %}<p class="m-0 flex flex-wrap items-center gap-2" data-marcas-sorteo>{% if fecha.sin_corroborar %}{% msg "dato.sin_corroborar" as t_sc %}{% include "ui/_insignia.html" with i=t_sc|insignia:"estado--warning" %}{% endif %}{% for m in marcas %}{% include "ui/_insignia.html" with i=m %}{% endfor %}</p>{% endif %}
+{% if fecha.discrepancia %}{% msg "ext.col_fecha" as t_fecha %}{% include "extracciones/_diferencia.html" with titulo=t_fecha|add:": "|add:fecha.discrepancia.tipo diferencia=fecha.discrepancia variante="danger" %}{% endif %}
+{% if motivos %}<p class="m-0">{{ motivos|join:"; " }}</p>{% endif %}
 
-<p>
-  <span class="estado {{ clase_estado }}">{{ estado_texto }}</span>
-  {% if combina_fuentes %}<span class="estado estado--corregido">Combina fuentes</span>{% endif %}
-  {% if sin_corroborar %}<span class="estado estado--pendiente">Sin corroborar</span>{% endif %}
-  {% if reglas_no_verificadas %}<span class="estado estado--pendiente">Reglas del período no verificadas</span>{% endif %}
-</p>
-{% if motivos %}
-  <ul class="m-0 list-none divide-y divide-border p-0 [&>li]:py-3">{% for m in motivos %}<li>{{ m }}</li>{% endfor %}</ul>
-{% endif %}
-
-<h2>Fuentes consultadas</h2>
-{% if fuentes %}
-  <table class="apilable">
-    <caption class="visualmente-oculto">Resultado de la consulta a cada fuente</caption>
-    <thead><tr><th scope="col">Fuente</th><th scope="col">Resultado</th><th scope="col">Dirección consultada</th><th scope="col">Fecha y hora</th></tr></thead>
-    <tbody>
-      {% for f in fuentes %}
-        <tr>
-          <th scope="row" data-rotulo="Fuente">{{ f.nombre }}</th>
-          <td data-rotulo="Resultado">
-            <span class="estado {{ f.clase }}">{{ f.resultado }}</span>
-            {% if f.observaciones %}<ul class="m-0 list-none divide-y divide-border p-0 [&>li]:py-3">{% for o in f.observaciones %}<li>{{ o }}</li>{% endfor %}</ul>{% endif %}
-          </td>
-          <td data-rotulo="Dirección consultada">{% if f.url %}<a class="break-all" href="{{ f.url }}" target="_blank" rel="noopener noreferrer">{{ f.url }}</a>{% else %}No corresponde{% endif %}</td>
-          <td data-rotulo="Fecha y hora">{% if f.consultado_en %}{{ f.consultado_en|fecha_hora_ar }}{% else %}No corresponde{% endif %}</td>
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-{% endif %}
+{% msg "rot.fuentes_consultadas" as t_fuentes %}{% componente "ui/_seccion.html" id="fuentes-consultadas" titulo=t_fuentes nivel=2 %}
+  {% if fuentes %}
+    <div class="overflow-x-auto rounded-card border border-border bg-surface max-md:overflow-visible max-md:border-0 max-md:bg-transparent">
+    <table class="apilable">
+      <caption class="visualmente-oculto">{% msg "rot.caption_fuentes_sorteo" %}</caption>
+      <thead><tr><th scope="col" class="{% clases 'columna' 'texto' %}">{% msg "rot.fuente" %}</th><th scope="col" class="{% clases 'columna' 'estado' %}">{% msg "rot.resultado" %}</th><th scope="col" class="{% clases 'columna' 'texto' %}">{% msg "rot.direccion_consultada" %}</th><th scope="col" class="{% clases 'columna' 'fecha' %}">{% msg "rot.fecha_y_hora" %}</th></tr></thead>
+      <tbody>
+        {% for f in fuentes %}
+          <tr>
+            <th scope="row" data-rotulo="{% msg 'rot.fuente' %}" class="{% clases 'columna' 'texto' extra='font-semibold' %}">{{ f.nombre }}</th>
+            <td data-rotulo="{% msg 'rot.resultado' %}" class="{% clases 'columna' 'estado' %}"><span class="flex flex-col items-start gap-1">{% include "ui/_insignia.html" with i=f.resultado|insignia:f.clase %}{% if f.observaciones %}<span class="text-sm text-muted-foreground">{{ f.observaciones|join:"; " }}</span>{% endif %}</span></td>
+            <td data-rotulo="{% msg 'rot.direccion_consultada' %}" class="{% clases 'columna' 'texto' %}">{% if f.url %}<a class="contenido-usuario" href="{{ f.url }}" target="_blank" rel="noopener noreferrer">{{ f.url }}</a>{% else %}{% msg "dato.no_corresponde" %}{% endif %}</td>
+            <td data-rotulo="{% msg 'rot.fecha_y_hora' %}" class="{% clases 'columna' 'fecha' %}">{% if f.consultado_en %}{{ f.consultado_en|fecha_hora_ar }}{% else %}{% msg "dato.no_corresponde" %}{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  {% endif %}
+{% endcomponente %}
 
 {% for m in modalidades %}
-  <section class="my-4 rounded-card border border-border bg-surface p-4 shadow-1 sm:p-6">
-    <h2>{{ m.nombre }}</h2>
+  {% with c_mod=forloop.counter|stringformat:"s" %}{% with id_mod="modalidad-"|add:c_mod %}{% componente "ui/_seccion.html" id=id_mod titulo=m.nombre nivel=2 sin_traducir=True %}
     {% if not m.informada %}
-      <div class="{% clases 'aviso' variante='warning' %}">{% icono "triangle-alert" %}<p class="m-0 min-w-0 flex-1">{{ no_informada }}</p></div>
+      {% include "ui/_aviso.html" with variante="warning" texto=no_informada only %}
     {% else %}
-      <p>
-        Números: {% include "extracciones/_dato.html" with d=m.numeros %}
-        {% if m.numeros.calculo %}<span class="ayuda">(Calculado: {{ m.numeros.calculo }})</span>{% endif %}
-        {% if m.numeros.sin_corroborar %}<span class="estado estado--pendiente">Sin corroborar</span>{% endif %}
+      <p class="m-0 flex flex-wrap items-center gap-2">
+        <span>{% msg "rot.numeros" %}: {% include "extracciones/_dato.html" with d=m.numeros %}</span>
+        {% if m.numeros.calculo %}<span class="text-sm text-muted-foreground">({% msg "rot.calculado" calculo=m.numeros.calculo %})</span>{% endif %}
+        {% if m.numeros.sin_corroborar %}{% msg "dato.sin_corroborar" as t_sc %}{% include "ui/_insignia.html" with i=t_sc|insignia:"estado--warning" %}{% endif %}
       </p>
-      {% if m.numeros.discrepancia %}
-        <div class="{% clases 'aviso' variante='danger' %}">{% icono "circle-x" %}<div class="m-0 min-w-0 flex-1">
-          <p><strong>Números: {{ m.numeros.discrepancia.tipo }}</strong></p>
-          <ul>{% for v in m.numeros.discrepancia.valores %}<li>{% include "extracciones/_dato.html" with d=v.valor %} ({{ v.fuente }})</li>{% endfor %}</ul>
-        </div></div>
-      {% endif %}
-      {% for c in m.categorias %}
-        <table class="apilable">
-          <caption>{{ c.nombre }} · {{ c.estado_pozo }}</caption>
-          <thead><tr><th scope="col">Dato</th><th scope="col">Valor</th></tr></thead>
+      {% if m.numeros.discrepancia %}{% msg "rot.numeros" as t_n %}{% include "extracciones/_diferencia.html" with titulo=t_n|add:": "|add:m.numeros.discrepancia.tipo diferencia=m.numeros.discrepancia variante="danger" %}{% endif %}
+      {% if m.categorias %}
+        <div class="overflow-x-auto rounded-card border border-border bg-surface max-md:overflow-visible max-md:border-0 max-md:bg-transparent">
+        <table class="apilable" data-premios>
+          <caption class="visualmente-oculto">{{ m.nombre }}</caption>
+          <thead><tr>
+            <th scope="col" class="{% clases 'columna' 'texto' %}">{% msg "rot.adm_categoria" %}</th>
+            {% for d in m.categorias.0.datos %}<th scope="col" class="{% if forloop.first %}{% clases 'columna' 'texto' %}{% else %}{% clases 'columna' 'cifra' %}{% endif %}">{{ d.rotulo }}</th>{% endfor %}
+          </tr></thead>
           <tbody>
-            {% for d in c.datos %}
+            {% for c in m.categorias %}
               <tr>
-                <th scope="row" data-rotulo="Dato">{{ d.rotulo }}</th>
-                <td data-rotulo="Valor">
-                  {% include "extracciones/_dato.html" with d=d %}
-                  {% if d.sin_corroborar %}<span class="estado estado--pendiente">Sin corroborar</span>{% endif %}
-                  {% if d.discrepancia %}
-                    <div class="{% clases 'aviso' variante='danger' %}">{% icono "circle-x" %}<div class="m-0 min-w-0 flex-1">
-                      <p><strong>{{ d.discrepancia.tipo }}</strong></p>
-                      <ul>{% for v in d.discrepancia.valores %}<li>{% include "extracciones/_dato.html" with d=v.valor %} ({{ v.fuente }})</li>{% endfor %}</ul>
-                    </div></div>
-                  {% endif %}
-                  {% if d.diferencia_tolerada %}
-                    <div class="{% clases 'aviso' variante='info' %}">{% icono "info" %}<div class="m-0 min-w-0 flex-1">
-                      <p>{{ d.diferencia_tolerada.tipo }}</p>
-                      <ul>{% for v in d.diferencia_tolerada.valores %}<li>{% include "extracciones/_dato.html" with d=v.valor %} ({{ v.fuente }})</li>{% endfor %}</ul>
-                    </div></div>
-                  {% endif %}
-                </td>
+                <th scope="row" data-rotulo="{% msg 'rot.adm_categoria' %}" class="{% clases 'columna' 'texto' extra='font-semibold' %}"><span class="flex flex-col"><span>{{ c.nombre }}</span><span class="text-sm font-normal text-muted-foreground">{{ c.estado_pozo }}</span></span></th>
+                {% for d in c.datos %}<td data-rotulo="{{ d.rotulo }}" class="{% if forloop.first %}{% clases 'columna' 'texto' %}{% else %}{% clases 'columna' 'cifra' %}{% endif %}"><span class="inline-flex flex-wrap items-center gap-2 md:justify-end">{% include "extracciones/_dato.html" with d=d %}{% if d.sin_corroborar %}{% msg "dato.sin_corroborar" as t_sc %}{% include "ui/_insignia.html" with i=t_sc|insignia:"estado--warning" %}{% endif %}</span></td>{% endfor %}
               </tr>
             {% endfor %}
           </tbody>
         </table>
-      {% endfor %}
+        </div>
+        {% for c in m.categorias %}{% for d in c.datos %}
+          {% if d.discrepancia %}{% include "extracciones/_diferencia.html" with titulo=c.nombre|add:" · "|add:d.rotulo|add:": "|add:d.discrepancia.tipo diferencia=d.discrepancia variante="danger" %}{% endif %}
+          {% if d.diferencia_tolerada %}{% include "extracciones/_diferencia.html" with titulo=c.nombre|add:" · "|add:d.rotulo|add:": "|add:d.diferencia_tolerada.tipo diferencia=d.diferencia_tolerada variante="info" %}{% endif %}
+        {% endfor %}{% endfor %}
+      {% endif %}
     {% endif %}
-  </section>
+  {% endcomponente %}{% endwith %}{% endwith %}
 {% endfor %}
 
 {% if observaciones %}
-  <h2>Observaciones</h2>
-  <ul class="m-0 list-none divide-y divide-border p-0 [&>li]:py-3">
-    {% for o in observaciones %}<li>{% if o.fuente %}{{ o.fuente }}: {% endif %}{{ o.texto }}</li>{% endfor %}
-  </ul>
+  {% msg "rot.observaciones" as t_obs %}{% componente "ui/_seccion.html" id="observaciones" titulo=t_obs nivel=2 %}
+    <ul class="m-0 list-none divide-y divide-border p-0 [&>li]:py-3">
+      {% for o in observaciones %}<li>{% if o.fuente %}{{ o.fuente }}: {% endif %}{{ o.texto }}</li>{% endfor %}
+    </ul>
+  {% endcomponente %}
 {% endif %}
 {% endblock %}

@@ -43,8 +43,8 @@ def test_detalle_normalizado_con_vacante_ganadores_e_importes(cliente_admin):
     extraccion = extraer(cliente_admin, cliente_con_sorteos(SORTEOS))
     texto = cliente_admin.get(f"{INICIO}{extraccion.pk}/sorteos/3426/").content.decode()
     for esperado in (
-        "<h2>Tradicional</h2>",  # AC-3.1 (D-15)
-        "<h2>Pozo Extra</h2>",
+        ">Tradicional</h2>",  # AC-3.1 (D-15); [005] T110: SeccionDetalle
+        ">Pozo Extra</h2>",
         "01, 02, 10, 13, 38, 39",  # AC-3.2
         "$ 1.100.000.000,00",  # AC-3.4
         "$ 0,00",  # AC-3.4: importe individual de la vacante (D-16)

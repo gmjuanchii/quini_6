@@ -8,14 +8,15 @@ import { cookies } from "next/headers";
 
 import { apiServidor } from "@/api/servidor";
 import { ActionMenu } from "@/components/action-menu";
+import { BarraResultados } from "@/components/barra-resultados";
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
 import { Pagination } from "@/components/pagination";
-import { RutaNavegacion } from "@/components/ruta-navegacion";
+import { PageHeader } from "@/components/page-header";
 import { insignia } from "@/components/ui/variantes";
 import { nuevaClaveIdempotencia } from "@/lib/acciones";
 import { fechaHora } from "@/lib/formato";
-import { msg } from "@/lib/mensajes";
+import { msg, msgCantidad } from "@/lib/mensajes";
 import { rutaActual, verificarRespuesta } from "@/lib/sesion";
 
 import { FormularioOtorgar } from "./_componentes/formulario-otorgar";
@@ -43,13 +44,13 @@ export default async function AdministrarPermisos({
   const csrf = (await cookies()).get("csrftoken")?.value ?? "";
   return (
     <>
-      <RutaNavegacion
+      {/* [005] T135, UX-NAV-04: PageHeader con "← Administración". */}
+      <PageHeader
         niveles={[
           { texto: msg("adm.titulo"), href: "/administracion/" },
           { texto: msg("permisos.titulo") },
         ]}
       />
-      <h1>{msg("permisos.titulo")}</h1>
 
       <section className="my-4 flex flex-col gap-3" aria-labelledby="administradores">
         <h2 id="administradores" className="m-0">
@@ -63,7 +64,7 @@ export default async function AdministrarPermisos({
             datos: { "data-administrador": a.correo },
             celdas: {
               cuenta: (
-                <span className="break-all">
+                <span className="contenido-usuario">
                   {a.correo}
                   {a.es_cuenta_actual && (
                     <span className={insignia({ variante: "info", className: "ml-2" })}>
@@ -90,7 +91,7 @@ export default async function AdministrarPermisos({
           }))}
           clasesCelda={{ acciones: "whitespace-nowrap md:text-right" }}
           columnaAcciones={msg("rot.acciones")}
-          className="overflow-x-auto rounded-card border border-border bg-surface shadow-1 max-md:overflow-visible max-md:border-0 max-md:bg-transparent max-md:shadow-none"
+          className="overflow-x-auto rounded-card border border-border bg-surface max-md:overflow-visible max-md:border-0 max-md:bg-transparent max-md:shadow-none"
         />
       </section>
 
@@ -111,25 +112,34 @@ export default async function AdministrarPermisos({
         </h2>
         {datos && datos.historial.elementos.length > 0 ? (
           <>
+            {/* [005] T099, RN-04: variante sin filtros del listado, la barra solo con el total. */}
+            <BarraResultados
+              rango={msgCantidad("permisos.rango", datos.historial.total, {
+                desde: datos.historial.desde ?? 0,
+                hasta: datos.historial.hasta ?? 0,
+                total: datos.historial.total,
+              })}
+            />
             <DataTable
               titulo={msg("permisos.historial")}
               encabezados={[
-                { id: "fecha", texto: msg("permisos.col_fecha_hora") },
+                // [005] RN-06, T099: tipo de cada columna.
+                { id: "fecha", texto: msg("permisos.col_fecha_hora"), tipo: "fecha" },
                 { id: "autor", texto: msg("permisos.col_autor") },
                 { id: "cuenta", texto: msg("permisos.col_cuenta") },
-                { id: "accion", texto: msg("permisos.col_accion") },
+                { id: "accion", texto: msg("permisos.col_accion"), tipo: "estado" },
               ]}
               filas={datos.historial.elementos.map((c, i) => ({
                 clave: `${c.fecha_hora}-${i}`,
                 celdas: {
                   fecha: fechaHora(c.fecha_hora),
-                  autor: <span className="break-all">{c.autor}</span>,
-                  cuenta: <span className="break-all">{c.cuenta}</span>,
+                  autor: <span className="contenido-usuario">{c.autor}</span>,
+                  cuenta: <span className="contenido-usuario">{c.cuenta}</span>,
                   accion: c.accion_texto,
                 },
               }))}
-              clasesCelda={{ fecha: "cifras whitespace-nowrap" }}
-              className="overflow-x-auto rounded-card border border-border bg-surface shadow-1 max-md:overflow-visible max-md:border-0 max-md:bg-transparent max-md:shadow-none"
+              clasesCelda={{ fecha: "whitespace-nowrap" }}
+              className="overflow-x-auto rounded-card border border-border bg-surface max-md:overflow-visible max-md:border-0 max-md:bg-transparent max-md:shadow-none"
             />
             <Pagination
               pagina={datos.historial.pagina}
@@ -140,7 +150,8 @@ export default async function AdministrarPermisos({
         ) : (
           <EmptyState
             variante="sin_datos"
-            icono="list-ordered"
+            icono="users"
+            nivel={3}
             titulo={msg("permisos.sin_historial")}
           />
         )}

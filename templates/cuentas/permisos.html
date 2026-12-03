@@ -6,20 +6,20 @@
 {% endcomment %}
 {% block titulo %}{% msg "permisos.titulo" %}{% endblock %}
 {% block contenido %}
-{% ruta_navegacion "adm.titulo" "/administracion/" "permisos.titulo" %}
-<h1>{% msg "permisos.titulo" %}</h1>
+{# [005] T135, UX-NAV-04: PageHeader con "← Administración". #}
+{% encabezado_pagina "adm.titulo" "/administracion/" "permisos.titulo" %}
 
 <section class="my-4 flex flex-col gap-3" aria-labelledby="administradores">
   <h2 id="administradores" class="m-0">{% msg "permisos.administradores" %}</h2>
-  <div class="overflow-x-auto rounded-card border border-border bg-surface shadow-1 max-md:overflow-visible max-md:border-0 max-md:bg-transparent max-md:shadow-none">
+  <div class="overflow-x-auto rounded-card border border-border bg-surface max-md:overflow-visible max-md:border-0 max-md:bg-transparent max-md:shadow-none">
   <table class="apilable">
     <caption class="visualmente-oculto">{% msg "permisos.administradores" %}</caption>
     <thead><tr><th scope="col" class="px-3 py-2 text-left">{% msg "permisos.col_cuenta" %}</th><th scope="col" class="px-3 py-2 text-right"><span class="visualmente-oculto">{% msg "rot.acciones" %}</span></th></tr></thead>
     <tbody>
       {% for cuenta in administradores %}
         <tr data-administrador="{{ cuenta.email }}">
-          <td data-rotulo="{% msg 'permisos.col_cuenta' %}" class="break-all"><span>{{ cuenta.email }}</span>{% if cuenta.es_actual %} <span class="{% clases 'insignia' variante='info' extra='ml-2' %}">{% msg "permisos.cuenta_actual" %}</span>{% endif %}</td>
-          <td class="whitespace-nowrap md:text-right">{% include "ui/_menu_acciones.html" with nombre=cuenta.nombre_acciones opciones=cuenta.opciones %}</td>
+          <td data-tipo="texto" data-rotulo="{% msg 'permisos.col_cuenta' %}" class="{% clases 'columna' 'texto' extra='contenido-usuario' %}"><span>{{ cuenta.email }}</span>{% if cuenta.es_actual %} <span class="{% clases 'insignia' variante='info' extra='ml-2' %}">{% msg "permisos.cuenta_actual" %}</span>{% endif %}</td>
+          <td data-tipo="acciones" class="{% clases 'columna' 'acciones' %}">{% include "ui/_menu_acciones.html" with nombre=cuenta.nombre_acciones opciones=cuenta.opciones %}</td>
         </tr>
       {% endfor %}
     </tbody>
@@ -29,27 +29,30 @@
 
 <section class="my-6 flex flex-col gap-3" aria-labelledby="otorgar">
   <h2 id="otorgar" class="m-0">{% msg "permisos.otorgar" %}</h2>
-  <form method="post" action="{% accion_formulario %}" class="grid max-w-xl gap-4 rounded-card border border-border bg-surface p-4 shadow-1 sm:p-6" novalidate data-validar-formulario data-trabajando>
+  <form method="post" action="{% accion_formulario %}" class="grid max-w-xl gap-4 rounded-card border border-border bg-surface p-4 sm:p-6" novalidate data-validar-formulario data-trabajando>
     {% csrf_token %}{% campo_idempotencia %}
     {% include "_campo.html" with campo=form.correo %}
-    <div>{% msg "permisos.otorgar" as texto %}{% msg "form.trabajando_otorgar" as trabajando %}{% include "ui/_boton.html" with texto=texto texto_trabajando=trabajando %}</div>
+    {# [005] T082, UX-ACC-03: pie común (la acción a todo el ancho a 360 px). #}
+    {% include "ui/_acciones_formulario.html" with texto="permisos.otorgar" trabajando="form.trabajando_otorgar" %}
   </form>
 </section>
 
 <section class="my-6 flex flex-col gap-3" aria-labelledby="historial-permisos">
   <h2 id="historial-permisos" class="m-0">{% msg "permisos.historial" %}</h2>
   {% if historial.elementos %}
-    <div class="overflow-x-auto rounded-card border border-border bg-surface shadow-1 max-md:overflow-visible max-md:border-0 max-md:bg-transparent max-md:shadow-none">
+    {# [005] T099, RN-04: variante sin filtros del listado: la barra solo con el total. #}
+    {% msg_cantidad "permisos.rango" historial.total desde=historial.desde hasta=historial.hasta total=historial.total as t_rango %}{% include "ui/_barra_resultados.html" with rango=t_rango only %}
+    <div class="overflow-x-auto rounded-card border border-border bg-surface max-md:overflow-visible max-md:border-0 max-md:bg-transparent max-md:shadow-none">
     <table class="apilable">
       <caption class="visualmente-oculto">{% msg "permisos.historial" %}</caption>
-      <thead><tr><th scope="col" class="px-3 py-2 text-left">{% msg "permisos.col_fecha_hora" %}</th><th scope="col" class="px-3 py-2 text-left">{% msg "permisos.col_autor" %}</th><th scope="col" class="px-3 py-2 text-left">{% msg "permisos.col_cuenta" %}</th><th scope="col" class="px-3 py-2 text-left">{% msg "permisos.col_accion" %}</th></tr></thead>
+      {# [005] RN-06, T099: tipo de cada columna. #}<thead><tr><th scope="col" class="{% clases 'columna' 'fecha' %}">{% msg "permisos.col_fecha_hora" %}</th><th scope="col" class="{% clases 'columna' 'texto' %}">{% msg "permisos.col_autor" %}</th><th scope="col" class="{% clases 'columna' 'texto' %}">{% msg "permisos.col_cuenta" %}</th><th scope="col" class="{% clases 'columna' 'estado' %}">{% msg "permisos.col_accion" %}</th></tr></thead>
       <tbody>
         {% for cambio in historial.elementos %}
           <tr>
-            <td data-rotulo="{% msg 'permisos.col_fecha_hora' %}" class="cifras whitespace-nowrap">{{ cambio.fecha_hora|fecha_hora_ar }}</td>
-            <td data-rotulo="{% msg 'permisos.col_autor' %}" class="break-all">{% if cambio.autor %}{{ cambio.autor.email }}{% else %}{% msg "permisos.consola" %}{% endif %}</td>
-            <td data-rotulo="{% msg 'permisos.col_cuenta' %}" class="break-all">{{ cambio.cuenta.email }}</td>
-            <td data-rotulo="{% msg 'permisos.col_accion' %}">{% if cambio.accion == "OTORGAR" %}{% msg "permisos.accion_otorgar" %}{% else %}{% msg "permisos.accion_quitar" %}{% endif %}</td>
+            <td data-tipo="fecha" data-rotulo="{% msg 'permisos.col_fecha_hora' %}" class="{% clases 'columna' 'fecha' extra='whitespace-nowrap' %}">{{ cambio.fecha_hora|fecha_hora_ar }}</td>
+            <td data-tipo="texto" data-rotulo="{% msg 'permisos.col_autor' %}" class="{% clases 'columna' 'texto' extra='contenido-usuario' %}">{% if cambio.autor %}{{ cambio.autor.email }}{% else %}{% msg "permisos.consola" %}{% endif %}</td>
+            <td data-tipo="texto" data-rotulo="{% msg 'permisos.col_cuenta' %}" class="{% clases 'columna' 'texto' extra='contenido-usuario' %}">{{ cambio.cuenta.email }}</td>
+            <td data-tipo="estado" data-rotulo="{% msg 'permisos.col_accion' %}" class="{% clases 'columna' 'estado' %}">{% if cambio.accion == "OTORGAR" %}{% msg "permisos.accion_otorgar" %}{% else %}{% msg "permisos.accion_quitar" %}{% endif %}</td>
           </tr>
         {% endfor %}
       </tbody>
@@ -58,7 +61,10 @@
     {% include "ui/_paginacion.html" with pagina=historial parametros=request.GET %}
   {% else %}
     {% msg "permisos.sin_historial" as titulo_vacio %}
-    {% include "ui/_estado_vacio.html" with variante="sin_datos" icono="list-ordered" titulo=titulo_vacio %}
+    {# [005] AC-6.9, T099: dentro de su sección (h3) y con el icono de la lista. #}
+    {% include "ui/_estado_vacio.html" with variante="sin_datos" icono="users" titulo=titulo_vacio nivel=3 %}
   {% endif %}
 </section>
+{# [005] AC-3.5: con scripts, "Quitar permiso" del menú ⋮ se confirma en este diálogo. #}
+{% include "ui/_dialogo_confirmar.html" %}
 {% endblock %}

@@ -12,16 +12,19 @@ from django.views.decorators.http import require_http_methods
 from cuentas.decoradores import sesion_requerida
 from dominio.comparacion import (
     EstadoResumido,
+    ResultadoPremio,
     cambio_por_correccion,
     comparar_jugada,
     resumir_jugada,
 )
-from dominio.mensajes import MENSAJES
+from dominio.mensajes import MENSAJES, mensaje, mensaje_cantidad
 from jugadas import servicios
 from jugadas.forms import JugadaForm
 from jugadas.models import Jugada
+from quini6.confirmacion import confirmacion, datos
 from quini6.formulario_pendiente import con_pendiente, reanudable
 from quini6.idempotencia import con_idempotencia
+from quini6.templatetags.formato_ar import dos_digitos, fecha_ar, pesos
 from resultados import consultas
 from resultados.models import VersionPremios
 
@@ -50,11 +53,21 @@ def _modalidades(concurso) -> list[str]:
 
 
 CLASE_RESUMEN = {
-    EstadoResumido.CON_PREMIO: "estado--con-premio",
-    EstadoResumido.CON_PREMIO_IMPORTE_PENDIENTE: "estado--con-premio",
-    EstadoResumido.PENDIENTE_DETERMINACION: "estado--pendiente",
-    EstadoResumido.RESULTADO_PENDIENTE: "estado--pendiente",
-    EstadoResumido.SIN_PREMIO: "estado--sin-premio",
+    # [005] RN-05, ui/patrones.md § 4.5: "Premio pendiente de determinación" en gris.
+    EstadoResumido.CON_PREMIO: "estado--success",
+    EstadoResumido.CON_PREMIO_IMPORTE_PENDIENTE: "estado--success",
+    EstadoResumido.PENDIENTE_DETERMINACION: "estado--determinacion",  # gris con loader-circle
+    EstadoResumido.RESULTADO_PENDIENTE: "estado--neutral",
+    EstadoResumido.SIN_PREMIO: "estado--neutral",
+}
+
+
+# [005] RN-05, T108 (ui/patrones.md § 4.5, "Resultado de una jugada"): la insignia del resultado de
+# cada modalidad en la comparación.
+CLASE_RESULTADO = {
+    ResultadoPremio.CON_PREMIO: "estado--success",
+    ResultadoPremio.SIN_PREMIO: "estado--neutral",
+    ResultadoPremio.PENDIENTE_DETERMINACION: "estado--determinacion",
 }
 
 
@@ -88,12 +101,30 @@ def lista(request):
     filas = [
         {
             "jugada": j,
-            "modalidades": _modalidades(j.concurso),
+            "modalidades_texto": ", ".join(_modalidades(j.concurso)),
             "estado": _resumen(_comparacion(j, cache)),
         }
         for j in jugadas
     ]
-    return render(request, "jugadas/lista.html", {"filas": filas})
+    total = len(filas)
+    # [005] T108, ui/patrones.md § 3.1 (variante sin filtros): total y "Registrar una jugada" como
+    # único principal del encabezado.
+    return render(
+        request,
+        "jugadas/lista.html",
+        {
+            "filas": filas,
+            "rango": mensaje_cantidad("jugada.rango", total, desde=1, hasta=total, total=total),
+            "acciones": [
+                {
+                    "texto": MENSAJES["rot.registrar_jugada"],
+                    "href": "/mis-jugadas/nueva/",
+                    "variante": "principal",
+                    "icono": "plus",
+                }
+            ],
+        },
+    )
 
 
 def _render_formulario(request, form, jugada=None, duplicado=False, error_concurso=None):
@@ -177,18 +208,55 @@ def detalle(request, id: int):
     actualizaciones = cambio_por_correccion(
         jugada.numeros, consultas.historial_versiones(jugada.concurso)
     )
+    from quini6.templatetags.ui import insignia
+
+    modificable = servicios.es_modificable(jugada)
+    resumen = _resumen(resultados)
+    numero = jugada.concurso.numero
+    # [005] T108, AC-6.1, AC-6.7 (ui/patrones.md § 3.2 y § 4.5).
     return render(
         request,
         "jugadas/detalle.html",
         {
             "jugada": jugada,
-            "modalidades": _modalidades(jugada.concurso),
-            "modificable": servicios.es_modificable(jugada),
+            "modificable": modificable,
             "fija": servicios.FIJA,
-            "comparacion": [
-                {"r": r, "actualizado": actualizaciones.get(r.modalidad)} for r in resultados
+            "insignia": insignia(resumen["texto"], resumen["clase"]),
+            "datos": [
+                {
+                    "rotulo": MENSAJES["rot.sorteo"],
+                    "valor": mensaje("rot.numero_sorteo", numero=numero),
+                    "href": f"/resultados/{numero}/",
+                },
+                {
+                    "rotulo": MENSAJES["rot.fecha_del_sorteo"],
+                    "valor": fecha_ar(jugada.concurso.fecha_sorteo),
+                },
+                {"rotulo": MENSAJES["rot.costo"], "valor": pesos(jugada.costo)},
+                {
+                    "rotulo": MENSAJES["rot.participa_en_rotulo"],
+                    "valor": ", ".join(_modalidades(jugada.concurso)),
+                },
             ],
-            "resumen": _resumen(resultados),
+            "acciones": [
+                {"texto": MENSAJES["rot.editar"], "href": f"/mis-jugadas/{jugada.pk}/editar/"},
+                {
+                    "texto": MENSAJES["ext.eliminar"],
+                    "href": f"/mis-jugadas/{jugada.pk}/eliminar/",
+                    "icono": "trash-2",
+                },
+            ]
+            if modificable
+            else [],
+            "comparacion": [
+                {
+                    "r": r,
+                    "actualizado": actualizaciones.get(r.modalidad),
+                    "oficiales": ", ".join(map(dos_digitos, sorted(r.numeros_oficiales or []))),
+                    "clase_resultado": CLASE_RESULTADO.get(r.resultado_premio, ""),
+                }
+                for r in resultados
+            ],
         },
     )
 
@@ -236,4 +304,28 @@ def eliminar(request, id: int):
             return redirect(f"/mis-jugadas/{jugada.pk}/")
         messages.success(request, MENSAJES["jugada.eliminada"])
         return redirect("/mis-jugadas/")
-    return render(request, "jugadas/eliminar.html", {"jugada": jugada})
+    return render(request, "jugadas/eliminar.html", _confirmar_eliminacion(jugada))
+
+
+def _confirmar_eliminacion(jugada) -> dict:
+    """[005] HU-03, T070: "Volver" a la jugada y la Confirmacion (ui/patrones.md § 3.5)."""
+    numero = jugada.concurso.numero
+    detalle = f"/mis-jugadas/{jugada.pk}/"
+    return {
+        "jugada": jugada,
+        "niveles": [
+            (mensaje("rot.jugada_del_sorteo", numero=numero), detalle),
+            ("rot.eliminar_jugada", None),
+        ],
+        "confirmacion": confirmacion(
+            titulo=mensaje("jugada.eliminar_titulo", N=numero),
+            datos=datos(
+                ("rot.fecha_del_sorteo", fecha_ar(jugada.concurso.fecha_sorteo)),
+                ("rot.costo", pesos(jugada.costo)),
+                ("rot.numeros_jugada", " ".join(dos_digitos(n) for n in jugada.numeros_ordenados)),
+            ),
+            consecuencia=mensaje("jugada.confirmar_eliminacion"),
+            accion="ext.eliminar",
+            cancelar=detalle,
+        ),
+    }

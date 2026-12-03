@@ -1,1 +1,6 @@
-<span class="estado {{ b.clase_estado }}">{{ b.texto_estado }}</span>{% if b.correccion_en_preparacion %} <span class="estado estado--corregido">corrección en preparación</span>{% endif %}
+{% load ui %}{% comment %}
+Estado de un bloque del panel ([005] AC-1.6, RN-05, AC-6.6, ui/patrones.md § 4.5): la insignia común con
+su variante e icono (resultados.views_admin.INSIGNIA_BLOQUE) y, si el bloque publicado tiene una
+corrección en preparación, la insignia info junto a ella. Mismo marcado que EstadoBloque
+(frontend/src/app/administracion/concursos/_componentes/estado-bloque.tsx).
+{% endcomment %}<span class="inline-flex flex-wrap items-center gap-2" data-estado-bloque="{{ b.estado.value }}">{% include "ui/_insignia.html" with i=b.insignia %}{% if b.correccion_en_preparacion %} {% msg "rot.adm_correccion_insignia" as t_corr %}<span class="{% clases 'insignia' variante='info' %}" data-insignia>{% icono "info" clase="size-4 shrink-0" %}<span>{{ t_corr }}</span></span>{% endif %}</span>

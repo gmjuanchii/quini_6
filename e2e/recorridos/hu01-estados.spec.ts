@@ -12,9 +12,11 @@ test.beforeEach(async ({ page }) => {
   await ingresarComo(page, "admin", LISTADO);
 });
 
-test("cada estado se identifica por su texto y su icono (AC-1.1)", async ({ page }) => {
+test("cada estado se identifica por su texto y su icono (AC-1.1)", async ({ page }, info) => {
   const tabla = page.getByRole("table");
   for (const etiqueta of ETIQUETAS) {
+    // El trabajador de hu03-avance (proyecto "escritorio") termina la extracción en curso de los datos.
+    if (etiqueta === "en_curso" && info.project.name !== "escritorio") continue;
     const insignia = tabla.locator("[data-insignia-estado]").filter({ hasText: msg(`etiqueta.${etiqueta}`) }).first();
     await expect(insignia, etiqueta).toBeVisible();
     await expect(insignia.locator("svg").first()).toBeAttached();
@@ -40,28 +42,35 @@ test("las que requieren revisión se destacan (AC-1.3)", async ({ page }) => {
   }
 });
 
-async function filtrar(page, etiqueta: string, sinScripts: boolean) {
-  await page.getByLabel(msg("ext.filtro_estado")).selectOption({ label: etiqueta });
-  // Sin scripts, el filtro se aplica con el botón (NFR-007); con scripts, al elegir.
-  if (sinScripts) await page.getByRole("button", { name: msg("ext.filtrar") }).click();
+async function filtrar(page, etiqueta: string) {
+  // [005] AC-5.7, UX-FIL-04: el filtro se aplica solo con "Aplicar filtros", con o sin scripts; a
+  // 360 px los filtros están plegados en "Filtros (n)".
+  const filtros = page.locator("main details[data-filtros]");
+  // En escritorio están siempre desplegados y el botón no se ve.
+  const boton = filtros.locator("summary");
+  if ((await boton.isVisible()) && !(await filtros.evaluate((e) => (e as HTMLDetailsElement).open))) await boton.click();
+  await page.getByLabel(msg("ext.filtro_estado"), { exact: true }).selectOption({ label: etiqueta });
+  await page.getByRole("button", { name: msg("ext.filtrar") }).click();
 }
 
-test("filtrar por estado y volver a todos (AC-1.4)", async ({ page }, info) => {
-  const sinScripts = info.project.name === "sin-scripts";
-  await filtrar(page, msg("etiqueta.con_advertencias"), sinScripts);
+test("filtrar por estado y volver a todos (AC-1.4)", async ({ page }) => {
+  await filtrar(page, msg("etiqueta.con_advertencias"));
   await expect(page).toHaveURL(/estado=con-advertencias/);
-  await expect(page.getByText(msg("ext.filtro_aplicado", { filtro: msg("etiqueta.con_advertencias") }))).toBeVisible();
+  // [005] RN-04: el filtro aplicado se ve como "Estado: …" en la barra de resultados.
+  const aplicado = `${msg("ext.filtro_estado")}: ${msg("etiqueta.con_advertencias")}`;
+  await expect(page.getByRole("list", { name: msg("filtro.lista") }).getByText(aplicado)).toBeVisible();
   const estados = await page.getByRole("table").locator("[data-insignia-estado]").evaluateAll((nodos) =>
     nodos.map((n) => n.getAttribute("data-insignia-estado")),
   );
   expect(new Set(estados)).toEqual(new Set(["con-advertencias"]));
-  await filtrar(page, msg("ext.filtro_todos"), sinScripts);
+  await filtrar(page, msg("ext.filtro_todos"));
   await expect(page.getByRole("table").locator("[data-insignia-estado='finalizada']").first()).toBeVisible();
 });
 
 test("el detalle muestra la misma etiqueta y su explicación (AC-1.5)", async ({ page }) => {
   await page.goto(`${LISTADO}?estado=con-error`);
-  await page.locator("tbody tr[id^=fila-] [data-enlace-fila]").first().click(); // no el encabezado ordenable
+  // [005] AC-5.6: la fecha (primer dato de la fila) es el enlace al detalle.
+  await page.locator("tbody tr[id^=fila-] td").first().getByRole("link").click();
   await expect(page.locator("main [data-insignia-estado='con-error']").first()).toBeVisible();
   await expect(page.locator("main p", { hasText: msg("etiqueta.con_error.explicacion") })).toBeVisible();
 });

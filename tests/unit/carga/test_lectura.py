@@ -48,7 +48,7 @@ def test_motivos_de_rn_15(nombre, contenido, codigo, clave):
 def test_motivo_tamano():
     resultado = _motivo("grande.csv", b"x" * (MAX_BYTES_ARCHIVO + 1))
     assert resultado.codigo == "TAMANO"
-    assert resultado.texto == "El archivo grande.csv supera el tamaño máximo de 5 MB"
+    assert resultado.texto == "El archivo grande.csv supera el tamaño máximo de 5 MB"
 
 
 def test_texto_del_encabezado_alterado_es_el_de_la_spec():

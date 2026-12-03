@@ -149,6 +149,7 @@ export function DateRangePicker({
           {atajos.map((a) => (
             <li key={a.clave}>
               <Link
+                data-variante="secundario"
                 href={hrefAtajo(a.clave)}
                 className={boton({ variante: "secundario", tamano: "sm" })}
                 data-atajo={a.clave}

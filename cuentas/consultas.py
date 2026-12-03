@@ -4,6 +4,11 @@ from cuentas.models import CambioPermiso, Usuario
 from quini6.tablas import Pagina, paginar
 
 
+def cantidad_administradores() -> int:
+    """[005] HU-11, T151: cuántas cuentas tienen el permiso de administrador."""
+    return Usuario.objects.filter(es_administrador=True).count()
+
+
 def administradores() -> list[Usuario]:
     """[004] AC-4.1: las cuentas con permiso de administrador, por correo."""
     return list(Usuario.objects.filter(es_administrador=True).order_by("email"))

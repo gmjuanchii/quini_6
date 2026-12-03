@@ -1,0 +1,11 @@
+{% load ui %}{% comment %}
+Pie de formulario ([005] RN-01, RN-02, T075, ui/patrones.md § 3.3): "Cancelar" (botón secundario,
+data-cancelar, primero en el DOM) y la acción a su derecha desde 768 px; por debajo, la acción arriba
+y "Cancelar" debajo, los dos a todo el ancho (componente acciones_formulario de ui/variantes.json).
+Mismo marcado que frontend/src/components/acciones-formulario.tsx. Parámetros: texto y trabajando
+(claves del catálogo), cancelar (dirección; sin ella, solo la acción), variante (principal por
+omisión), nombre y valor (del botón de envío).
+{% endcomment %}{% msg texto as t_accion %}{% msg trabajando|default:"form.trabajando_guardar" as t_trabajando %}<div class="{% clases 'acciones_formulario' %}">
+  {% if cancelar %}{% msg "rot.cancelar" as t_cancelar %}<a href="{{ cancelar }}" data-variante="secundario" data-cancelar class="{% clases 'boton' variante='secundario' %}">{{ t_cancelar }}</a>{% endif %}
+  {% include "ui/_boton.html" with texto=t_accion variante=variante|default:"principal" texto_trabajando=t_trabajando nombre=nombre valor=valor only %}
+</div>

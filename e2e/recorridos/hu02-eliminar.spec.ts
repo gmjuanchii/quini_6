@@ -70,7 +70,8 @@ test("confirmar con Cancelar predeterminado, cancelar y eliminar (AC-2.3 a AC-2.
     await menu.getByRole("menuitem", { name: msg("ext.eliminar") }).click();
     await expect(dialogo).toBeVisible();
   } else {
-    await expect(page.getByRole("alertdialog")).toBeVisible();
+    // [005] HU-03: sin scripts, la página aparte con la Confirmacion (h1 con la pregunta).
+    await expect(page.getByRole("heading", { level: 1, name: /^¿Eliminar la extracción del / })).toBeVisible();
   }
   const filasAntes = await page.locator("tbody tr[id^=fila-]").count();
   await page.getByRole("button", { name: msg("ext.eliminar") }).click();
@@ -83,9 +84,9 @@ test("confirmar con Cancelar predeterminado, cancelar y eliminar (AC-2.3 a AC-2.
 
 test("una extracción en curso no ofrece Eliminar (AC-2.6)", async ({ page }) => {
   await page.goto(`${LISTADO}?estado=en-curso`);
-  const menu = page.locator("details.menu-acciones").first();
-  await menu.locator("summary").click();
-  await expect(menu.getByRole("menuitem", { name: msg("ext.eliminar") })).toHaveCount(0);
+  // [005] AC-5.6: sin acciones disponibles, la fila no dibuja el menú ⋮.
+  await expect(page.locator("tbody tr[id^=fila-]").first()).toBeVisible();
+  await expect(page.locator('tbody [role="menuitem"][data-confirmar]')).toHaveCount(0);
 });
 
 test("sin incidencias graves de accesibilidad con la confirmación abierta", async ({ page }, info) => {

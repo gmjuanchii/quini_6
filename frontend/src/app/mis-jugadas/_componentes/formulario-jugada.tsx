@@ -10,6 +10,8 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 
 import type { components } from "@/api/esquema";
+import { AccionesFormulario } from "@/components/acciones-formulario";
+import { AvisoCambios } from "@/components/aviso-cambios";
 import { BotonEnviar } from "@/components/boton-enviar";
 import { Callout } from "@/components/callout";
 import { Field } from "@/components/field";
@@ -20,7 +22,6 @@ import { boton } from "@/components/ui/variantes";
 import { ESTADO_INICIAL, type EstadoFormulario } from "@/lib/acciones-estado";
 import { fecha } from "@/lib/formato";
 import { msg } from "@/lib/mensajes";
-import { cn } from "@/lib/utils";
 
 type SorteoDisponible = components["schemas"]["SorteoDisponible"];
 
@@ -67,104 +68,113 @@ export function FormularioJugada({
           csrf={csrf}
         />
       )}
-      <form
-        ref={formulario}
-        action={enviar}
-        onSubmit={cortarSiSinConexion}
-        noValidate
-        id="form-jugada"
-        className="my-4 grid max-w-xl gap-4 rounded-card border border-border bg-surface p-4 shadow-1 sm:p-6"
-      >
-        <input type="hidden" name="clave_idempotencia" value={clave} />
-        {aviso}
-        {duplicado ? (
-          <Callout
-            variante="warning"
-            rol="alert"
-            texto={msg("jugada.duplicada")}
-            className="flex-wrap"
-          >
-            <div className="my-3 flex flex-wrap items-center gap-2">
-              <BotonEnviar
-                name="confirmar_duplicado"
-                value="1"
-                textoTrabajando={msg("form.trabajando_guardar")}
-              >
-                {msg("rot.guardar_igual")}
-              </BotonEnviar>
-              <Link className={boton({ variante: "secundario" })} href="/mis-jugadas/">
-                {msg("rot.cancelar")}
-              </Link>
-            </div>
-          </Callout>
-        ) : (
-          estado.general &&
-          !estado.errores.sorteo &&
-          Object.keys(estado.errores).length === 0 && (
-            <Callout variante="danger" rol="alert" texto={estado.general} />
-          )
-        )}
-
-        <Field
-          id="id_sorteo"
-          etiqueta={msg("jugada.campo_sorteo")}
-          error={estado.errores.sorteo}
-          className="campo"
+      {/* [005] AC-4.7, T079: aviso de cambios sin guardar. */}
+      <AvisoCambios mensaje={msg("form.salir_sin_guardar")}>
+        <form
+          ref={formulario}
+          action={enviar}
+          onSubmit={cortarSiSinConexion}
+          noValidate
+          id="form-jugada"
+          className="my-4 grid max-w-xl gap-4 rounded-card border border-border bg-surface p-4 sm:p-6"
         >
-          <select
-            name="sorteo"
-            defaultValue={valores.sorteo}
-            onChange={(e) => setSorteo(e.currentTarget.value)}
+          <input type="hidden" name="clave_idempotencia" value={clave} />
+          {aviso}
+          {duplicado ? (
+            <Callout
+              variante="warning"
+              rol="alert"
+              texto={msg("jugada.duplicada")}
+              className="flex-wrap"
+            >
+              <div className="my-3 flex flex-wrap items-center gap-2">
+                <BotonEnviar
+                  name="confirmar_duplicado"
+                  value="1"
+                  textoTrabajando={msg("form.trabajando_guardar")}
+                >
+                  {msg("rot.guardar_igual")}
+                </BotonEnviar>
+                <Link
+                  data-variante="secundario"
+                  className={boton({ variante: "secundario" })}
+                  href="/mis-jugadas/"
+                >
+                  {msg("rot.cancelar")}
+                </Link>
+              </div>
+            </Callout>
+          ) : (
+            estado.general &&
+            !estado.errores.sorteo &&
+            Object.keys(estado.errores).length === 0 && (
+              <Callout variante="danger" rol="alert" texto={estado.general} />
+            )
+          )}
+
+          <Field
+            id="id_sorteo"
+            etiqueta={msg("jugada.campo_sorteo")}
+            error={estado.errores.sorteo}
+            className="campo"
           >
-            <option value="">{msg("jugada.opcion_sorteo")}</option>
-            {sorteos.map((s) => (
-              <option key={s.numero} value={s.numero}>
-                {msg("rot.opcion_sorteo", { numero: s.numero, fecha: fecha(s.fecha) })}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <p className="ayuda -mt-2" id="vista-modalidades" aria-live="polite">
-          {modalidades.length > 0
-            ? msg("rot.participara_en", {
-                modalidades: modalidades.map((m) => m.nombre).join(", "),
-              })
-            : msg("jugada.ayuda_modalidades")}
-        </p>
+            <select
+              name="sorteo"
+              defaultValue={valores.sorteo}
+              onChange={(e) => setSorteo(e.currentTarget.value)}
+            >
+              <option value="">{msg("jugada.opcion_sorteo")}</option>
+              {sorteos.map((s) => (
+                <option key={s.numero} value={s.numero}>
+                  {msg("rot.opcion_sorteo", { numero: s.numero, fecha: fecha(s.fecha) })}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <p
+            className="-mt-2 mb-0 text-sm text-muted-foreground"
+            id="vista-modalidades"
+            aria-live="polite"
+          >
+            {modalidades.length > 0
+              ? msg("rot.participara_en", {
+                  modalidades: modalidades.map((m) => m.nombre).join(", "),
+                })
+              : msg("jugada.ayuda_modalidades")}
+          </p>
 
-        <SelectorNumeros
-          iniciales={valores.numeros}
-          errores={estado.errores.numeros ? [estado.errores.numeros] : []}
-        />
-
-        <Field
-          id="id_costo"
-          etiqueta={msg("rot.costo_jugada")}
-          ayuda={msg("rot.costo_ayuda")}
-          error={estado.errores.costo}
-        >
-          <input
-            type="text"
-            name="costo"
-            inputMode="decimal"
-            autoComplete="off"
-            defaultValue={valores.costo}
+          <SelectorNumeros
+            iniciales={valores.numeros}
+            errores={estado.errores.numeros ? [estado.errores.numeros] : []}
           />
-        </Field>
 
-        <div className="my-3 flex flex-wrap items-center gap-2">
-          <BotonEnviar
-            variante={duplicado ? "secundario" : "principal"}
-            trabajando={enviando}
-            textoTrabajando={trabajando}
+          <Field
+            id="id_costo"
+            etiqueta={msg("rot.costo_jugada")}
+            ayuda={msg("rot.costo_ayuda")}
+            error={estado.errores.costo}
           >
-            {textoEnviar}
-          </BotonEnviar>
-          <Link href={cancelar} className={cn("font-medium")}>
-            {msg("rot.cancelar")}
-          </Link>
-        </div>
-      </form>
+            <input
+              type="text"
+              name="costo"
+              inputMode="decimal"
+              autoComplete="off"
+              defaultValue={valores.costo}
+            />
+          </Field>
+
+          {/* [005] RN-01, RN-02, T079: pie común ("Cancelar" secundario a la izquierda). */}
+          <AccionesFormulario cancelar={cancelar}>
+            <BotonEnviar
+              variante={duplicado ? "secundario" : "principal"}
+              trabajando={enviando}
+              textoTrabajando={trabajando}
+            >
+              {textoEnviar}
+            </BotonEnviar>
+          </AccionesFormulario>
+        </form>
+      </AvisoCambios>
     </>
   );
 }

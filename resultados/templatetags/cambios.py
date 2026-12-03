@@ -49,5 +49,5 @@ def valor_cambio(valor):
     if "numero" in valor:
         fecha = date.fromisoformat(valor["fecha_sorteo"]).strftime("%d/%m/%Y")
         modalidades = ", ".join(Modalidad(m).nombre for m in valor.get("modalidades", []))
-        return f"N.º {valor['numero']}, sorteo del {fecha}, modalidades: {modalidades}"
+        return f"N.º {valor['numero']}, sorteo del {fecha}, modalidades: {modalidades}"
     return str(valor)

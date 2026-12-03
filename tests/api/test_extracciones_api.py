@@ -10,6 +10,7 @@ from datetime import date
 import pytest
 from django.test import Client
 
+from dominio.extraccion.etiqueta import desde_slug
 from dominio.extraccion.tipos import Fuente
 from dominio.mensajes import mensaje
 from extracciones import consultas, servicios
@@ -329,3 +330,23 @@ def test_atajos_de_la_extraccion(admin_api, visitante):
     assert atajos[0]["hasta"] == hoy.isoformat()
     assert atajos[0]["texto"] == mensaje("ext.atajo_anio_en_curso")
     assert visitante.get("/api/v1/periodos/atajos/", {"formulario": "otro"}).status_code == 422
+
+
+def test_005_aplicados_lista_desde_y_hasta(admin_api):
+    """[005] HU-05 (T087), contracts/api.md § 2.2: el filtro de estado con su enlace para
+    quitarlo y la posición del primer y último elemento de la página."""
+    for _ in range(3):
+        crear_extraccion(admin_api.usuario, "finalizada")
+    datos = admin_api.get(f"{API}?estado=finalizada").json()
+    etiqueta = desde_slug("finalizada")
+    assert datos["aplicados_lista"] == [
+        {
+            "campo": "estado",
+            "texto": f"{mensaje('ext.filtro_estado')}: {mensaje(etiqueta.clave_texto)}",
+            "quitar": "",
+        }
+    ]
+    assert (datos["desde"], datos["hasta"]) == (1, 3)
+    ordenado = admin_api.get(f"{API}?estado=finalizada&orden=fecha").json()
+    assert ordenado["aplicados_lista"][0]["quitar"] == "?orden=fecha"
+    assert admin_api.get(API).json()["aplicados_lista"] == []

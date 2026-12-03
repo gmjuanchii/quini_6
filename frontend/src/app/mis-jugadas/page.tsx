@@ -7,10 +7,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { apiServidor } from "@/api/servidor";
+import { BarraResultados } from "@/components/barra-resultados";
 import { EmptyState } from "@/components/empty-state";
-import { boton } from "@/components/ui/variantes";
+import { Icono } from "@/components/icono";
+import { PageHeader } from "@/components/page-header";
+import { Insignia, insigniaDeClase } from "@/components/status-badge";
+import { boton, columna } from "@/components/ui/variantes";
 import { dosDigitos, fecha, pesos } from "@/lib/formato";
-import { msg } from "@/lib/mensajes";
+import { msg, msgCantidad } from "@/lib/mensajes";
 import { verificarRespuesta } from "@/lib/sesion";
 import { cn } from "@/lib/utils";
 
@@ -21,92 +25,94 @@ export default async function MisJugadas() {
   const { data, response } = await api.GET("/api/v1/jugadas/");
   await verificarRespuesta(response);
   const jugadas = data ?? [];
+  const total = jugadas.length;
+  // [005] T108, ui/patrones.md § 3.1 (variante sin filtros), como templates/jugadas/lista.html.
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h1>{msg("rot.mis_jugadas")}</h1>
-        {jugadas.length > 0 && (
-          <Link className={boton({ variante: "principal" })} href="/mis-jugadas/nueva/">
-            {msg("rot.registrar_jugada")}
-          </Link>
-        )}
-      </div>
-      {jugadas.length > 0 ? (
-        <div className="overflow-x-auto rounded-card border border-border bg-surface shadow-1 max-md:overflow-visible max-md:border-0 max-md:bg-transparent max-md:shadow-none">
-          <table className="apilable">
-            <caption className="visualmente-oculto">{msg("rot.caption_jugadas")}</caption>
-            <thead>
-              <tr>
-                <th scope="col" className="px-3 py-2 text-left">
-                  {msg("rot.sorteo")}
-                </th>
-                <th scope="col" className="px-3 py-2 text-left">
-                  {msg("rot.fecha_del_sorteo")}
-                </th>
-                <th scope="col" className="px-3 py-2 text-left">
-                  {msg("rot.numeros")}
-                </th>
-                <th scope="col" className="px-3 py-2 text-left">
-                  {msg("rot.aciertos")}
-                </th>
-                <th scope="col" className="px-3 py-2 text-right">
-                  {msg("rot.costo")}
-                </th>
-                <th scope="col" className="px-3 py-2">
-                  <span className="visualmente-oculto">{msg("rot.acciones")}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {jugadas.map((j) => (
-                <tr key={j.id} id={`jugada-${j.id}`} className="fila-enlace">
-                  <td
-                    data-rotulo={msg("rot.sorteo")}
-                    className="cifras font-semibold whitespace-nowrap"
-                  >
-                    {msg("rot.numero_sorteo", { numero: j.sorteo.numero })}
-                  </td>
-                  <td
-                    data-rotulo={msg("rot.fecha_del_sorteo")}
-                    className="cifras whitespace-nowrap"
-                  >
-                    {fecha(j.sorteo.fecha)}
-                  </td>
-                  <td data-rotulo={msg("rot.numeros")}>
-                    <ul className="numeros" aria-label={msg("rot.numeros_jugada")}>
-                      {j.numeros.map((n) => (
-                        <li key={n} className="bolilla">
-                          {dosDigitos(n)}
-                        </li>
-                      ))}
-                    </ul>
-                    <p className="m-0 text-xs text-muted-foreground">
-                      {msg("rot.participa_en", { modalidades: j.modalidades.join(", ") })}
-                    </p>
-                  </td>
-                  <td data-rotulo={msg("rot.aciertos")}>
-                    <span className={cn("estado resumen", j.estado.clase)}>{j.estado.texto}</span>
-                  </td>
-                  <td
-                    data-rotulo={msg("rot.costo")}
-                    className="cifras a-la-derecha whitespace-nowrap"
-                  >
-                    {pesos(j.costo)}
-                  </td>
-                  <td className="whitespace-nowrap md:text-right">
-                    <Link
-                      href={`/mis-jugadas/${j.id}/`}
-                      data-enlace-fila=""
-                      className="ver-detalle text-sm font-medium text-primary no-underline hover:underline"
-                    >
-                      {msg("ext.ver_detalle")}
-                    </Link>
-                  </td>
+      <PageHeader
+        conRuta={false}
+        niveles={[{ texto: msg("rot.mis_jugadas") }]}
+        acciones={
+          total > 0 ? (
+            <Link
+              data-variante="principal"
+              className={cn(boton({ variante: "principal" }), "w-full md:w-auto")}
+              href="/mis-jugadas/nueva/"
+            >
+              <Icono nombre="plus" />
+              <span>{msg("rot.registrar_jugada")}</span>
+            </Link>
+          ) : undefined
+        }
+      />
+      {total > 0 ? (
+        <>
+          <BarraResultados
+            rango={msgCantidad("jugada.rango", total, { desde: 1, hasta: total, total })}
+          />
+          <div className="mt-4 overflow-x-auto rounded-card border border-border bg-surface max-md:overflow-visible max-md:border-0 max-md:bg-transparent">
+            <table className="apilable">
+              <caption className="visualmente-oculto">{msg("rot.caption_jugadas")}</caption>
+              <thead>
+                <tr>
+                  <th scope="col" className={columna({ tipo: "numero" })}>
+                    {msg("rot.sorteo")}
+                  </th>
+                  <th scope="col" className={columna({ tipo: "fecha" })}>
+                    {msg("rot.fecha_del_sorteo")}
+                  </th>
+                  <th scope="col" className={columna({ tipo: "texto" })}>
+                    {msg("rot.numeros")}
+                  </th>
+                  <th scope="col" className={columna({ tipo: "estado" })}>
+                    {msg("rot.aciertos")}
+                  </th>
+                  <th scope="col" className={columna({ tipo: "cifra" })}>
+                    {msg("rot.costo")}
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {jugadas.map((j) => (
+                  <tr key={j.id} id={`jugada-${j.id}`}>
+                    <td
+                      data-rotulo={msg("rot.sorteo")}
+                      className={columna({ tipo: "numero", className: "font-semibold" })}
+                    >
+                      <Link href={`/mis-jugadas/${j.id}/`}>
+                        {msg("rot.numero_sorteo", { numero: j.sorteo.numero })}
+                      </Link>
+                    </td>
+                    <td
+                      data-rotulo={msg("rot.fecha_del_sorteo")}
+                      className={columna({ tipo: "fecha" })}
+                    >
+                      {fecha(j.sorteo.fecha)}
+                    </td>
+                    <td data-rotulo={msg("rot.numeros")} className={columna({ tipo: "texto" })}>
+                      <ul className="numeros" aria-label={msg("rot.numeros_jugada")}>
+                        {j.numeros.map((n) => (
+                          <li key={n} className="bolilla">
+                            {dosDigitos(n)}
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="m-0 text-xs text-muted-foreground">
+                        {msg("rot.participa_en", { modalidades: j.modalidades.join(", ") })}
+                      </p>
+                    </td>
+                    <td data-rotulo={msg("rot.aciertos")} className={columna({ tipo: "estado" })}>
+                      <Insignia {...insigniaDeClase(j.estado.texto, j.estado.clase)} />
+                    </td>
+                    <td data-rotulo={msg("rot.costo")} className={columna({ tipo: "cifra" })}>
+                      {pesos(j.costo)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       ) : (
         <EmptyState
           icono="ticket"

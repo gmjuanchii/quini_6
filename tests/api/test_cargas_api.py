@@ -44,6 +44,7 @@ def test_listar_con_limites(administrador):
         "bytes_lote": 50 * 1024 * 1024,
     }
     assert datos["elementos"] == [] and datos["total"] == 0
+    assert (datos["desde"], datos["hasta"]) == (0, 0)  # [005] contracts/api.md § 2.6
 
 
 def test_subir_y_ver_la_revision(administrador):
@@ -83,7 +84,7 @@ def test_422_por_limites_sin_crear_la_carga(administrador):
     r = _subir(administrador, grande)
     (error,) = r.json()["errores"]
     assert error["codigo"] == "carga.archivo_excedido"
-    assert error["mensaje"] == "El archivo grande.csv supera el tamaño máximo de 5 MB"
+    assert error["mensaje"] == "El archivo grande.csv supera el tamaño máximo de 5 MB"
     r = _subir(administrador)
     assert r.json()["errores"][0]["codigo"] == "carga.falta_archivo"
     assert not Carga.objects.exists()

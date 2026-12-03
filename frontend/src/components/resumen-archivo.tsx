@@ -44,12 +44,12 @@ export function ResumenArchivo({ archivo }: { archivo: ArchivoCarga }) {
   const titulo = `archivo-${archivo.orden}`;
   return (
     <section
-      className="flex flex-col gap-4 rounded-card border border-border bg-surface p-4 shadow-1 sm:p-6"
+      className="flex flex-col gap-4 rounded-card border border-border bg-surface p-4 sm:p-6"
       aria-labelledby={titulo}
       data-resumen-archivo={archivo.orden}
     >
       <div className="flex flex-wrap items-center gap-3">
-        <h3 id={titulo} className="m-0 min-w-0 text-lg font-semibold break-all">
+        <h3 id={titulo} className="contenido-usuario m-0 min-w-0 text-lg font-semibold">
           {archivo.nombre}
         </h3>
         <span className={insignia({ variante })} data-insignia-archivo="">

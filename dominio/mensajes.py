@@ -19,7 +19,7 @@ MENSAJES: dict[str, str] = {
     "admin.bloque_publicado": (
         "Este bloque ya está publicado. Para modificarlo, es necesario iniciar una corrección."
     ),
-    "admin.concurso_duplicado": "El sorteo N.º {N} ya existe",
+    "admin.concurso_duplicado": "El sorteo N.º {N} ya existe",
     "admin.confirmar_cotejo": "Confirmo que cotejé esta información con la fuente oficial",
     "admin.corregir_bloqueantes": "Hay errores bloqueantes que corregir antes de publicar.",
     "admin.crear": "Cargar sorteo",
@@ -42,7 +42,7 @@ MENSAJES: dict[str, str] = {
     ),
     "admin.sin_permiso": "Sin permisos para acceder a esta sección",
     "admin.titulo_listado": "Administrar sorteos",  # [004] AC-3.2
-    "admin.volver_listado": "← Sorteos",
+    "admin.volver_listado": "← Administrar sorteos",
     # api
     "api.dato_invalido": "El dato no es válido",
     "api.detalle_no_encontrado": "El recurso buscado no existe.",
@@ -168,10 +168,8 @@ MENSAJES: dict[str, str] = {
     "ext.con_advertencias": "Extracción finalizada con advertencias que requieren revisión",
     "ext.eliminada": "Se eliminó la extracción del {fecha_hora}",
     "ext.eliminar": "Eliminar",
-    "ext.eliminar_confirmar": (
-        "¿Eliminar la extracción del {fecha_hora} ({desde} al {hasta})? Esta acción no se "
-        "puede deshacer."
-    ),
+    # [005] § 5: la pregunta pasa al título (ext.eliminar_pregunta); el período, a la lista.
+    "ext.eliminar_confirmar": "Período: {desde} al {hasta}. Esta acción no se puede deshacer.",
     "ext.eliminar_consecuencias": (
         "Se pierden su resumen, el detalle de sus sorteos y su archivo CSV."
     ),
@@ -182,7 +180,7 @@ MENSAJES: dict[str, str] = {
     "ext.filtro_aplicado": "Filtro aplicado: {filtro}",
     "ext.filtro_estado": "Estado",
     "ext.filtro_todos": "Todos los estados",
-    "ext.filtrar": "Filtrar",
+    "ext.filtrar": "Aplicar filtros",  # [005] § 4
     "ext.fin_futura": "La fecha de finalización no puede ser posterior a hoy",
     "ext.finalizada": "Extracción finalizada",
     "ext.huecos": "Hay números de sorteo que ninguna fuente informa: {lista}",
@@ -207,7 +205,7 @@ MENSAJES: dict[str, str] = {
     "ext.termino_sin_sorteos": (
         "La extracción terminó: las fuentes no informaron sorteos en el período"
     ),
-    "ext.titulo": "Extracción histórica de sorteos",
+    "ext.titulo": "Extracción histórica",
     "ext.ver_detalle": "Ver detalle →",
     "ext.ver_existente": "Ver esa extracción",
     # fecha
@@ -270,10 +268,10 @@ MENSAJES: dict[str, str] = {
     "jugada.concurso_no_disponible": (
         "Este sorteo todavía no está disponible para registrar jugadas"
     ),
-    "jugada.confirmar_eliminacion": "¿Eliminar esta jugada? Esta acción no se puede deshacer.",
+    "jugada.confirmar_eliminacion": "Esta acción no se puede deshacer.",  # [005] § 5
     "jugada.costo_invalido": (
         "El importe debe ser mayor o igual a cero y tener hasta dos decimales (por "
-        "ejemplo, 1500,50)"
+        "ejemplo, 1.500,50)"
     ),
     "jugada.costo_vacio": "Falta el costo de la jugada",
     "jugada.duplicada": (
@@ -291,7 +289,7 @@ MENSAJES: dict[str, str] = {
     ),
     "jugada.fuera_de_rango": "El número debe estar entre 00 y 45",
     "jugada.historial_vacio": "Todavía no hay jugadas registradas",
-    "jugada.importe_formato": "El importe debe tener hasta dos decimales (por ejemplo, 1500,50)",
+    "jugada.importe_formato": ("El importe debe tener hasta dos decimales (por ejemplo, 1.500,50)"),
     "jugada.intro": (
         "Registro de una jugada hecha fuera de la aplicación. QUINI_6 no vende apuestas "
         "ni realiza pagos."
@@ -313,7 +311,7 @@ MENSAJES: dict[str, str] = {
     "nav.estadisticas": "Estadísticas",
     "nav.ingresar": "Ingresar",
     "nav.mis_jugadas": "Mis jugadas",
-    "nav.logotipo": "QUINI_6, ir al inicio",
+    "nav.logotipo": "QUINI_6",
     "nav.menu": "Menú",
     "nav.principal": "Navegación principal",
     "nav.resultados": "Resultados",
@@ -322,7 +320,7 @@ MENSAJES: dict[str, str] = {
     "nav.volver_extraccion": "← Extracción del {fecha_hora}",
     "nav.volver_extracciones": "← Extracción histórica",
     "nav.volver_jugadas": "← Mis jugadas",
-    "nav.volver_sorteos": "← Sorteos",
+    "nav.volver_sorteos": "← Administrar sorteos",
     # obs
     "obs.categoria_fuera_catalogo": "Categoría fuera del catálogo: «{texto}». No se asignó.",
     "obs.concepto_importe": (
@@ -339,7 +337,7 @@ MENSAJES: dict[str, str] = {
     "obs.importe_corregido": "Importe corregido: «{texto}» → {importe}",
     "obs.importe_invalido": "Importe con formato no reconocido: «{texto}»",
     "obs.negativo": "La fuente publica un valor negativo: «{texto}». No se usa.",
-    "obs.no_correlativo": "El número y la fecha no son correlativos con el sorteo N.º {N}",
+    "obs.no_correlativo": "El número y la fecha no son correlativos con el sorteo N.º {N}",
     "obs.numeros_cantidad": (
         "{modalidad}: la fuente publica {n} números en lugar de seis. No se usan."
     ),
@@ -362,7 +360,7 @@ MENSAJES: dict[str, str] = {
     "obs.sin_fuente": "Ninguna fuente informa este número de sorteo",
     # pag
     "pag.anterior": "Anterior",
-    "pag.pagina": "Página {n} de {m}",
+    "pag.pagina": "Página {n} de {m}",
     "pag.siguiente": "Siguiente",
     # pie
     "pie.legal": (
@@ -377,7 +375,7 @@ MENSAJES: dict[str, str] = {
     "premios.cero_ganadores": "0 ganadores",
     "premios.pendientes": "Información de premios pendiente de publicación",
     # resultados
-    "resultados.concurso_inexistente": "No hay información del sorteo N.º {N}",
+    "resultados.concurso_inexistente": "No hay información del sorteo N.º {N}",
     "resultados.fecha_sin_concursos": "No hay información de sorteos del {fecha}",
     "resultados.pendientes": "Resultados pendientes",
     "resultados.sin_publicar": "Todavía no hay resultados publicados",
@@ -400,7 +398,7 @@ MENSAJES: dict[str, str] = {
     "rot.fuentes_utilizadas": "Fuentes utilizadas",
     "rot.intentos_fallidos": "Intentos fallidos",
     "rot.no_recuperados": "No recuperados",
-    "rot.numero_sorteo": "N.º {numero}",
+    "rot.numero_sorteo": "N.º {numero}",
     "rot.numeros": "Números",
     "rot.observaciones": "Observaciones",
     "rot.periodo": "Período",
@@ -412,7 +410,7 @@ MENSAJES: dict[str, str] = {
     "rot.resultado": "Resultado",
     "rot.resumen": "Resumen",
     "rot.sorteo": "Sorteo",
-    "rot.sorteo_numero": "Sorteo N.º {numero}",
+    "rot.sorteo_numero": "Sorteo N.º {numero}",
     "rot.sorteos": "Sorteos",
     "rot.sorteos_a_revisar": "Sorteos que requieren revisión",
     "rot.sorteos_aportados": "Sorteos aportados",
@@ -448,10 +446,10 @@ MENSAJES: dict[str, str] = {
         "los mismos datos."
     ),
     "rot.res_titulo": "Resultados del Quini 6",
-    "rot.res_sorteo_del": "Sorteo N.º {numero} — sorteo del {fecha}",
+    "rot.res_sorteo_del": "Sorteo N.º {numero} — sorteo del {fecha}",
     "rot.res_pendientes": "Resultados pendientes",
     "rot.ver_sorteo": "Ver el sorteo",
-    "rot.res_ultimos": "Últimos resultados: Sorteo N.º {numero} — sorteo del {fecha}",
+    "rot.res_ultimos": "Últimos resultados: Sorteo N.º {numero} — sorteo del {fecha}",
     "rot.res_estado_sorteo": "Estado del sorteo:",
     "rot.res_numeros_distintos": "{n} números distintos",
     "rot.numeros_ganadores": "Números ganadores",
@@ -504,15 +502,15 @@ MENSAJES: dict[str, str] = {
     "rot.seis_elegidos": "Seis números elegidos",
     "rot.agregar": "Agregar",
     "rot.costo_jugada": "Costo de la jugada (en pesos)",
-    "rot.costo_ayuda": "Por ejemplo, 1500,50",
+    "rot.costo_ayuda": "Por ejemplo, 1.500,50",
     "rot.guardar_cambios": "Guardar cambios",
     "rot.registrar_jugada_boton": "Registrar jugada",
-    "rot.jugada_del_sorteo": "Jugada del sorteo N.º {numero}",
+    "rot.jugada_del_sorteo": "Jugada del sorteo N.º {numero}",
     "rot.editar": "Editar",
     "rot.estado_dos_puntos": "Estado:",
     "rot.comparacion_titulo": "Comparación con los resultados oficiales",
     "rot.eliminar_jugada": "Eliminar jugada",
-    "rot.jugada_resumen": "Sorteo N.º {numero} — sorteo del {fecha} · {costo}",
+    "rot.jugada_resumen": "Sorteo N.º {numero} — sorteo del {fecha} · {costo}",
     "rot.jugada_no_disponible": "Jugada no disponible",
     "rot.volver_mis_jugadas": "Volver a mis jugadas",
     "rot.publicado_en_revision": "Publicado · Información en revisión",
@@ -523,7 +521,7 @@ MENSAJES: dict[str, str] = {
     "rot.n_aciertos_conjunto": "{n} aciertos en el conjunto",
     "rot.elegibilidad": "Elegibilidad:",
     "rot.importe": "Importe:",
-    "rot.opcion_sorteo": "Sorteo N.º {numero} — {fecha}",
+    "rot.opcion_sorteo": "Sorteo N.º {numero} — {fecha}",
     "rot.ingresar": "Ingresar",
     "rot.crear_cuenta": "Crear cuenta",
     "rot.crear_cuenta_intro": "Solo se pide un correo electrónico y una contraseña.",
@@ -531,7 +529,7 @@ MENSAJES: dict[str, str] = {
     "rot.contrasena": "Contraseña",
     "rot.contrasena_ayuda": "Al menos 8 caracteres.",
     "rot.adm_sorteos": "Sorteos",
-    "rot.adm_extraccion": "Extracción histórica de sorteos",
+    "rot.adm_extraccion": "Extracción histórica",
     "rot.adm_caption": "Sorteos cargados, del más reciente al más antiguo",
     "rot.adm_numeros_estado": "Números {numeros} · Premios {premios}",
     "rot.adm_premios_estado": "Premios {premios}",
@@ -571,29 +569,29 @@ MENSAJES: dict[str, str] = {
     "rot.adm_fuente_correccion": "Fuente de la corrección (descripción)",
     "rot.adm_fecha_fuente": "Fecha de consulta de la fuente",
     "rot.adm_sin_modalidades": "El sorteo no tiene modalidades aplicables.",
-    "rot.adm_modificar_titulo": "Modificar el sorteo N.º {numero}",
-    "rot.adm_duplicado": "El sorteo N.º {numero} ya existe.",
+    "rot.adm_modificar_titulo": "Modificar el sorteo N.º {numero}",
+    "rot.adm_duplicado": "El sorteo N.º {numero} ya existe.",
     "rot.adm_ir_existente": "Ir al sorteo existente",
     "rot.adm_modalidades_aplicables": "Modalidades aplicables",
     "rot.adm_premio_extra_requiere": "Premio Extra requiere Primer Sorteo, La Segunda y Revancha.",
     "rot.adm_numeros_de": "Números de {modalidad}",
     "rot.adm_premios_de": "Premios de {modalidad}",
     "rot.adm_correccion_explicacion": (
-        "El público sigue viendo los valores publicados hasta que publiques la corrección."
+        "El público sigue viendo los valores publicados hasta que se publique la corrección."
     ),
     "rot.adm_borrador_explicacion": (
-        "Lo que guardes queda en Borrador y no es visible para el público."
+        "Lo que se guarde queda en Borrador y no es visible para el público."
     ),
     "rot.adm_seis_numeros": "Seis números distintos de 00 a 45",
     "rot.adm_guardar_borrador": "Guardar borrador",
     "rot.adm_premios_explicacion": (
-        "Las categorías son fijas. Dejá vacío un dato para registrarlo como no disponible. "
-        "Importes con coma decimal (por ejemplo, 1.500,50)."
+        "Las categorías son fijas. Un dato vacío se registra como no disponible. Importes con "
+        "coma decimal (por ejemplo, 1.500,50)."
     ),
     "rot.adm_caption_premios": "Datos por categoría (vacío = no disponible)",
     "rot.adm_categoria": "Categoría",
     "rot.adm_publicar": "Publicar",
-    "rot.adm_publicar_titulo": "{accion}: {bloque} de {modalidad}",
+    "rot.adm_publicar_titulo": "Publicar {bloque} de {modalidad}",
     "rot.adm_no_se_publico": "No se publicó la información:",
     "rot.adm_info_publicar": "Información a publicar",
     "rot.adm_categoria_ganadora_sin": "Categoría ganadora: Sin ganadores",
@@ -608,7 +606,7 @@ MENSAJES: dict[str, str] = {
     "rot.adm_errores_publicar": "Errores que impiden publicar",
     "rot.adm_sin_bloqueantes": "No hay errores bloqueantes.",
     "rot.adm_advertencias": "Advertencias",
-    "rot.adm_historial_titulo": "Historial de cambios del sorteo N.º {numero}",
+    "rot.adm_historial_titulo": "Historial de cambios del sorteo N.º {numero}",
     "rot.adm_historial_caption": "Cambios, del más reciente al más antiguo",
     "rot.adm_accion": "Acción",
     "rot.adm_modalidad_bloque": "Modalidad y bloque",
@@ -639,7 +637,7 @@ MENSAJES: dict[str, str] = {
         "Cada extracción histórica genera un archivo CSV con los sorteos del período elegido."
     ),
     "vacio.extracciones.titulo": "Todavía no hay extracciones",
-    "vacio.filtro.accion": "Limpiar filtros",
+    "vacio.filtro.accion": "Quitar filtros",  # [005] § 4
     "vacio.filtro.explicacion": "Ningún elemento coincide con: {filtro}",
     "vacio.filtro.titulo": "Sin resultados para el filtro",
     "vacio.jugadas.accion": "Registrar mi primera jugada",
@@ -664,23 +662,21 @@ MENSAJES: dict[str, str] = {
     "nav.ruta": "Ruta de navegación",
     "carga.titulo": "Cargar sorteo",
     "carga.archivos": "Archivos CSV de la extracción histórica",
-    "carga.archivos_ayuda": (
-        "Puede elegir hasta 20 archivos, de 5 MB como máximo cada uno y 50 MB en total."
-    ),
+    "carga.archivos_ayuda": "Hasta 20 archivos: 5 MB por archivo y 50 MB por lote.",
     "carga.elegidos": "Archivos elegidos",
     "carga.revisar": "Revisar archivos",
     "form.trabajando_revisar": "Revisando…",
     "carga.manual": "Cargar a mano",
     "carga.manual_ayuda": "Ingresar un sorteo con el formulario de carga manual.",
     "carga.falta_archivo": "Falta elegir al menos un archivo",
-    "carga.archivo_excedido": "El archivo {nombre} supera el tamaño máximo de 5 MB",
-    "carga.lote_excedido": "El lote supera el máximo de 20 archivos o 50 MB",
+    "carga.archivo_excedido": "El archivo {nombre} supera el tamaño máximo de 5 MB",
+    "carga.lote_excedido": "El lote supera el máximo de 20 archivos o 50 MB",
     "carga.anteriores": "Cargas anteriores",
     "carga.sin_cargas": "Todavía no hay cargas de archivos.",
     "carga.titulo_carga": "Carga del {fecha_hora}",
     "carga.sin_guardar": (
-        'Todavía no se guardó nada. Revise el resumen de cada archivo y confirme con "Cargar '
-        'archivos".'
+        'Todavía no se guardó nada. Antes de confirmar con "Cargar archivos", conviene revisar el '
+        "resumen de cada archivo."
     ),
     "carga.confirmar": "Cargar archivos",
     "form.trabajando_cargar": "Cargando…",
@@ -826,9 +822,8 @@ MENSAJES: dict[str, str] = {
     # [004] ampliación HU-06 a HU-09 (contracts/mensajes.md § 6 a § 9)
     # Texto que [001] tenía literal en resultados/servicios.py, catalogado sin cambiar la redacción
     # para que Next.js muestre lo mismo al confirmar el lote sin cotejo (AC-8.4).
-    "admin.falta_cotejo": "Confirmá que cotejaste esta información con la fuente oficial.",
+    "admin.falta_cotejo": "Falta confirmar que la información se cotejó con la fuente oficial.",
     "listado.filtros": "Filtros",
-    "listado.filtros_aplicados": "({n} aplicados)",
     "listado.filtrar_aria": "Filtrar sorteos",
     "listado.anio": "Año",
     "listado.todos": "Todos",
@@ -848,16 +843,15 @@ MENSAJES: dict[str, str] = {
     "listado.resumen_revision": "revisión: {revision}",
     "listado.rango": "Sorteos {desde} a {hasta} de {total}",
     "listado.sin_coincidencias": "Ningún sorteo coincide con los filtros.",
-    "listado.numero_invalido": "Ingrese un número de sorteo válido.",
-    "listado.fecha_invalida": "Ingrese una fecha válida, con el formato dd/mm/aaaa.",
-    "listado.anio_invalido": "Elija un año de la lista.",
-    "listado.opcion_invalida": "Elija una opción de la lista.",
+    "listado.numero_invalido": "El número de sorteo no es válido",
+    "listado.fecha_invalida": "La fecha no es válida: el formato es dd/mm/aaaa",
+    "listado.anio_invalido": "El año tiene que ser uno de la lista",
+    "listado.opcion_invalida": "La opción tiene que ser una de la lista",
     "listado.numero_rango": "El número desde no puede ser mayor que el número hasta",
     "listado.fecha_rango": "La fecha desde no puede ser posterior a la fecha hasta",
     "listado.col_revision": "Revisión",
     "listado.col_acciones": "Acciones",
-    "listado.ver": "Ver sorteo",
-    "listado.volver": "Volver a sorteos",
+    "listado.volver": "← Administrar sorteos",
     "revision.con_errores": "Con errores bloqueantes",
     "revision.individual": "Requiere publicación individual",
     "revision.con_advertencias": "Con advertencias",
@@ -898,18 +892,23 @@ MENSAJES: dict[str, str] = {
         "{procesados} de {total} bloques."
     ),
     "lote.ver_avance": "Ver el avance",
+    # [005] § 2: "rótulo: cantidad" para no combinar tres plurales en una frase.
     "lote.terminado": (
-        "Se publicaron {publicados} bloques de {sorteos} sorteos; {fuera} quedaron fuera."
+        "Publicación terminada. Bloques publicados: {publicados}. Sorteos: {sorteos}. "
+        "Bloques que quedaron fuera: {fuera}."
     ),
     "lote.publicados": "Publicados",
     "lote.quedaron_fuera": "Quedaron fuera",
-    "lote.vencido": 'La confirmación venció. Vuelva a elegir "Publicar sorteos filtrados".',
+    "lote.vencido": (
+        'La confirmación venció. Para publicar, es necesario volver a elegir "Publicar sorteos '
+        'filtrados".'
+    ),
     "lote.estado_preparada": "Por confirmar",
     "lote.estado_en_curso": "En curso",
     "lote.estado_terminada": "Terminada",
     "historial.publicacion_lote": "Publicación de sorteos filtrados",
     "eliminar.accion": "Eliminar sorteo",
-    "eliminar.titulo": "¿Eliminar el sorteo N.º {numero}?",
+    "eliminar.titulo": "¿Eliminar el sorteo N.º {numero}?",
     "eliminar.se_elimina": "Se elimina:",
     "eliminar.versiones": "Todas sus versiones de números y premios, y su historial de cambios.",
     "eliminar.jugadas": "Se eliminan {n} jugadas de usuarios",
@@ -919,14 +918,118 @@ MENSAJES: dict[str, str] = {
         "Este sorteo está publicado: desaparecerá de los resultados, los premios, "
         "las estadísticas y las comparaciones de jugadas"
     ),
-    "eliminar.escribir_numero": "Escriba el número del sorteo para confirmar",
+    "eliminar.escribir_numero": "Escribir el número del sorteo para confirmar",  # [005] § 5
     "eliminar.numero_no_coincide": "El número no coincide con el del sorteo.",
-    "eliminar.hecho": "Se eliminó el sorteo N.º {numero}.",
+    "eliminar.hecho": "Se eliminó el sorteo N.º {numero}.",
     "eliminar.en_uso": (
         "El sorteo se está usando en una carga o en una publicación en curso. "
         "Inténtelo cuando termine."
     ),
     "eliminar.no_existe": "El sorteo ya no existe.",
+    # [005] contracts/mensajes.md: claves nuevas (T006). Las que cambian de texto o se retiran
+    # se tocan en la historia que cambia su pantalla. Gemelas `_uno`: R-03, mensaje_cantidad().
+    "comp.aciertos_sin_premio_uno": "1 acierto — Sin premio",
+    "rot.n_aciertos_uno": "1 acierto",
+    "rot.n_aciertos_conjunto_uno": "1 acierto en el conjunto",
+    "rot.n_ganadores_uno": "1 ganador",
+    "est.huecos_uno": "El período incluye 1 sorteo sin información disponible para esta modalidad",
+    "eliminar.jugadas_uno": "Se elimina 1 jugada de usuarios",
+    "jugada.faltan_uno": "Falta 1 número",
+    "form.no_avanza_uno": "No se puede continuar: hay 1 campo con error",
+    "ext.avance_uno": "{n} de 1 sorteo procesado",
+    "ext.termino_advertencias_uno": (
+        "La extracción terminó con advertencias: 1 sorteo requiere revisión"
+    ),
+    "ext.termino_error_uno": "La extracción terminó con error: 1 sorteo no se pudo recuperar",
+    "obs.numeros_cantidad_uno": (
+        "{modalidad}: la fuente publica 1 número en lugar de seis. No se usan."
+    ),
+    "rot.est_numero_consultado_uno": (
+        "El {numero} salió en {frecuencia} de 1 sorteo considerado ({porcentaje})."
+    ),
+    "carga.avance_uno": "{procesados} de 1 archivo procesado",
+    "carga.fila_columnas_uno": "Fila {fila}: tiene 1 columna y el encabezado tiene {esperadas}",
+    "revision.bloques_uno": "{situacion}: 1 bloque",
+    "lote.sin_confirmar_ayuda_uno": "Sin confirmar las advertencias se publica 1 bloque",
+    "lote.publicar_n_uno": "Publicar 1 bloque",
+    "lote.avance_uno": "{procesados} de 1 bloque procesado",
+    "lote.en_curso_uno": (
+        "Hay una publicación de sorteos filtrados en curso, iniciada por {correo}: {procesados}"
+        " de 1 bloque."
+    ),
+    "listado.rango_uno": "1 sorteo",
+    "eliminar.ruta": "Eliminar sorteo N.º {numero}",
+    "resumen.bloques_publicados": "{n} de {m} bloques publicados",
+    "resumen.sin_cargar": "{n} sin cargar",
+    "resumen.en_borrador": "{n} en borrador",
+    "resumen.observados": "{n} observados",
+    "resumen.observados_uno": "1 observado",
+    "resumen.con_correccion": "{n} con corrección en preparación",
+    "resumen.sin_modalidades": "Sin modalidades aplicables",
+    "filtros.grupo_sorteo": "Sorteo",
+    "filtros.grupo_fecha": "Fecha del sorteo",
+    "filtros.grupo_situacion": "Situación",
+    "listado.filtros_n": "Filtros ({n})",
+    "filtro.aplicado": "{rotulo}: {valor}",
+    "filtro.quitar_nombre": "{filtro}, quitar filtro",
+    "filtro.lista": "Filtros aplicados",
+    "listado.publicar_n": "Publicar los {n} sorteos filtrados",
+    "listado.publicar_n_uno": "Publicar el sorteo filtrado",
+    "ext.rango": "Extracciones {desde} a {hasta} de {total}",
+    "ext.rango_uno": "1 extracción",
+    "pag.ir_a": "Página {n}",
+    "pag.nav": "Paginación",
+    "jugada.eliminar_titulo": "¿Eliminar la jugada del sorteo N.º {N}?",
+    "ext.eliminar_pregunta": "¿Eliminar la extracción del {fecha_hora}?",
+    "rot.adm_publicar_pregunta": "¿Publicar {bloque} de {modalidad}?",
+    "rot.boton_buscar_numero": "Buscar por número",
+    "rot.boton_buscar_fecha": "Buscar por fecha",
+    "busqueda.sin_sorteo": "No hay un sorteo N.º {N}",
+    "busqueda.sin_sorteo_explicacion": (
+        "El número no corresponde a ningún sorteo cargado. Probar con otro número o buscar por "
+        "fecha."
+    ),
+    "busqueda.sin_fecha": "No hay sorteos del {fecha}",
+    "busqueda.sin_fecha_explicacion": "Probar con otra fecha o buscar por número.",
+    "busqueda.ver_todos": "Ver todos los sorteos",
+    "est.aplicar": "Aplicar",
+    "est.periodo": "Período",
+    "res.rango": "Sorteos {desde} a {hasta} de {total}",
+    "res.rango_uno": "1 sorteo",
+    # [005] § 12 (01/12/2026): total de la variante sin filtros del patrón Listado.
+    "jugada.rango": "Jugadas {desde} a {hasta} de {total}",
+    "jugada.rango_uno": "1 jugada",
+    "carga.rango": "Cargas {desde} a {hasta} de {total}",
+    "carga.rango_uno": "1 carga",
+    "permisos.rango": "Cambios {desde} a {hasta} de {total}",
+    "permisos.rango_uno": "1 cambio",
+    "ext.titulo_detalle": "Extracción del {fecha_hora}",
+    "carga.titulo_manual": "Cargar a mano",
+    "nav.volver_administracion": "← Administración",
+    "nav.volver_sorteo": "← Sorteo N.º {numero}",
+    "nav.volver_permisos": "← Administrar permisos",
+    "nav.volver_cargas": "← Cargar sorteo",
+    "nav.volver_jugada": "← Jugada del sorteo N.º {N}",
+    "adm.estado_listos": "{n} listos para publicar",
+    "adm.estado_listos_uno": "1 listo para publicar",
+    "adm.estado_errores": "{n} con errores bloqueantes",
+    "adm.estado_errores_uno": "1 con errores bloqueantes",
+    "adm.estado_ver_listos": "{n} listos para publicar: ver esos sorteos",
+    "adm.estado_ver_listos_uno": "1 listo para publicar: ver ese sorteo",
+    "adm.estado_ver_errores": "{n} con errores bloqueantes: ver esos sorteos",
+    "adm.estado_ver_errores_uno": "1 con errores bloqueantes: ver ese sorteo",
+    "adm.estado_sin_pendientes": "Sin pendientes",
+    "adm.estado_admins": "{n} cuentas administradoras",
+    "adm.estado_admins_uno": "1 cuenta administradora",
+    "admin.confirmar_advertencias": (
+        "Antes de publicar, es necesario confirmar expresamente las advertencias."
+    ),
+    "form.salir_sin_guardar": "Hay cambios sin guardar. ¿Salir de todos modos?",
+    "adm.numeros_leyenda": "Números sorteados",
+    "adm.numero_posicion": "{n}",
+    "nav.volver_resultados": "← Resultados",
+    # [005] § 10: literales de plantillas catalogados sin cambiar la redacción.
+    "rot.adm_correccion_insignia": "corrección en preparación",
 }
 
 
@@ -937,3 +1040,16 @@ def mensaje(clave: str, **valores: object) -> str:
     """
     texto = MENSAJES[clave]
     return texto.format_map(valores) if valores else texto
+
+
+def mensaje_cantidad(clave: str, cantidad: int, /, **valores: object) -> str:
+    """[005] R-03, FR-004: texto de una cantidad, en singular si vale 1.
+
+    Usa ``‹clave›_uno`` cuando ``cantidad == 1`` y la gemela existe; si no, ``clave`` (0 incluido).
+    La cantidad va como ``{n}``, salvo que ``valores`` traiga otro ``n`` (por ejemplo, los
+    procesados de ``ext.avance``, donde la cantidad que decide el número es ``{m}``). Los dos
+    primeros parámetros son solo posicionales: un texto puede usar ``{cantidad}`` como variable.
+    """
+    singular = f"{clave}_uno"
+    elegida = singular if cantidad == 1 and singular in MENSAJES else clave
+    return mensaje(elegida, **{"n": cantidad, **valores})

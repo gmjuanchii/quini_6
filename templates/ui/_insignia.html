@@ -1,0 +1,6 @@
+{% load ui %}{% comment %}
+Insignia de estado genérica ([005] RN-05, ui/patrones.md § 4.5): texto + icono decorativo, elemento
+atómico (inline-flex, max-width 100 %). Parámetro: i ({texto, variante, icono}; también el diccionario de
+resultados.consultas.vista_revision: clase como variante y situacion en data-revision). Mismo marcado que
+Insignia de frontend/src/components/status-badge.tsx.
+{% endcomment %}{% if "variante" in i %}{% clases 'insignia' variante=i.variante as c_insignia %}{% else %}{% clases 'insignia' variante=i.clase as c_insignia %}{% endif %}<span class="{{ c_insignia }}" data-insignia{% if i.situacion %} data-revision="{{ i.situacion }}"{% endif %}>{% if i.icono %}{% icono i.icono clase="size-4 shrink-0" %}{% endif %}<span>{{ i.texto }}</span></span>

@@ -12,7 +12,7 @@ from tests.integration.carga_apoyo import INICIO, archivo
 
 pytestmark = pytest.mark.django_db
 
-LOTE = "El lote supera el máximo de 20 archivos o 50 MB"
+LOTE = "El lote supera el máximo de 20 archivos o 50 MB"
 
 
 def _texto(r) -> str:
@@ -30,7 +30,7 @@ def test_archivo_de_mas_de_5_mb(cliente_admin):
     grande = SimpleUploadedFile("grande.csv", b"x" * (MAX_BYTES_ARCHIVO + 1))
     r = cliente_admin.post(INICIO, {"archivos": [archivo("valido-3.0.csv"), grande]})
     assert r.status_code == 200
-    assert "El archivo grande.csv supera el tamaño máximo de 5 MB" in _texto(r)
+    assert "El archivo grande.csv supera el tamaño máximo de 5 MB" in _texto(r)
     assert 'aria-invalid="true"' in _texto(r)
     assert not Carga.objects.exists()
 

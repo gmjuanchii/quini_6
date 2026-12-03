@@ -8,13 +8,13 @@ al recargar); Terminada, el resumen final con el resultado de cada archivo.
 {% endcomment %}
 {% block titulo %}{{ titulo }}{% endblock %}
 {% block contenido %}
-{% ruta_navegacion "adm.titulo" "/administracion/" "adm.opcion_sorteos" "/administracion/concursos/" "carga.titulo" "/administracion/cargas/" titulo %}
-<h1>{{ titulo }}</h1>
+{# [005] T111, UX-NAV-04: PageHeader con "← Cargar sorteo" (la ruta y "Volver" salen de los mismos niveles). #}
+{% encabezado_pagina "adm.titulo" "/administracion/" "adm.opcion_sorteos" "/administracion/concursos/" "carga.titulo" "/administracion/cargas/" titulo %}
 {% if carga.estado == "EN_REVISION" %}
-  {% msg "carga.sin_guardar" as texto %}{% include "ui/_aviso.html" with variante="info" texto=texto extra="my-4" %}
+  {% msg "carga.sin_guardar" as texto %}{% include "ui/_aviso.html" with variante="info" texto=texto %}
   <h2 class="visualmente-oculto">{% msg "carga.elegidos" %}</h2>
   <div class="flex flex-col gap-4">{% for v in archivos %}{% include "ui/_resumen_archivo.html" %}{% endfor %}</div>
-  <form method="post" action="{% accion_formulario '/administracion/cargas/' carga.pk '/confirmar/' %}" class="my-6" novalidate data-validar-formulario data-trabajando>
+  <form method="post" action="{% accion_formulario '/administracion/cargas/' carga.pk '/confirmar/' %}" class="m-0" novalidate data-validar-formulario data-trabajando>
     {% csrf_token %}{% campo_idempotencia %}
     {% msg "carga.confirmar" as texto %}{% msg "form.trabajando_cargar" as trabajando %}{% include "ui/_boton.html" with texto=texto texto_trabajando=trabajando %}
   </form>

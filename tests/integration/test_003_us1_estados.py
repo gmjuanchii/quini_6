@@ -70,7 +70,9 @@ def test_ac_1_4_filtro_por_estado(cliente_admin, extracciones):
     filas = _filas(html)
     assert len(filas) == 1
     assert MENSAJES["etiqueta.con_advertencias"] in filas[0]
-    assert MENSAJES["ext.filtro_aplicado"].format(filtro="Con advertencias") in html
+    # [005] AC-5.7, RN-04: el filtro aplicado se ve como "Estado: …" y se quita con un enlace.
+    assert f'{MENSAJES["ext.filtro_estado"]}: Con advertencias' in html
+    assert 'href="/administracion/extracciones/" data-variante="secundario"' in html
     assert MENSAJES["ext.filtro_todos"] in html
 
 

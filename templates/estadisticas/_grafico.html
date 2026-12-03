@@ -1,17 +1,31 @@
-{% load formato_ar l10n %}{% comment %}
-Gráfico de frecuencias en SVG generado en el servidor ([001] R-11; [003] AC-7.5). role="img" con
-título y descripción; colores de los tokens (ambos temas); el número consultado con el acento.
-{% endcomment %}<figure class="m-0 rounded-card border border-border bg-surface p-3 shadow-1">
+{% load formato_ar l10n ui %}{% comment %}
+Gráfico de frecuencias en SVG generado en el servidor ([001] R-11; [003] AC-7.5; [005] AC-7.5, R-15,
+T126): la misma información en dos orientaciones, armadas por la misma función
+(estadisticas.views._grafico): barras verticales desde 768 px y horizontales por debajo (viewBox de 360
+de ancho y rótulos de 12), cada una con role="img", su título y su descripción. Colores de los tokens
+(ambos temas); el número consultado con el acento. Mismo marcado que frequency-chart.tsx.
+{% endcomment %}{% msg "rot.est_grafico_titulo" modalidad=consulta.modalidad.nombre as t_titulo %}{% if frecuencias.cantidad_sorteos == 1 %}{% msg "rot.est_grafico_desc_uno" n=frecuencias.cantidad_sorteos as t_desc %}{% else %}{% msg "rot.est_grafico_desc" n=frecuencias.cantidad_sorteos as t_desc %}{% endif %}{% if numero_consultado %}{% msg "rot.est_grafico_resaltado" numero=numero_consultado.numero|dos_digitos as t_resaltado %}{% endif %}
+<figure class="m-0 rounded-card border border-border bg-surface p-3" data-grafico>
   {% localize off %}
-  <svg viewBox="0 0 {{ grafico.ancho }} {{ grafico.alto }}" role="img" aria-labelledby="grafico-titulo grafico-descripcion" class="block h-auto w-full" preserveAspectRatio="xMidYMid meet">
-    <title id="grafico-titulo">Frecuencia de cada número en {{ consulta.modalidad.nombre }}</title>
-    <desc id="grafico-descripcion">Gráfico de barras con las apariciones de cada número de 00 a 45 en {{ frecuencias.cantidad_sorteos }} sorteo{{ frecuencias.cantidad_sorteos|pluralize }} considerado{{ frecuencias.cantidad_sorteos|pluralize }}{% if numero_consultado %}; el {{ numero_consultado.numero|dos_digitos }} aparece resaltado{% endif %}.</desc>
+  <svg viewBox="0 0 {{ grafico.ancho }} {{ grafico.alto }}" role="img" aria-labelledby="grafico-titulo grafico-descripcion" class="hidden h-auto w-full md:block" preserveAspectRatio="xMidYMid meet" data-orientacion="vertical">
+    <title id="grafico-titulo">{{ t_titulo }}</title>
+    <desc id="grafico-descripcion">{{ t_desc }}{{ t_resaltado }}.</desc>
     <line x1="0" y1="{{ grafico.base }}" x2="{{ grafico.ancho }}" y2="{{ grafico.base }}" class="stroke-border" stroke-width="0.5"/>
     {% for b in grafico.barras %}
-      <rect class="barra {% if b.consultado %}barra--consultada fill-accent{% else %}fill-primary{% endif %}" x="{{ b.x }}" y="{{ b.y }}" width="{{ b.ancho }}" height="{{ b.alto }}" rx="1"><title>{{ b.numero|dos_digitos }}: {{ b.frecuencia }} apariciones</title></rect>
+      <rect class="barra {% if b.consultado %}barra--consultada fill-accent{% else %}fill-primary{% endif %}" x="{{ b.x }}" y="{{ b.y }}" width="{{ b.ancho }}" height="{{ b.alto }}" rx="1"><title>{% msg "rot.est_barra" numero=b.numero|dos_digitos frecuencia=b.frecuencia %}</title></rect>
       {% if b.rotulo %}<text x="{{ b.x_texto }}" y="{{ grafico.y_texto }}" text-anchor="middle" font-size="9" class="cifras fill-current {% if b.consultado %}font-bold text-accent-text{% else %}text-muted-foreground{% endif %}">{{ b.numero|dos_digitos }}</text>{% endif %}
     {% endfor %}
   </svg>
+  <svg viewBox="0 0 {{ grafico.ancho_horizontal }} {{ grafico.alto_horizontal }}" role="img" aria-labelledby="grafico-titulo-h grafico-descripcion-h" class="block h-auto w-full md:hidden" preserveAspectRatio="xMidYMin meet" data-orientacion="horizontal">
+    <title id="grafico-titulo-h">{{ t_titulo }}</title>
+    <desc id="grafico-descripcion-h">{{ t_desc }}{{ t_resaltado }}.</desc>
+    <line x1="{{ grafico.inicio_barra }}" y1="0" x2="{{ grafico.inicio_barra }}" y2="{{ grafico.alto_horizontal }}" class="stroke-border" stroke-width="0.5"/>
+    {% for f in grafico.filas %}
+      <text x="{{ grafico.x_rotulo }}" y="{{ f.y_texto }}" text-anchor="end" font-size="12" class="cifras fill-current {% if f.consultado %}font-bold text-accent-text{% else %}text-muted-foreground{% endif %}">{{ f.numero|dos_digitos }}</text>
+      <rect class="barra {% if f.consultado %}barra--consultada fill-accent{% else %}fill-primary{% endif %}" x="{{ grafico.inicio_barra }}" y="{{ f.y }}" width="{{ f.largo }}" height="{{ grafico.alto_barra }}" rx="1"><title>{% msg "rot.est_barra" numero=f.numero|dos_digitos frecuencia=f.frecuencia %}</title></rect>
+      <text x="{{ f.x_valor }}" y="{{ f.y_texto }}" font-size="12" class="cifras fill-current text-muted-foreground">{{ f.frecuencia }}</text>
+    {% endfor %}
+  </svg>
   {% endlocalize %}
-  <figcaption class="mt-2 text-sm text-muted-foreground">Alto de cada barra proporcional a su cantidad de apariciones. La tabla siguiente tiene los mismos datos.</figcaption>
+  <figcaption class="mt-2 text-sm text-muted-foreground">{% msg "rot.est_grafico_pie" %}</figcaption>
 </figure>

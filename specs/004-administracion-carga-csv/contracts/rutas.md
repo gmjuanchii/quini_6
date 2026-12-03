@@ -50,7 +50,7 @@ Las vistas de subida y de confirmación son `@reanudable` ([003] R-12): sin sesi
 
 | Cambio | Detalle |
 |--------|---------|
-| Regla 1 (siempre Django) | Agrega `/administracion/cargas/*/archivos/*` |
+| Regla 1 (siempre Django) | Agrega `/administracion/cargas/*/archivos/*/` (la barra final es necesaria: en Caddy, un `*` en medio de la ruta no abarca `/`; corregido el 03/12/2026) |
 | Pantalla 7 de R-27 (a conmutar) | `QUINI6_RUTAS_NEXT` suma `/administracion/` (exacto), `/administracion/cargas/`, `/administracion/cargas/*`, `/administracion/permisos/`, `/administracion/permisos/*` |
 | Límite del cuerpo | `request_body max_size 53MiB` (binario; no `52MB`, que Caddy lee como decimal y queda por debajo del lote máximo) en `/administracion/cargas/` y `/api/v1/admin/cargas/`; 413 → `infra/lote-excedido.html` (texto `carga.lote_excedido`, enlace a "Cargar sorteo"). Detrás, en Django, el middleware `quini6.limite_cuerpo` rechaza más de 51 MiB sin leer el cuerpo (research R-13) |
 

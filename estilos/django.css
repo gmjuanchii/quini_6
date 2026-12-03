@@ -120,7 +120,8 @@
 
 /*
  * [003] HU-05: navegación. Sin scripts, la lista de secciones y el menú de cuenta están siempre
- * visibles (NFR-007); con scripts (html.js) se condensan en "Menú" por debajo de 768 px (AC-5.4)
+ * visibles (NFR-007); con scripts (html.js) se condensan en "Menú" por debajo de 1024 px ([003] AC-5.4,
+ * [005] R-13: entre 768 y 1023 px las secciones y la cuenta no entran en una fila sin partir palabras)
  * y el menú de cuenta se despliega con su botón (AC-5.3).
  */
 @layer components {
@@ -136,7 +137,7 @@
   html:not(.js) .solo-con-scripts {
     display: none !important;
   }
-  @media (max-width: 767.98px) {
+  @media (max-width: 1023.98px) {
     html.js .nav-q:not(.abierta) {
       display: none;
     }
@@ -147,7 +148,7 @@
   html:not(.js) .menu-cuenta__boton {
     display: none;
   }
-  @media (min-width: 768px) {
+  @media (min-width: 1024px) {
     html.js .menu-cuenta__panel {
       position: absolute;
       top: 100%;

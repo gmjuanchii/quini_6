@@ -1,37 +1,43 @@
 {% extends "base.html" %}
 {% load formato_ar ui %}
-{% block titulo %}Estadísticas de frecuencia{% endblock %}
+{% block titulo %}{% msg "rot.est_titulo" %}{% endblock %}
 {% block contenido %}
 {# [003] HU-07: filtros legibles y alineados (AC-7.1 a AC-7.4, AC-7.6), aviso de AC-10.1 y tabla ordenable (AC-7.5). #}
+{# [005] HU-07, T125 (AC-7.3, AC-7.4, ui/patrones.md § 5.2): grupo "Período" con su "Aplicar", "Consultar un número" aparte y tabla de frecuencias compacta. Mismo marcado que frontend/src/app/estadisticas/page.tsx. #}
 <div class="flex flex-col gap-6">
-<h1 class="m-0 text-3xl font-semibold">Estadísticas de frecuencia</h1>
+<h1 class="m-0">{% msg "rot.est_titulo" %}</h1>
 {% msg "est.leyenda" as leyenda %}{% include "ui/_aviso.html" with variante="info" texto=leyenda id="est-leyenda" %}
 
 {% for e in errores %}{% include "ui/_aviso.html" with variante="danger" rol="alert" texto=e %}{% endfor %}
 {% for a in avisos %}{% include "ui/_aviso.html" with variante="warning" texto=a %}{% endfor %}
 
-<form method="get" action="/estadisticas/" class="flex flex-col gap-5 rounded-card border border-border bg-surface p-4 shadow-1 sm:p-6" novalidate data-validar-formulario data-trabajando>
+<form method="get" action="/estadisticas/" class="flex flex-col gap-5 rounded-card border border-border bg-surface p-4 sm:p-6" novalidate data-validar-formulario data-trabajando>
+  {# AC-7.3: el período es un grupo con su propio "Aplicar", en la misma línea base desde 768 px. #}
+  <fieldset class="m-0 flex min-w-0 flex-col gap-3 border-0 p-0" data-grupo-periodo>
+  <legend class="mb-3 p-0 text-lg font-semibold">{% msg "est.periodo" %}</legend>
   <div class="flex flex-col gap-4 md:flex-row md:flex-wrap md:items-start md:gap-x-6">
     <div class="campo flex min-w-0 flex-col gap-1.5">
-      <label for="est-modalidad" class="font-medium">Modalidad</label>
+      <label for="est-modalidad" class="font-medium">{% msg "rot.modalidad" %}</label>
       <select id="est-modalidad" name="modalidad" class="min-h-control !w-auto max-w-full">
         {% for m in modalidades %}<option value="{{ m.value }}"{% if m == consulta.modalidad %} selected{% endif %}>{{ m.nombre }}</option>{% endfor %}
       </select>
     </div>
     {# [003] FR-010, FR-011, AC-4.4: período con calendario de rango y los tres atajos (RN-04). #}
     <div class="min-w-0">{% periodo periodo.desde periodo.hasta atajos=atajos parametros=parametros_atajo %}</div>
+    {% msg "est.aplicar" as t_aplicar %}{% msg "form.trabajando_consultar" as consultando %}<div class="md:pt-7.5">{% include "ui/_boton.html" with texto=t_aplicar variante="secundario" texto_trabajando=consultando extra="w-full md:w-auto" only %}</div>
   </div>
   <p class="m-0 text-sm text-muted-foreground">{% msg "est.ayuda_periodo" %}</p>
+  </fieldset>
 
   {# AC-7.4: "Consultar un número", separado de los filtros del período. #}
   <fieldset class="m-0 min-w-0 border-0 border-t border-border p-0 pt-5" data-consultar-numero>
     <legend class="float-left mb-3 w-full p-0 pt-5 text-lg font-semibold">{% msg "est.consultar_numero" %}</legend>
     <div class="campo clear-left flex flex-col gap-1.5{% if numero.error %} campo--error{% endif %}" data-campo="numero">
-      <label for="est-numero" class="font-medium">Número</label>
+      <label for="est-numero" class="font-medium">{% msg "rot.numero" %}</label>
       {# AC-7.2: el campo y "Consultar" comparten la línea base; a 360 px siguen en una fila sin superponerse. #}
       <div class="flex flex-wrap items-center gap-3">
         <input type="text" id="est-numero" name="numero" inputmode="numeric" maxlength="2" autocomplete="off" value="{{ numero.valor }}" class="cifras min-h-control !w-[7ch]" data-validar="{{ numero.reglas }}" aria-describedby="est-numero_ayuda{% if numero.error %} est-numero_error{% endif %}"{% if numero.error %} aria-invalid="true"{% endif %}>
-        {% msg "form.trabajando_consultar" as consultando %}{% include "ui/_boton.html" with texto="Consultar" icono="chart-column" texto_trabajando=consultando %}
+        {% msg "form.trabajando_consultar" as consultando %}{% msg "rot.consultar" as t_consultar %}{% include "ui/_boton.html" with texto=t_consultar icono="chart-column" texto_trabajando=consultando only %}
       </div>
       <p class="ayuda m-0 text-sm text-muted-foreground" id="est-numero_ayuda">{% msg "est.numero_ayuda" %}</p>
       <p class="error m-0 flex items-start gap-1.5 text-sm font-medium text-danger-text" id="est-numero_error"{% if not numero.error %} hidden{% endif %}>{% icono "circle-x" clase="mt-0.5 size-4 shrink-0" %}<span data-texto-error>{{ numero.error }}</span></p>
@@ -41,27 +47,28 @@
 </form>
 
 {% if sin_informacion %}
-  {% msg "est.huecos" n=sin_informacion as huecos %}{% include "ui/_aviso.html" with variante="warning" texto=huecos %}
+  {% msg_cantidad "est.huecos" sin_informacion as huecos %}{% include "ui/_aviso.html" with variante="warning" texto=huecos %}
 {% endif %}
 
 {% if frecuencias %}
   <section class="flex flex-col gap-2" aria-labelledby="titulo-resumen">
-    <h2 id="titulo-resumen" class="m-0 text-xl font-semibold">{{ consulta.modalidad.nombre }}</h2>
-    <p class="m-0">{{ frecuencias.cantidad_sorteos }} sorteo{{ frecuencias.cantidad_sorteos|pluralize }} considerado{{ frecuencias.cantidad_sorteos|pluralize }}, del {{ frecuencias.primera_fecha|fecha_ar }} al {{ frecuencias.ultima_fecha|fecha_ar }}.</p>
+    <h2 id="titulo-resumen" class="m-0">{{ consulta.modalidad.nombre }}</h2>
+    <p class="m-0">{% msg_cantidad "rot.est_considerados" frecuencias.cantidad_sorteos n=frecuencias.cantidad_sorteos desde=frecuencias.primera_fecha|fecha_ar hasta=frecuencias.ultima_fecha|fecha_ar %}</p>
     {% if numero_consultado %}
-      <p class="m-0 rounded-card border-l-4 border-accent bg-surface p-4 font-medium shadow-1" id="numero-consultado">El {{ numero_consultado.numero|dos_digitos }} salió en {{ numero_consultado.frecuencia }} de {{ frecuencias.cantidad_sorteos }} sorteos considerados ({{ numero_consultado.porcentaje|porcentaje_ar }}).</p>
+      <p class="m-0 rounded-card border-l-4 border-accent bg-surface p-4 font-medium" id="numero-consultado">{% msg_cantidad "rot.est_numero_consultado" frecuencias.cantidad_sorteos numero=numero_consultado.numero|dos_digitos frecuencia=numero_consultado.frecuencia total=frecuencias.cantidad_sorteos porcentaje=numero_consultado.porcentaje|porcentaje_ar %}</p>
     {% endif %}
   </section>
 
   {% include "estadisticas/_grafico.html" %}
 
-  <div class="overflow-hidden rounded-card border border-border bg-surface shadow-1">
+  {# AC-7.4: tabla compacta (32 rem) con la fila del número consultado resaltada entera. #}
+  <div class="w-full max-w-datos overflow-hidden rounded-card border border-border bg-surface" data-tabla-frecuencias>
   <table class="w-full border-collapse text-sm">
-    <caption class="px-3 py-3 text-left font-semibold">Apariciones de cada número en {{ consulta.modalidad.nombre }}</caption>
-    <thead class="bg-muted"><tr>{% for e in encabezados %}{% include "ui/_encabezado_ordenable.html" %}{% endfor %}</tr></thead>
+    <caption class="px-3 py-3 text-left font-semibold">{% msg "rot.est_caption" modalidad=consulta.modalidad.nombre %}</caption>
+    <thead><tr>{% for e in encabezados %}{% include "ui/_encabezado_ordenable.html" %}{% endfor %}</tr></thead>
     <tbody>
       {% for f in filas %}
-        <tr id="frecuencia-{{ f.numero|dos_digitos }}"><th scope="row" class="cifras border-t border-border px-3 py-2 text-left font-semibold{% if f.numero == consulta.numero %} bg-info-soft text-info-on-soft{% endif %}">{{ f.numero|dos_digitos }}</th><td class="cifras border-t border-border px-3 py-2 text-right">{{ f.frecuencia }}</td><td class="cifras border-t border-border px-3 py-2 text-right">{{ f.porcentaje|porcentaje_ar }}</td></tr>
+        <tr id="frecuencia-{{ f.numero|dos_digitos }}"{% if f.numero == consulta.numero %} aria-current="true" class="bg-accent/15"{% endif %}><th scope="row" class="cifras border-t border-border px-3 py-2 text-left font-semibold">{{ f.numero|dos_digitos }}</th><td class="cifras border-t border-border px-3 py-2 text-right">{{ f.frecuencia }}</td><td class="cifras border-t border-border px-3 py-2 text-right">{{ f.porcentaje|porcentaje_ar }}</td></tr>
       {% endfor %}
     </tbody>
   </table>

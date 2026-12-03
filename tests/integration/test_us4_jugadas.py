@@ -53,7 +53,7 @@ class TestRegistro:
         contenido = r.content.decode()
         assert "Jugada registrada" in contenido
         for texto in (
-            "N.º 9001",  # [003] HU-09: columna "Sorteo" de la tabla
+            "N.º 9001",  # [003] HU-09: columna "Sorteo" de la tabla
             "02/03/2025",
             "$ 1.500,50",
             "Revancha",

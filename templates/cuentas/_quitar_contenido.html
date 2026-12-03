@@ -1,0 +1,4 @@
+{% load ui %}{% comment %}
+Confirmacion de "Quitar permiso" ([004] AC-4.4; [005] RN-09, T067): la misma en la página aparte y
+en el diálogo (con scripts, vía HTMX). La arma la vista (cuentas.views_permisos._confirmar_quita).
+{% endcomment %}{% with c=confirmacion %}{% componente "ui/_confirmacion.html" titulo=c.titulo datos=c.datos consecuencia=c.consecuencia accion=c.accion cancelar=c.cancelar accion_url=c.accion_url %}{% csrf_token %}{% campo_idempotencia %}{% endcomponente %}{% endwith %}

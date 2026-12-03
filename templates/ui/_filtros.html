@@ -1,0 +1,43 @@
+{% load ui %}{% comment %}
+Filtros ([005] RN-03, R-06, AC-5.2, AC-5.7, AC-5.9; contracts/componentes.md § 2): generaliza
+FiltrosSorteos. Formulario GET dentro de <details> "Filtros (n)": plegado en el teléfono, abierto si
+hay un error; desde 768 px, desplegado siempre con ::details-content (mejora progresiva, ui/dominio.css).
+Grupos en <fieldset> con leyenda; cada rango "desde/hasta" junto desde 768 px; se aplica solo con
+"Aplicar filtros" (secundario, al pie, a todo el ancho a 360 px), nunca al cambiar un control. Mismo
+marcado que frontend/src/components/filtros.tsx. Parámetro: filtros ({accion, nombre (del formulario de
+búsqueda; "Filtrar sorteos" por omisión), aplicados, abierto,
+grupos: [{leyenda, campos: [{nombre, etiqueta, valor, error, tipo ("select" | "numero" | "fecha"),
+opciones: [(valor, texto)], todos (texto de la opción vacía; "Todos" por omisión)}]}], ocultos: {nombre: valor} (p. ej. el orden de la tabla)}).
+{% endcomment %}<details class="filtros" data-filtros{% if filtros.abierto %} open{% endif %}>
+  <summary data-variante="secundario" class="{% clases 'boton' variante='secundario' %}">{% msg "listado.filtros_n" n=filtros.aplicados %}</summary>
+  {% msg "listado.filtrar_aria" as nombre_form %}
+  <form method="get" action="{{ filtros.accion }}" role="search" aria-label="{{ filtros.nombre|default:nombre_form }}" novalidate data-validar-formulario data-trabajando class="filtros__formulario">
+    {% for nombre, valor in filtros.ocultos.items %}<input type="hidden" name="{{ nombre }}" value="{{ valor }}">{% endfor %}
+    <div class="filtros__grupos">
+      {% for g in filtros.grupos %}
+      <fieldset class="filtros__grupo">
+        <legend>{{ g.leyenda }}</legend>
+        <div class="filtros__campos">
+          {% for c in g.campos %}
+            {% if c.tipo == "fecha" %}{% campo_fecha nombre=c.nombre id="filtro-"|add:c.nombre etiqueta=c.etiqueta valor=c.valor error=c.error %}
+            {% else %}
+            <div class="campo flex min-w-0 flex-col gap-1.5{% if c.error %} campo--error{% endif %}" data-campo="{{ c.nombre }}">
+              <label for="filtro-{{ c.nombre }}" class="font-medium">{{ c.etiqueta }}</label>
+              {% if c.tipo == "select" %}<select id="filtro-{{ c.nombre }}" name="{{ c.nombre }}" class="min-h-control rounded-control border border-border-input bg-surface px-3 text-foreground"{% if c.error %} aria-invalid="true" aria-describedby="filtro-{{ c.nombre }}_error"{% endif %}>
+                {% msg "listado.todos" as t_todos %}<option value="">{{ c.todos|default:t_todos }}</option>
+                {% for valor, texto in c.opciones %}<option value="{{ valor }}"{% if valor == c.valor %} selected{% endif %}>{{ texto }}</option>{% endfor %}
+              </select>
+              {% else %}<input type="text" inputmode="numeric" autocomplete="off" id="filtro-{{ c.nombre }}" name="{{ c.nombre }}" value="{{ c.valor|default:'' }}" class="min-h-control min-w-0 rounded-control border border-border-input bg-surface px-3 text-foreground"{% if c.error %} aria-invalid="true" aria-describedby="filtro-{{ c.nombre }}_error"{% endif %}>{% endif %}
+              {% if c.error %}<p class="error flex items-start gap-1.5 text-sm font-medium text-danger-text" id="filtro-{{ c.nombre }}_error">{% icono "circle-x" clase="mt-0.5 size-4 shrink-0" %}<span>{{ c.error }}</span></p>{% endif %}
+            </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </fieldset>
+      {% endfor %}
+    </div>
+    <div class="flex flex-col md:flex-row md:justify-end">
+      {% msg "listado.aplicar" as texto_aplicar %}{% msg "form.trabajando_consultar" as texto_consultando %}{% include "ui/_boton.html" with texto=texto_aplicar texto_trabajando=texto_consultando variante="secundario" icono="" extra="w-full md:w-auto" %}
+    </div>
+  </form>
+</details>

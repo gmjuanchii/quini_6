@@ -1,5 +1,6 @@
 """US2 — Incorporar, validar y publicar resultados (AC-2.1 a AC-2.14) por las rutas."""
 
+import re
 from datetime import date
 
 import pytest
@@ -27,7 +28,7 @@ FECHA = date(2025, 3, 2)
 
 def _numeros(
     valores=("03", "08", "14", "21", "32", "40"),
-    fuente="Extracto oficial N.º 3215",
+    fuente="Extracto oficial N.º 3215",
     fecha="03/03/2025",
 ):
     datos = {f"n{i}": v for i, v in enumerate(valores, start=1)}
@@ -113,7 +114,10 @@ class TestConcursos:
         c = crear_concurso(1, FECHA)
         cargar_numeros(c, Modalidad.PRIMER_SORTEO, frozenset({1, 2, 3, 4, 5, 6}))
         r = cliente_admin.get(f"{BASE}/")
-        assert r.status_code == 200 and "Publicado" in r.content.decode()
+        # [005] AC-5.5: la columna "Modalidad" resume los bloques en una línea.
+        assert r.status_code == 200 and re.search(
+            r"1 de \d+ bloques publicados", r.content.decode()
+        )
         r = cliente_admin.get(f"{BASE}/1/")
         contenido = r.content.decode()
         assert "Sin cargar" in contenido and "Publicado" in contenido

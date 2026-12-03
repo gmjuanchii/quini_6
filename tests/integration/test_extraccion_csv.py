@@ -83,9 +83,8 @@ def test_ac_5_3_mismo_estado_que_en_la_pantalla(cliente_admin, terminada):
     for estado in por_sorteo.values():
         conteo[estado] = conteo.get(estado, 0) + 1
     resumen = cliente_admin.get(f"{INICIO}{terminada.pk}/").content.decode()
-    assert (
-        f'<th scope="row">No recuperados</th><td>{conteo.get("No recuperado", 0)}</td>' in resumen
-    )
+    # [005] T109, AC-6.4: el resumen es una lista de datos.
+    assert f'<dt>No recuperados</dt><dd>{conteo.get("No recuperado", 0)}</dd>' in resumen
     assert por_sorteo["3423"] == "No recuperado"
 
 

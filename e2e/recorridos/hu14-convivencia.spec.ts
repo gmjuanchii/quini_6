@@ -73,6 +73,8 @@ test("sesión vencida en un formulario de Next.js → 'Volver al formulario' (AC
   await page.getByLabel(/^(Concurso|Sorteo)$/).selectOption({ index: 1 });
   for (const n of ["02", "11", "23", "34", "39", "44"]) await page.getByLabel(n, { exact: true }).check({ force: true });
   await page.getByLabel(/^Costo/).fill("321,00");
+  // Una respuesta en camino (avisos, precarga) volvería a escribir la sesión que se borra.
+  await page.waitForLoadState("networkidle");
   const cookies = await context.cookies();
   await context.clearCookies();
   await context.addCookies(cookies.filter((c) => c.name !== "sessionid"));

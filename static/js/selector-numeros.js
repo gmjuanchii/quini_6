@@ -32,7 +32,9 @@
 
   function actualizarContador() {
     var faltan = MAXIMO - marcadas().length;
-    contador.textContent = faltan > 0 ? texto("msgFaltan", { n: faltan }) : texto("msgCompletos");
+    // [005] AC-1.4: "Falta 1 número" (jugada.faltan_uno) con un solo número por elegir.
+    var clave = faltan === 1 && textos.msgFaltanUno ? "msgFaltanUno" : "msgFaltan";
+    contador.textContent = faltan > 0 ? texto(clave, { n: faltan }) : texto("msgCompletos");
   }
 
   casillas.forEach(function (casilla) {

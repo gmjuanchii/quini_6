@@ -79,7 +79,10 @@ def test_el_listado_ofrece_el_boton_con_los_filtros(cliente_admin, escenario):
     formulario = re.search(
         r'<form method="post" action="[^"]*publicaciones/[^"]*".*?</form>', html, re.S
     )
-    assert formulario and "Publicar sorteos filtrados" in formulario.group(0)
+    # [005] AC-5.4: el botón dice a cuántos sorteos se aplica.
+    assert formulario and re.search(
+        r"Publicar (los \d+ sorteos|el sorteo) filtrados?", formulario.group(0)
+    )
     assert 'name="anio" value="2024"' in formulario.group(0)
     assert 'name="revision" value="listo"' in formulario.group(0)
 
@@ -148,7 +151,7 @@ def test_sin_cotejo_no_confirma(cliente_admin, escenario):
     respuesta = _confirmar(cliente_admin, lote, cotejo=False)
     assert respuesta.status_code == 200
     html = respuesta.content.decode()
-    assert 'id="lote-cotejo_error"' in html and "cotejaste" in html
+    assert 'id="lote-cotejo_error"' in html and "se cotejó" in html  # [005] § 9
     lote.refresh_from_db()
     assert lote.estado == PublicacionLote.Estado.PREPARADA
 
@@ -301,4 +304,5 @@ def test_avance_en_curso_y_aviso_de_terminado_una_sola_vez(cliente_admin, escena
     assert "data-lote-terminado" in html and f"publicaciones/{lote.pk}/" in html
     assert "data-lote-terminado" not in cliente_admin.get(URL).content.decode()
     resumen = cliente_admin.get(f"{PREPARAR}{lote.pk}/").content.decode()
-    assert "Publicados" in resumen and "Volver a sorteos" in resumen
+    # [005] T111: "Volver" está en el encabezado, con el nombre del listado (§ 7).
+    assert "Publicados" in resumen and "Administrar sorteos" in resumen

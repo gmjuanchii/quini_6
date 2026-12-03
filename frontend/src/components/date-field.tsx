@@ -122,6 +122,7 @@ export function DateField({
         }}
       />
       <button
+        data-variante="secundario"
         ref={unirRefs(botonCalendario, botonRef)}
         type="button"
         className={cn("solo-con-scripts", boton({ variante: "secundario" }), "!px-2.5")}

@@ -1,26 +1,36 @@
 {% extends "base.html" %}
 {% load formato_ar ui %}
-{% block titulo %}Mis jugadas{% endblock %}
+{% comment %}
+Mis jugadas ([001] US5; [003] HU-09; [005] HU-06, T108, ui/patrones.md § 3.1, variante sin filtros):
+PageHeader con "Registrar una jugada" como único principal → BarraResultados con el total →
+DataTable con el primer dato (el sorteo) como enlace al detalle, sin "Ver detalle →" → EmptyState
+ticket. Mismo marcado que frontend/src/app/mis-jugadas/page.tsx.
+{% endcomment %}
+{% block titulo %}{% msg "rot.mis_jugadas" %}{% endblock %}
 {% block contenido %}
-<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-  <h1>Mis jugadas</h1>
-  {% if filas %}<a class="{% clases 'boton' variante='principal' %}" href="/mis-jugadas/nueva/">Registrar una jugada</a>{% endif %}
-</div>
+{% msg "rot.registrar_jugada" as t_registrar %}{% msg "rot.mis_jugadas" as t_titulo %}
+{% if filas %}{% encabezado_pagina t_titulo con_ruta=False acciones=acciones %}{% else %}{% encabezado_pagina t_titulo con_ruta=False %}{% endif %}
 {% if filas %}
-  {# [003] HU-09: tabla apilable con los nombres de RN-05 y fila entera clicable (AC-9.3 a AC-9.5). #}
-  <div class="overflow-x-auto rounded-card border border-border bg-surface shadow-1 max-md:overflow-visible max-md:border-0 max-md:bg-transparent max-md:shadow-none">
+  {% include "ui/_barra_resultados.html" with rango=rango %}
+  {# [003] HU-09: tabla apilable con los nombres de RN-05; [005] AC-5.6: el sorteo es el enlace. #}
+  <div class="mt-4 overflow-x-auto rounded-card border border-border bg-surface max-md:overflow-visible max-md:border-0 max-md:bg-transparent">
   <table class="apilable">
-    <caption class="visualmente-oculto">Mis jugadas, de la más reciente a la más antigua</caption>
-    <thead><tr><th scope="col" class="px-3 py-2 text-left">Sorteo</th><th scope="col" class="px-3 py-2 text-left">Fecha del sorteo</th><th scope="col" class="px-3 py-2 text-left">Números</th><th scope="col" class="px-3 py-2 text-left">Aciertos</th><th scope="col" class="px-3 py-2 text-right">Costo</th><th scope="col" class="px-3 py-2"><span class="visualmente-oculto">Acciones</span></th></tr></thead>
+    <caption class="visualmente-oculto">{% msg "rot.caption_jugadas" %}</caption>
+    <thead><tr>
+      <th scope="col" class="{% clases 'columna' 'numero' %}">{% msg "rot.sorteo" %}</th>
+      <th scope="col" class="{% clases 'columna' 'fecha' %}">{% msg "rot.fecha_del_sorteo" %}</th>
+      <th scope="col" class="{% clases 'columna' 'texto' %}">{% msg "rot.numeros" %}</th>
+      <th scope="col" class="{% clases 'columna' 'estado' %}">{% msg "rot.aciertos" %}</th>
+      <th scope="col" class="{% clases 'columna' 'cifra' %}">{% msg "rot.costo" %}</th>
+    </tr></thead>
     <tbody>
       {% for fila in filas %}
-        <tr id="jugada-{{ fila.jugada.pk }}" class="fila-enlace">
-          <td data-rotulo="Sorteo" class="cifras whitespace-nowrap font-semibold">N.º {{ fila.jugada.concurso.numero }}</td>
-          <td data-rotulo="Fecha del sorteo" class="cifras whitespace-nowrap">{{ fila.jugada.concurso.fecha_sorteo|fecha_ar }}</td>
-          <td data-rotulo="Números">{% include "resultados/_bolillas.html" with numeros=fila.jugada.numeros_ordenados rotulo="Números de la jugada" %}<p class="m-0 text-xs text-muted-foreground">Participa en: {{ fila.modalidades|join:", " }}</p></td>
-          <td data-rotulo="Aciertos"><span class="estado resumen {{ fila.estado.clase }}">{{ fila.estado.texto }}</span></td>
-          <td data-rotulo="Costo" class="cifras a-la-derecha whitespace-nowrap">{{ fila.jugada.costo|pesos }}</td>
-          <td class="whitespace-nowrap md:text-right"><a href="/mis-jugadas/{{ fila.jugada.pk }}/" data-enlace-fila class="ver-detalle text-sm font-medium text-primary no-underline hover:underline">{% msg "ext.ver_detalle" %}</a></td>
+        <tr id="jugada-{{ fila.jugada.pk }}">
+          <td data-rotulo="{% msg 'rot.sorteo' %}" class="{% clases 'columna' 'numero' extra='font-semibold' %}"><a href="/mis-jugadas/{{ fila.jugada.pk }}/">{% msg "rot.numero_sorteo" numero=fila.jugada.concurso.numero %}</a></td>
+          <td data-rotulo="{% msg 'rot.fecha_del_sorteo' %}" class="{% clases 'columna' 'fecha' %}">{{ fila.jugada.concurso.fecha_sorteo|fecha_ar }}</td>
+          <td data-rotulo="{% msg 'rot.numeros' %}" class="{% clases 'columna' 'texto' %}">{% msg "rot.numeros_jugada" as t_num %}{% include "resultados/_bolillas.html" with numeros=fila.jugada.numeros_ordenados rotulo=t_num %}<p class="m-0 text-xs text-muted-foreground">{% msg "rot.participa_en" modalidades=fila.modalidades_texto %}</p></td>
+          <td data-rotulo="{% msg 'rot.aciertos' %}" class="{% clases 'columna' 'estado' %}">{% include "ui/_insignia.html" with i=fila.estado.texto|insignia:fila.estado.clase %}</td>
+          <td data-rotulo="{% msg 'rot.costo' %}" class="{% clases 'columna' 'cifra' %}">{{ fila.jugada.costo|pesos }}</td>
         </tr>
       {% endfor %}
     </tbody>

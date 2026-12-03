@@ -7,7 +7,7 @@
 import type { Metadata } from "next";
 
 import { apiServidor } from "@/api/servidor";
-import { BackLink } from "@/components/back-link";
+import { PageHeader } from "@/components/page-header";
 import { Callout } from "@/components/callout";
 import { nuevaClaveIdempotencia } from "@/lib/acciones";
 import { msg } from "@/lib/mensajes";
@@ -47,8 +47,13 @@ export default async function NuevaJugada({
   };
   return (
     <>
-      <BackLink href="/mis-jugadas/" texto={msg("nav.volver_jugadas")} />
-      <h1>{msg("rot.registrar_jugada")}</h1>
+      <PageHeader
+        conRuta={false}
+        niveles={[
+          { texto: msg("rot.mis_jugadas"), href: "/mis-jugadas/" },
+          { texto: msg("rot.registrar_jugada") },
+        ]}
+      />
       <p>{msg("jugada.intro")}</p>
       {errorSorteo && <Callout variante="danger" rol="alert" texto={errorSorteo} />}
       <FormularioJugada

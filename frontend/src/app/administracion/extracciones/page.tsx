@@ -6,6 +6,9 @@
  *
  * Componente de servidor: funciona sin scripts (NFR-007). Con scripts, el avance de la propia
  * extracción se actualiza solo (ProgressPanel, R-10) y "Eliminar" abre el diálogo (ruta interceptada).
+ * [005] HU-05, T098 (ui/patrones.md § 3.1): PageHeader, Filtros con el grupo "Situación" (se aplica
+ * solo con "Aplicar filtros"), BarraResultados con el filtro aplicado de `aplicados_lista` y la fecha
+ * como enlace al detalle (sin "Ver detalle →" ni "ver" en el ⋮).
  */
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
@@ -14,22 +17,22 @@ import Link from "next/link";
 import { apiServidor } from "@/api/servidor";
 import type { components } from "@/api/esquema";
 import { ActionMenu, type OpcionMenu } from "@/components/action-menu";
-import { BackLink } from "@/components/back-link";
-import { RutaNavegacion } from "@/components/ruta-navegacion";
+import { BarraResultados } from "@/components/barra-resultados";
 import { DataTable, type Fila } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
+import { Filtros } from "@/components/filtros";
+import { PageHeader } from "@/components/page-header";
 import { Pagination } from "@/components/pagination";
 import { ProgressPanel } from "@/components/progress-panel";
 import { StatusBadge } from "@/components/status-badge";
 import { boton } from "@/components/ui/variantes";
 import { nuevaClaveIdempotencia } from "@/lib/acciones";
 import { fecha, fechaHora } from "@/lib/formato";
-import { msg } from "@/lib/mensajes";
+import { msg, msgCantidad } from "@/lib/mensajes";
 import { rutaActual, verificarRespuesta } from "@/lib/sesion";
 import { conParametros, encabezados, type Parametros } from "@/lib/tablas";
 import { cn } from "@/lib/utils";
 
-import { FiltroEstado } from "./_componentes/filtro-estado";
 import { FormularioInicio } from "./_componentes/formulario-inicio";
 import { RefrescoEnCurso } from "./_componentes/refresco-en-curso";
 
@@ -52,9 +55,10 @@ function uno(valor: string | string[] | undefined): string | undefined {
   return Array.isArray(valor) ? valor[0] : valor;
 }
 
-/** [003] AC-2.1, AC-2.6: opciones del menú ⋮ ("Eliminar" solo si terminó). */
+/** [003] AC-2.1, AC-2.6: opciones del menú ⋮ ("Eliminar" solo si terminó); [005] AC-5.6: sin
+ * "Ver detalle" (la fecha es el enlace). */
 function opciones(e: Resumen): OpcionMenu[] {
-  const lista: OpcionMenu[] = [{ texto: msg("ext.ver_detalle"), href: `${BASE}${e.id}/` }];
+  const lista: OpcionMenu[] = [];
   if (e.url_csv) {
     lista.push({
       texto: msg("ext.boton_descargar"),
@@ -80,7 +84,6 @@ function fila(e: Resumen): Fila {
   return {
     clave: String(e.id),
     id: `fila-extraccion-${e.id}`,
-    enlace: true,
     className: cn(
       revision && "border-l-4",
       revision && (e.etiqueta.variante === "danger" ? "border-l-danger" : "border-l-warning"),
@@ -89,7 +92,12 @@ function fila(e: Resumen): Fila {
     celdas: {
       fecha: (
         <>
-          {fechaHora(e.iniciada_en)}
+          <Link
+            href={`${BASE}${e.id}/`}
+            className="inline-flex min-h-6 items-center font-semibold text-primary"
+          >
+            {fechaHora(e.iniciada_en)}
+          </Link>
           {revision && (
             <span className="visualmente-oculto"> · {msg("ext.requiere_revision")}</span>
           )}
@@ -101,25 +109,8 @@ function fila(e: Resumen): Fila {
         </span>
       ),
       periodo: msg("rot.periodo_rango", { desde: fecha(e.desde), hasta: fecha(e.hasta) }),
-      estado: (
-        <span className="sobre-fila inline-block">
-          <StatusBadge etiqueta={e.etiqueta} id={e.id} />
-        </span>
-      ),
-      acciones: (
-        <div className="flex items-center justify-between gap-2 md:justify-end">
-          <Link
-            href={`${BASE}${e.id}/`}
-            data-enlace-fila=""
-            className="ver-detalle text-sm font-medium text-primary no-underline hover:underline"
-          >
-            {msg("ext.ver_detalle")}
-          </Link>
-          <span className="sobre-fila">
-            <ActionMenu nombre={e.nombre_acciones} opciones={opciones(e)} />
-          </span>
-        </div>
-      ),
+      estado: <StatusBadge etiqueta={e.etiqueta} id={e.id} />,
+      acciones: <ActionMenu nombre={e.nombre_acciones} opciones={opciones(e)} />,
     },
   };
 }
@@ -144,6 +135,11 @@ export default async function ExtraccionHistorica({
   const propia = datos.en_curso_propia;
   const filtro = ETIQUETAS.find(([slug]) => slug === datos.filtro);
   const nombreFiltro = filtro ? msg(filtro[1]) : "";
+  // [005] RN-04: el filtro aplicado se quita con un enlace (mismo cálculo que Django).
+  const aplicados = (datos.aplicados_lista ?? []).map((f) => ({
+    texto: f.texto,
+    quitar: `${BASE}${f.quitar}`,
+  }));
 
   // Parámetros que se conservan en orden, filtro, página y atajos (AC-9.2).
   const parametros: Parametros = {
@@ -160,15 +156,13 @@ export default async function ExtraccionHistorica({
 
   return (
     <>
-      <RutaNavegacion
+      <PageHeader
         niveles={[
           { texto: msg("adm.titulo"), href: "/administracion/" },
           { texto: msg("adm.opcion_sorteos"), href: "/administracion/concursos/" },
-          { texto: msg("adm.extraer") },
+          { texto: msg("ext.titulo") },
         ]}
       />
-      <BackLink href="/administracion/concursos/" texto={msg("nav.volver_sorteos")} />
-      <h1>{msg("ext.titulo")}</h1>
       <div id="pantalla-extracciones" className="flex flex-col gap-4">
         {propia ? (
           <>
@@ -181,7 +175,11 @@ export default async function ExtraccionHistorica({
               })}
             />
             <p>
-              <Link className={boton({ variante: "secundario" })} href={`${BASE}${propia.id}/`}>
+              <Link
+                data-variante="secundario"
+                className={boton({ variante: "secundario" })}
+                href={`${BASE}${propia.id}/`}
+              >
                 {msg("rot.ver_en_curso")}
               </Link>
             </p>
@@ -198,70 +196,77 @@ export default async function ExtraccionHistorica({
           />
         )}
 
-        <h2 className="mt-4 text-2xl font-semibold">{msg("ext.anteriores")}</h2>
+        <h2 className="m-0 mt-4">{msg("ext.anteriores")}</h2>
 
-        {/* [003] AC-1.4, FR-003: filtro por estado en la dirección (funciona sin scripts). */}
-        <form method="get" action={BASE} className="flex flex-wrap items-end gap-3" noValidate>
-          {parametros.orden && <input type="hidden" name="orden" value={parametros.orden} />}
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="filtro-estado" className="font-medium">
-              {msg("ext.filtro_estado")}
-            </label>
-            <FiltroEstado
-              id="filtro-estado"
-              valor={datos.filtro ?? ""}
-              opciones={[
-                { valor: "", texto: msg("ext.filtro_todos") },
-                ...ETIQUETAS.map(([slug, clave]) => ({ valor: slug, texto: msg(clave) })),
-              ]}
-            />
-          </div>
-          <button type="submit" className={boton({ variante: "secundario" })}>
-            {msg("ext.filtrar")}
-          </button>
-          {filtro && (
-            <p
-              className="flex min-h-control items-center text-sm text-muted-foreground"
-              role="status"
-            >
-              {msg("ext.filtro_aplicado", { filtro: nombreFiltro })}
-            </p>
-          )}
-        </form>
+        {/* [005] AC-5.7: se aplica solo con "Aplicar filtros" (UX-FIL-04), sin scripts igual. */}
+        <Filtros
+          datos={{
+            accion: BASE,
+            nombre: msg("ext.anteriores"),
+            aplicados: filtro ? 1 : 0,
+            abierto: false,
+            ocultos: parametros.orden ? { orden: parametros.orden } : {},
+            grupos: [
+              {
+                leyenda: msg("filtros.grupo_situacion"),
+                campos: [
+                  {
+                    nombre: "estado",
+                    etiqueta: msg("ext.filtro_estado"),
+                    tipo: "select",
+                    valor: datos.filtro ?? "",
+                    todos: msg("ext.filtro_todos"),
+                    opciones: ETIQUETAS.map(([slug, clave]) => ({
+                      valor: slug,
+                      texto: msg(clave),
+                    })),
+                  },
+                ],
+              },
+            ],
+          }}
+        />
 
         {datos.elementos.length > 0 ? (
           <>
             {otrasEnCurso && <RefrescoEnCurso />}
+            <BarraResultados
+              rango={msgCantidad("ext.rango", datos.total, {
+                desde: datos.desde ?? 0,
+                hasta: datos.hasta ?? 0,
+                total: datos.total,
+              })}
+              aplicados={aplicados}
+              quitarTodos={BASE}
+            />
             <DataTable
               titulo={msg("ext.anteriores")}
               encabezados={encabezados(
                 parametros,
                 [
-                  { id: "fecha", texto: msg("ext.col_fecha"), ordenable: true },
+                  { id: "fecha", texto: msg("ext.col_fecha"), ordenable: true, tipo: "fecha" },
                   { id: "ejecutada_por", texto: msg("rot.ejecutada_por") },
-                  { id: "periodo", texto: msg("rot.periodo"), ordenable: true },
-                  { id: "estado", texto: msg("rot.estado"), ordenable: true },
+                  { id: "periodo", texto: msg("rot.periodo"), ordenable: true, tipo: "fecha" },
+                  { id: "estado", texto: msg("rot.estado"), ordenable: true, tipo: "estado" },
                 ],
                 datos.orden,
               )}
               filas={datos.elementos.map(fila)}
-              clasesCelda={{
-                fecha: "cifras !text-left",
-                periodo: "cifras !text-left",
-                acciones: "whitespace-nowrap md:text-right",
-              }}
               columnaAcciones={msg("rot.acciones")}
-              className="rounded-card border border-border bg-surface shadow-1 max-md:-mx-4 max-md:overflow-x-clip max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:px-4 max-md:shadow-none"
+              className="rounded-card border border-border bg-surface max-md:-mx-4 max-md:overflow-x-clip max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:px-4 max-md:shadow-none"
             />
             <Pagination pagina={datos.pagina} paginas={datos.paginas} parametros={parametros} />
           </>
         ) : filtro ? (
-          <EmptyState
-            variante="sin_resultados"
-            titulo={msg("vacio.filtro.titulo")}
-            explicacion={msg("vacio.filtro.explicacion", { filtro: nombreFiltro })}
-            limpiarHref={BASE}
-          />
+          <>
+            <BarraResultados rango="" aplicados={aplicados} />
+            <EmptyState
+              variante="sin_resultados"
+              titulo={msg("vacio.filtro.titulo")}
+              explicacion={msg("vacio.filtro.explicacion", { filtro: nombreFiltro })}
+              limpiarHref={BASE}
+            />
+          </>
         ) : (
           <EmptyState
             variante="sin_datos"

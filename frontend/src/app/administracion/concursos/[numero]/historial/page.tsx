@@ -1,14 +1,16 @@
 /**
  * Historial de cambios de un sorteo en Next.js ([001] US7; [003] FR-041, pantalla 6): el mismo
- * contenido que `templates/resultados/admin/historial.html`.
+ * contenido que `templates/resultados/admin/historial.html` ([005] T111: PageHeader, tipos de
+ * columna y el estado vacío común).
  */
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 
 import type { components } from "@/api/esquema";
-import { BackLink } from "@/components/back-link";
-import { RutaNavegacion } from "@/components/ruta-navegacion";
+import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
+import { columna } from "@/components/ui/variantes";
 import { fechaHora } from "@/lib/formato";
 import { msg } from "@/lib/mensajes";
 
@@ -32,7 +34,8 @@ export default async function Historial({ params }: { params: Promise<{ numero: 
           {c.accion}
           {c.origen && (
             <p className="m-0 text-sm text-muted-foreground" data-origen-cambio="">
-              {msg("carga.origen_archivo")}: <span className="break-all">{c.origen.archivo}</span>
+              {msg("carga.origen_archivo")}:{" "}
+              <span className="contenido-usuario">{c.origen.archivo}</span>
               {" · "}
               {msg("carga.origen_version")}: {c.origen.version_contrato}
             </p>
@@ -43,50 +46,58 @@ export default async function Historial({ params }: { params: Promise<{ numero: 
     [msg("rot.adm_modalidad_bloque"), (c) => c.modalidad_y_bloque],
     [msg("rot.adm_valor_anterior"), (c) => c.valor_anterior],
     [msg("rot.adm_valor_nuevo"), (c) => c.valor_nuevo],
-    [msg("rot.adm_autor"), (c) => c.autor],
-    [msg("rot.adm_motivo"), (c) => c.motivo],
+    [msg("rot.adm_autor"), (c) => <span className="contenido-usuario">{c.autor}</span>],
+    [msg("rot.adm_motivo"), (c) => <span className="contenido-usuario">{c.motivo}</span>],
     [msg("rot.fuente"), (c) => c.fuente],
   ];
+  // [005] T111, AC-6.9 (ui/patrones.md § 3.2 y § 4.6), como historial.html.
   return (
     <>
-      <RutaNavegacion
+      <PageHeader
         niveles={[
           { texto: msg("adm.titulo"), href: "/administracion/" },
           { texto: msg("adm.opcion_sorteos"), href: "/administracion/concursos/" },
-          { texto: msg("rot.sorteo_numero", { numero: numero }), href: `${BASE}/${numero}/` },
-          { texto: msg("rot.adm_ver_historial") },
+          { texto: msg("rot.sorteo_numero", { numero }), href: `${BASE}/${numero}/` },
+          { texto: msg("rot.adm_historial_titulo", { numero }) },
         ]}
       />
-      <BackLink href={`${BASE}/${numero}/`} texto={msg("rot.sorteo_numero", { numero })} />
-      <h1>{msg("rot.adm_historial_titulo", { numero })}</h1>
       {cambios.length > 0 ? (
-        <table className="apilable">
-          <caption>{msg("rot.adm_historial_caption")}</caption>
-          <thead>
-            <tr>
-              {columnas.map(([t]) => (
-                <th key={t} scope="col">
-                  {t}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {cambios.map((c, i) => (
-              <tr key={i}>
-                {columnas.map(([t, valor]) => (
-                  <td key={t} data-rotulo={t}>
-                    {valor(c)}
-                  </td>
+        <div className="overflow-x-auto rounded-card border border-border bg-surface max-md:overflow-visible max-md:border-0 max-md:bg-transparent">
+          <table className="apilable">
+            <caption className="visualmente-oculto">{msg("rot.adm_historial_caption")}</caption>
+            <thead>
+              <tr>
+                {columnas.map(([t], j) => (
+                  <th
+                    key={t}
+                    scope="col"
+                    className={columna({ tipo: j === 0 ? "fecha" : "texto" })}
+                  >
+                    {t}
+                  </th>
                 ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      ) : (
-        <div className="rounded-card bg-surface px-6 py-8 text-center text-muted-foreground shadow-1">
-          <p>{msg("rot.adm_sin_cambios")}</p>
+            </thead>
+            <tbody>
+              {cambios.map((c, i) => (
+                <tr key={i}>
+                  {columnas.map(([t, valor], j) => (
+                    <td
+                      key={t}
+                      data-rotulo={t}
+                      className={columna({ tipo: j === 0 ? "fecha" : "texto" })}
+                    >
+                      {valor(c)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
+      ) : (
+        // [005] AC-6.9: el estado vacío común.
+        <EmptyState icono="circle-dashed" titulo={msg("rot.adm_sin_cambios")} />
       )}
     </>
   );

@@ -361,7 +361,7 @@ def encabezado_roto() -> bytes:
 
 
 def anual_3_0(cantidad: int = 114) -> bytes:
-    """Archivo anual habitual: ≈ 110 sorteos, ≈ 1,1 MB (SC-008)."""
+    """Archivo anual habitual: ≈ 110 sorteos, ≈ 1,1 MB (SC-008)."""
     return a_bytes(csv_3_0(*(sorteo_recuperado(3000 + i) for i in range(cantidad))))
 
 

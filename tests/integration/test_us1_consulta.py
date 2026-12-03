@@ -46,7 +46,7 @@ class TestUltimosResultados:
         c = crear_concurso(3215, date(2025, 3, 2), modalidades=[PS])
         cargar_numeros(c, PS, frozenset({40, 7, 3, 21, 14, 32}))
         contenido = _texto(client, "/resultados/")
-        assert "Sorteo N.º 3215" in contenido
+        assert "Sorteo N.º 3215" in contenido
         assert "02/03/2025" in contenido
         posiciones = [contenido.index(f">{n}<") for n in ("03", "07", "14", "21", "32", "40")]
         assert posiciones == sorted(posiciones)
@@ -58,10 +58,10 @@ class TestUltimosResultados:
         crear_concurso(3216, date(2025, 3, 5))
         contenido = _texto(client, "/resultados/")
         bloque_pendiente = contenido[contenido.index('id="concurso-actual"') :]
-        assert "Sorteo N.º 3216" in bloque_pendiente[:400]
-        assert "Resultados pendientes" in bloque_pendiente[:600]
+        assert "Sorteo N.º 3216" in bloque_pendiente[:400]
+        assert "Resultados pendientes" in bloque_pendiente[:1500]  # [005]: insignia con icono
         bloque_ultimos = contenido[contenido.index('id="ultimos-resultados"') :]
-        assert "Sorteo N.º 3215" in bloque_ultimos[:400]
+        assert "Sorteo N.º 3215" in bloque_ultimos[:400]
 
 
 class TestBusquedas:
@@ -80,13 +80,13 @@ class TestBusquedas:
     def test_ac_1_4_numero_inexistente(self, client):
         crear_concurso(3215, date(2025, 3, 2))
         contenido = _texto(client, "/resultados/buscar/?numero=9999")
-        assert mensaje("resultados.concurso_inexistente", N=9999) in contenido
+        assert mensaje("busqueda.sin_sorteo", N=9999) in contenido  # [005] AC-7.2
         assert "3215" not in contenido
 
     def test_p07_fecha_sin_concursos(self, client):
         crear_concurso(3215, date(2025, 3, 2))
         contenido = _texto(client, "/resultados/buscar/?fecha=01/01/2025")
-        assert mensaje("resultados.fecha_sin_concursos", fecha="01/01/2025") in contenido
+        assert mensaje("busqueda.sin_fecha", fecha="01/01/2025") in contenido  # [005] AC-7.2
         assert "3215" not in contenido
 
     # [003] R-07: "fecha=2025-03-02" ya no es inválida: sin scripts el calendario del navegador
@@ -185,7 +185,10 @@ class TestPremios:
         contenido = _texto(client, "/resultados/1/")
         assert "0 ganadores" in contenido
         assert "$ 1.000.000,00" in contenido
-        assert contenido.count("Pozo vacante o acumulado") == 1
+        # [005] AC-6.5: el pozo es una columna de la tabla de premios (solo en la modalidad que
+        # lo tiene) y el importe aparece una sola vez.
+        assert "Pozo vacante o acumulado" in contenido
+        assert contenido.count("$ 1.000.000,00") == 1
 
 
 class TestRevisionYCorreccion:
@@ -261,8 +264,8 @@ class TestPremioExtraYFuente:
             c,
             PS,
             frozenset({1, 2, 3, 4, 5, 6}),
-            fuente=("Extracto oficial N.º 3215", date(2025, 3, 3)),
+            fuente=("Extracto oficial N.º 3215", date(2025, 3, 3)),
         )
         contenido = _texto(client, "/resultados/1/")
-        assert "Extracto oficial N.º 3215" in contenido
+        assert "Extracto oficial N.º 3215" in contenido
         assert "03/03/2025" in contenido

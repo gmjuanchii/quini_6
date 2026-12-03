@@ -57,7 +57,7 @@ export function FormularioCuenta({
       <form
         method="post"
         action={estado.reanudar.ruta}
-        className="flex flex-col gap-5 rounded-card border border-border bg-surface p-6 shadow-1"
+        className="flex flex-col gap-5 rounded-card border border-border bg-surface p-6"
         data-volver-formulario=""
       >
         <Callout variante="success" rol="status" texto={msg("cuenta.volver_formulario_texto")} />
@@ -74,7 +74,7 @@ export function FormularioCuenta({
     <form
       action={enviar}
       noValidate
-      className="flex flex-col gap-5 rounded-card border border-border bg-surface p-6 shadow-1"
+      className="flex flex-col gap-5 rounded-card border border-border bg-surface p-6"
       onBlur={(e) => {
         // [003] AC-6.4, FR-033: el mensaje junto al campo al salir de él (Django lo repite). Un
         // campo vacío no se marca al salir: "Falta…" se informa al enviar (y así el formulario no

@@ -10,7 +10,7 @@ error, que permanecen; todos se cierran con el botón "Cerrar aviso". No roban e
   <div class="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-card border-l-4 bg-surface p-4 text-sm text-foreground shadow-2" data-aviso-toast>
     <span data-icono></span>
     <div class="min-w-0 flex-1"><p data-texto></p><a data-enlace class="font-medium" hidden>{% msg "ext.ver_detalle" %}</a></div>
-    <button type="button" data-cerrar class="{% clases 'boton' variante='fantasma' tamano='sm' extra='-m-2 min-w-9 px-2' %}" aria-label="{% msg 'aviso.cerrar' %}">{% icono "x" clase="size-4" %}</button>
+    <button data-variante="fantasma" type="button" data-cerrar class="{% clases 'boton' variante='fantasma' tamano='sm' extra='-m-2 min-w-9 px-2' %}" aria-label="{% msg 'aviso.cerrar' %}">{% icono "x" clase="size-4" %}</button>
   </div>
 </template>
 <template id="icono-aviso-success">{% icono "circle-check" clase="size-5 shrink-0 text-success-icon" %}</template>

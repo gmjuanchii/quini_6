@@ -6,6 +6,8 @@ no publicada (Borrador u Observado) nunca sale de este módulo con sus valores (
 
 from __future__ import annotations
 
+from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date
 
@@ -142,6 +144,18 @@ TEXTO_COMPLETITUD = {
     "INCOMPLETO": "Incompleto",
     "COMPLETO": "Completo",
 }
+#: [005] RN-05, AC-6.6, ui/patrones.md § 4.5: la completitud es la misma insignia en todas las
+#: pantallas (panel, detalle público, listados); igual que ``insigniaCompletitud`` de Next.js.
+VARIANTE_COMPLETITUD = {
+    "COMPLETO": ("success", "circle-check"),
+    "INCOMPLETO": ("neutral", "circle-dashed"),
+    "SIN_RESULTADOS": ("neutral", "circle-dashed"),
+}
+
+
+def insignia_completitud(codigo: str) -> dict:
+    variante, icono = VARIANTE_COMPLETITUD[codigo]
+    return {"texto": TEXTO_COMPLETITUD[codigo], "variante": variante, "icono": icono}
 
 
 def tiene_publicaciones(concurso: Concurso) -> bool:
@@ -288,6 +302,12 @@ class ModalidadPublica:
     @property
     def premios_publicados(self) -> bool:
         return self.estado_premios.publicado
+
+    @property
+    def con_pozo(self) -> bool:
+        """[005] AC-6.5: la tabla de premios lleva la columna del pozo si alguna categoría
+        lo tiene."""
+        return any(c.pozo_vacante_acumulado is not None for c in self.categorias)
 
     @property
     def texto_estado_numeros(self) -> str:
@@ -817,6 +837,13 @@ class ResumenSorteo:
         return [b for _, bloques in self.modalidades for b in bloques]
 
     @property
+    def resumen_modalidades(self):
+        """[005] AC-5.5, R-04: el resumen de una línea de la columna "Modalidad"."""
+        from dominio.resumen_modalidades import resumir
+
+        return resumir((b.estado, b.correccion_en_preparacion) for b in self.bloques)
+
+    @property
     def completitud(self) -> str:
         publicados = [b.estado.publicado for b in self.bloques]
         if not publicados or not any(publicados):
@@ -902,7 +929,7 @@ TAMANO_PAGINA_SORTEOS = 50
 PRESENTACION_REVISION = {
     "con_errores": ("revision-error", "circle-x"),
     "individual": ("revision-individual", "triangle-alert"),
-    "con_advertencias": ("revision-advertencia", "info"),
+    "con_advertencias": ("revision-advertencia", "triangle-alert"),  # [005] § 4.5
     "listo": ("revision-listo", "circle-check"),
     "sin_pendientes": ("revision-sin-pendientes", "circle-dashed"),
 }
@@ -953,6 +980,50 @@ def texto_resumen_filtros(filtros) -> str:
             valores = {"revision": MENSAJES[valores["revision"].clave].lower()}
         partes.append(mensaje(clave, **valores))
     return mensaje("listado.resumen", filtros=" · ".join(partes)) if partes else ""
+
+
+#: [005] R-05: rótulo de cada filtro de "Administrar sorteos", en el orden del formulario.
+ROTULOS_FILTROS = {
+    "anio": "listado.anio",
+    "numero_desde": "listado.numero_desde",
+    "numero_hasta": "listado.numero_hasta",
+    "fecha_desde": "listado.fecha_desde",
+    "fecha_hasta": "listado.fecha_hasta",
+    "estado": "listado.estado",
+    "revision": "listado.revision",
+}
+
+
+def filtros_aplicados_sorteos(leidos, parametros, anios: Iterable[int]) -> list:
+    """[005] HU-05, RN-04, R-05: los filtros válidos aplicados, cada uno con su enlace para
+    quitarlo (``quini6.tablas.filtros_aplicados``). La usan la vista y la API, así las dos
+    interfaces muestran lo mismo. Con un filtro inválido ([004] AC-6.8) quedan solo los válidos:
+    los demás se vuelven a leer sin los campos con error."""
+    from dominio.filtros_sorteos import ErroresFiltros, FiltrosSorteos, leer_filtros
+    from dominio.mensajes import MENSAJES
+    from quini6.tablas import filtros_aplicados
+    from quini6.templatetags.formato_ar import fecha_ar
+
+    if isinstance(leidos, ErroresFiltros):
+        validos = {k: v for k, v in leidos.valores.items() if k not in leidos.por_campo}
+        leidos = leer_filtros(validos, anios)
+        if not isinstance(leidos, FiltrosSorteos):
+            return []
+    valores: dict[str, str] = {}
+    for campo in ROTULOS_FILTROS:
+        valor = getattr(leidos, campo)
+        if valor is None:
+            continue
+        if campo in ("fecha_desde", "fecha_hasta"):
+            valores[campo] = fecha_ar(valor)
+        elif campo == "estado":
+            valores[campo] = TEXTO_COMPLETITUD[valor]
+        elif campo == "revision":
+            valores[campo] = MENSAJES[valor.clave]
+        else:
+            valores[campo] = str(valor)
+    rotulos = {campo: MENSAJES[clave] for campo, clave in ROTULOS_FILTROS.items()}
+    return filtros_aplicados(parametros, rotulos, valores)
 
 
 def opciones_estado() -> list[tuple[str, str]]:
@@ -1013,7 +1084,6 @@ def ids_filtrados(filtros, hoy: date | None = None) -> tuple[list[int], dict, di
     Año, número y fecha van a la base. "Estado" usa ``resumen_por_bloque``; "Revisión" evalúa
     solo los sorteos con bloques pendientes. Devuelve también los resúmenes y las revisiones ya
     calculados (para no repetirlos al armar la página)."""
-    from resultados.servicios import revision_de_sorteos
 
     ids = list(_sorteos_filtrados(filtros).values_list("id", flat=True))
     resumenes: dict = {}
@@ -1023,14 +1093,29 @@ def ids_filtrados(filtros, hoy: date | None = None) -> tuple[list[int], dict, di
         if filtros.estado is not None:
             ids = [i for i in ids if resumenes[i].completitud == filtros.estado]
         if filtros.revision is not None:
-            from dominio.revision_sorteo import SIN_PENDIENTES
-
-            pendientes = [i for i in ids if resumenes[i].tiene_pendientes]
-            revisiones = revision_de_sorteos(pendientes, hoy)
-            ids = [
-                i for i in ids if revisiones.get(i, SIN_PENDIENTES).situacion is filtros.revision
-            ]
+            situaciones, revisiones = _situaciones_revision(ids, resumenes, hoy)
+            ids = [i for i in ids if situaciones[i] is filtros.revision]
     return ids, resumenes, revisiones
+
+
+def _situaciones_revision(ids, resumenes, hoy) -> tuple[dict, dict]:
+    """[004] RN-22, [005] R-09: la situación de revisión de cada sorteo; solo se evalúan los que
+    tienen bloques pendientes. La usan el filtro "Revisión" y el conteo de la entrada (HU-11)."""
+    from dominio.revision_sorteo import SIN_PENDIENTES
+    from resultados.servicios import revision_de_sorteos
+
+    pendientes = [i for i in ids if resumenes[i].tiene_pendientes]
+    revisiones = revision_de_sorteos(pendientes, hoy)
+    return {i: revisiones.get(i, SIN_PENDIENTES).situacion for i in ids}, revisiones
+
+
+def conteo_revision(hoy: date | None = None) -> Counter:
+    """[005] HU-11, R-09, T150: cuántos sorteos hay en cada situación de revisión, con la **misma**
+    evaluación que el filtro "Revisión" del listado (AC-11.2: el total coincide por construcción).
+    Se calcula en cada consulta; nada se guarda (NFR-006)."""
+    ids = list(Concurso.objects.values_list("id", flat=True))
+    situaciones, _ = _situaciones_revision(ids, resumen_por_bloque(ids), hoy)
+    return Counter(situaciones.values())
 
 
 def listado_admin(filtros, pagina, hoy: date | None = None):

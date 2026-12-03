@@ -57,6 +57,9 @@ class PaginaCargas(Schema):
     tiene_anterior: bool
     tiene_siguiente: bool
     limites: LimitesCarga
+    # [005] contracts/api.md § 2.6 (T099): posición del primero y del último (0 sin elementos).
+    desde: int = 0
+    hasta: int = 0
 
 
 class ErrorFilaDTO(Schema):
@@ -254,6 +257,8 @@ def listar(request, pagina: str = "1"):
         "pagina": resultado.pagina,
         "paginas": resultado.paginas,
         "total": resultado.total,
+        "desde": resultado.desde,
+        "hasta": resultado.hasta,
         "tiene_anterior": resultado.tiene_anterior,
         "tiene_siguiente": resultado.tiene_siguiente,
         "limites": limites(),

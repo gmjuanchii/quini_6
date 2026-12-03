@@ -3,7 +3,9 @@
  * HU-06, HU-07): el mismo listado que `templates/resultados/admin/listado.html`, con
  * `GET /api/v1/admin/sorteos/listado/` (50 por página, filtros en la dirección y columna "Revisión").
  * Con un filtro inválido Django responde 422 por campo: se muestran los errores junto a cada campo y
- * el listado sin filtrar (FR-032).
+ * el listado sin filtrar (FR-032). [005] HU-05, T096 (ui/patrones.md § 3.1): PageHeader con "Extraer
+ * sorteo" y "Cargar sorteo" secundarios, Filtros en tres grupos, BarraResultados (filtros aplicados de
+ * `aplicados_lista`), tipos de columna y el resumen de "Modalidad" de la API, en una línea.
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -14,24 +16,30 @@ import { ActionMenu } from "@/components/action-menu";
 import { BotonEnviar } from "@/components/boton-enviar";
 import { Callout } from "@/components/callout";
 import { EmptyState } from "@/components/empty-state";
-import { FiltrosSorteos, type CampoFiltro, type DatosFiltros } from "@/components/filtros-sorteos";
-import { InsigniaRevision } from "@/components/insignia-revision";
+import { BarraResultados } from "@/components/barra-resultados";
+import { Filtros, type DatosFiltrosGenericos } from "@/components/filtros";
+import { PageHeader } from "@/components/page-header";
 import { Pagination } from "@/components/pagination";
-import { RutaNavegacion } from "@/components/ruta-navegacion";
-import { boton } from "@/components/ui/variantes";
+import { insigniaCompletitud } from "@/app/resultados/_componentes/resultados";
+import { Insignia, InsigniaRevision } from "@/components/status-badge";
+import { boton, columna } from "@/components/ui/variantes";
 import { nuevaClaveIdempotencia } from "@/lib/acciones";
 import { fecha } from "@/lib/formato";
-import { msg } from "@/lib/mensajes";
+import { type ClaveMensaje, msg, msgCantidad } from "@/lib/mensajes";
 import { verificarRespuesta } from "@/lib/sesion";
 import { conParametros, type Parametros } from "@/lib/tablas";
 import { cn } from "@/lib/utils";
 
-import { API, BASE, type BloqueAdmin } from "./_componentes/comunes";
+import { API, BASE } from "./_componentes/comunes";
 import { prepararLote } from "./acciones-ampliacion";
 
 export const metadata: Metadata = { title: msg("admin.titulo_listado") };
 
 type Listado = components["schemas"]["ListadoSorteosAdminDTO"];
+
+type CampoFiltro =
+  "anio" | "numero_desde" | "numero_hasta" | "fecha_desde" | "fecha_hasta" | "estado" | "revision";
+type FiltroAplicadoApi = components["schemas"]["FiltroAplicadoDTO"];
 
 const CAMPOS: CampoFiltro[] = [
   "anio",
@@ -46,6 +54,7 @@ const CAMPOS: CampoFiltro[] = [
 type Problema = {
   errores?: { campo: string; mensaje: string }[];
   opciones?: Listado["opciones"];
+  aplicados_lista?: FiltroAplicadoApi[];
 };
 
 function uno(valor: string | string[] | undefined): string {
@@ -57,10 +66,47 @@ async function pedir(parametros: Parametros) {
   return llamarApi("GET", `${API}/listado/${consulta === "?" ? "" : consulta}`);
 }
 
-function Estado({ b }: { b: BloqueAdmin | undefined }) {
-  if (!b) return null;
-  return <span className={cn("estado", b.estado.clase)}>{b.estado.texto}</span>;
+/** [005] AC-5.5: el resumen en una línea; cada "·" aparte y oculto al lector; color por tono. */
+function ResumenModalidades({ texto, tono }: { texto: string; tono: "neutral" | "warning" }) {
+  return (
+    <span
+      className={cn("text-sm", tono === "warning" ? "text-warning-text" : "text-muted-foreground")}
+      data-resumen-modalidades=""
+      data-tono={tono}
+    >
+      {texto.split(" · ").map((parte, i) => (
+        <span key={parte}>
+          {i > 0 ? (
+            <>
+              {" "}
+              <span aria-hidden="true">·</span>{" "}
+            </>
+          ) : null}
+          <span>{parte}</span>
+        </span>
+      ))}
+    </span>
+  );
 }
+
+const ACCIONES = (
+  <>
+    <Link
+      href="/administracion/extracciones/"
+      data-variante="secundario"
+      className={boton({ variante: "secundario", className: "w-full md:w-auto" })}
+    >
+      <span>{msg("adm.extraer")}</span>
+    </Link>
+    <Link
+      href="/administracion/cargas/"
+      data-variante="secundario"
+      className={boton({ variante: "secundario", className: "w-full md:w-auto" })}
+    >
+      <span>{msg("admin.crear")}</span>
+    </Link>
+  </>
+);
 
 export default async function ListadoSorteos({
   searchParams,
@@ -70,12 +116,14 @@ export default async function ListadoSorteos({
   const sp = await searchParams;
   const pedidos: Parametros = Object.fromEntries(CAMPOS.map((c) => [c, uno(sp[c]).trim()]));
   let { response, datos } = await pedir({ ...pedidos, pagina: uno(sp.pagina) });
-  let errores: DatosFiltros["errores"] = {};
+  let errores: Partial<Record<CampoFiltro, string>> = {};
+  let aplicadosValidos: FiltroAplicadoApi[] | null = null;
   if (response.status === 422) {
     const problema = datos as Problema;
     errores = Object.fromEntries(
       (problema.errores ?? []).map((e) => [e.campo as CampoFiltro, e.mensaje]),
     );
+    aplicadosValidos = problema.aplicados_lista ?? [];
     ({ response, datos } = await pedir({}));
   }
   await verificarRespuesta(response);
@@ -91,41 +139,77 @@ export default async function ListadoSorteos({
         CAMPOS.map((c) => [c, filtros[c] == null ? "" : String(filtros[c])]).filter(([, v]) => v),
       );
   const volver = `${BASE}/${conParametros({ ...parametros, pagina: String(pagina.pagina) })}`;
-  const datosFiltros: DatosFiltros = {
+  const valores = conErrores ? pedidos : parametros;
+  const campo = (
+    nombre: CampoFiltro,
+    clave: ClaveMensaje,
+    tipo: "select" | "numero" | "fecha",
+    lista?: { valor: string; texto: string }[],
+  ) => ({
+    nombre,
+    etiqueta: msg(clave),
+    tipo,
+    valor: valores[nombre] ?? "",
+    error: errores[nombre],
+    opciones: lista,
+  });
+  // [005] RN-03, R-06: los mismos tres grupos que `_formulario_filtros` de Django.
+  const datosFiltros: DatosFiltrosGenericos = {
     accion: `${BASE}/`,
-    valores: conErrores ? pedidos : parametros,
-    errores,
     aplicados: conErrores ? 0 : filtros.aplicados,
-    resumen: conErrores ? "" : filtros.resumen_texto,
-    anios: opciones.anios,
-    estados: opciones.estados,
-    revisiones: opciones.revisiones,
+    abierto: conErrores,
+    grupos: [
+      {
+        leyenda: msg("filtros.grupo_sorteo"),
+        campos: [
+          campo(
+            "anio",
+            "listado.anio",
+            "select",
+            opciones.anios.map((a) => ({ valor: String(a), texto: String(a) })),
+          ),
+          campo("numero_desde", "listado.numero_desde", "numero"),
+          campo("numero_hasta", "listado.numero_hasta", "numero"),
+        ],
+      },
+      {
+        leyenda: msg("filtros.grupo_fecha"),
+        campos: [
+          campo("fecha_desde", "listado.fecha_desde", "fecha"),
+          campo("fecha_hasta", "listado.fecha_hasta", "fecha"),
+        ],
+      },
+      {
+        leyenda: msg("filtros.grupo_situacion"),
+        campos: [
+          campo("estado", "listado.estado", "select", opciones.estados),
+          campo("revision", "listado.revision", "select", opciones.revisiones),
+        ],
+      },
+    ],
   };
+  // [005] RN-04, AC-5.3: cada filtro aplicado se quita con un enlace al mismo listado.
+  const aplicados = (aplicadosValidos ?? filtros.aplicados_lista ?? []).map((f) => ({
+    texto: f.texto,
+    quitar: `${BASE}/${f.quitar}`,
+  }));
+  const rango = msgCantidad("listado.rango", pagina.total, {
+    desde: pagina.desde,
+    hasta: pagina.hasta,
+    total: pagina.total,
+  });
 
   return (
     <>
-      <RutaNavegacion
+      {/* [005] AC-5.1, [004] AC-3.2: "Extraer sorteo" y "Cargar sorteo" secundarios e iguales
+          (la pantalla no tiene principal, RN-01). */}
+      <PageHeader
         niveles={[
           { texto: msg("adm.titulo"), href: "/administracion/" },
           { texto: msg("adm.opcion_sorteos") },
         ]}
+        acciones={ACCIONES}
       />
-      <h1>{msg("admin.titulo_listado")}</h1>
-      {/* [004] FR-002, AC-3.2: los dos botones con la misma variante; apilados a 360 px. */}
-      <div className="my-4 grid grid-cols-1 gap-3 sm:flex sm:flex-wrap" data-acciones-sorteos="">
-        <Link
-          className={boton({ variante: "principal", className: "w-full sm:w-auto" })}
-          href="/administracion/extracciones/"
-        >
-          {msg("adm.extraer")}
-        </Link>
-        <Link
-          className={boton({ variante: "principal", className: "w-full sm:w-auto" })}
-          href="/administracion/cargas/"
-        >
-          {msg("admin.crear")}
-        </Link>
-      </div>
       {listado.lote_terminado && (
         // [004] AC-8.10 (U1): una sola vez, a quien inició el lote, enlazado a su resumen.
         <Callout variante="success" rol="status" className="my-3">
@@ -143,7 +227,7 @@ export default async function ListadoSorteos({
           variante="info"
           rol="status"
           className="my-3"
-          texto={msg("lote.en_curso", {
+          texto={msgCantidad("lote.en_curso", listado.lote_en_curso.avance.total, {
             correo: listado.lote_en_curso.creada_por,
             procesados: listado.lote_en_curso.avance.procesados,
             total: listado.lote_en_curso.avance.total,
@@ -164,19 +248,10 @@ export default async function ListadoSorteos({
         />
       ) : (
         <>
-          <div className="my-4 flex flex-col gap-3">
-            <FiltrosSorteos datos={datosFiltros} />
-          </div>
-          {pagina.elementos.length > 0 ? (
-            <>
-              <div className="my-3 flex flex-wrap items-center justify-between gap-3">
-                <p className="m-0 font-medium" role="status" data-rango-sorteos="">
-                  {msg("listado.rango", {
-                    desde: pagina.desde,
-                    hasta: pagina.hasta,
-                    total: pagina.total,
-                  })}
-                </p>
+          <div className="my-4 flex flex-col gap-4">
+            <Filtros datos={datosFiltros} />
+            {pagina.elementos.length > 0 ? (
+              <BarraResultados rango={rango} aplicados={aplicados} quitarTodos={`${BASE}/`}>
                 {/* [004] AC-8.1, FR-034: todos los sorteos filtrados, no solo esta página. */}
                 <form action={prepararLote}>
                   <input type="hidden" name="clave_idempotencia" value={nuevaClaveIdempotencia()} />
@@ -186,32 +261,39 @@ export default async function ListadoSorteos({
                   <BotonEnviar
                     variante="secundario"
                     textoTrabajando={msg("form.trabajando_preparar")}
+                    className="w-full md:w-auto"
                   >
-                    {msg("lote.publicar_filtrados")}
+                    {msgCantidad("listado.publicar_n", pagina.total)}
                   </BotonEnviar>
                 </form>
-              </div>
-              <div className="rounded-card border border-border bg-surface shadow-1 max-md:-mx-4 max-md:overflow-x-clip max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:px-4 max-md:shadow-none">
+              </BarraResultados>
+            ) : (
+              <BarraResultados rango={rango} aplicados={aplicados} quitarTodos={`${BASE}/`} />
+            )}
+          </div>
+          {pagina.elementos.length > 0 ? (
+            <>
+              <div className="rounded-card border border-border bg-surface max-md:-mx-4 max-md:overflow-x-clip max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:px-4 max-md:shadow-none">
                 <table className="apilable">
                   <caption className="visualmente-oculto">{msg("rot.adm_caption")}</caption>
                   <thead>
                     <tr>
-                      <th scope="col" className="px-3 py-2 text-left">
+                      <th scope="col" className={columna({ tipo: "numero" })}>
                         {msg("rot.sorteo")}
                       </th>
-                      <th scope="col" className="px-3 py-2 text-left">
+                      <th scope="col" className={columna({ tipo: "fecha" })}>
                         {msg("rot.fecha_del_sorteo")}
                       </th>
-                      <th scope="col" className="px-3 py-2 text-left">
+                      <th scope="col" className={columna({ tipo: "estado" })}>
                         {msg("rot.estado")}
                       </th>
-                      <th scope="col" className="px-3 py-2 text-left">
+                      <th scope="col" className={columna({ tipo: "estado" })}>
                         {msg("listado.col_revision")}
                       </th>
-                      <th scope="col" className="px-3 py-2 text-left">
+                      <th scope="col" className={columna({ tipo: "texto" })}>
                         {msg("rot.modalidad")}
                       </th>
-                      <th scope="col" className="px-3 py-2">
+                      <th scope="col" className={columna({ tipo: "acciones" })}>
                         <span className="visualmente-oculto">{msg("listado.col_acciones")}</span>
                       </th>
                     </tr>
@@ -220,55 +302,65 @@ export default async function ListadoSorteos({
                     {pagina.elementos.map((s) => {
                       const href = `${BASE}/${s.numero}/?${new URLSearchParams({ volver }).toString()}`;
                       return (
-                        <tr key={s.numero} className="fila-enlace" data-sorteo={s.numero}>
+                        <tr key={s.numero} data-sorteo={s.numero}>
                           <td
+                            data-tipo="numero"
                             data-rotulo={msg("rot.sorteo")}
-                            className="cifras align-top whitespace-nowrap"
+                            className={columna({
+                              tipo: "numero",
+                              className: "align-top whitespace-nowrap",
+                            })}
                           >
                             <Link
                               href={href}
-                              data-enlace-fila=""
-                              className="font-semibold text-primary"
+                              className="inline-flex min-h-6 items-center font-semibold text-primary"
                             >
                               {msg("rot.numero_sorteo", { numero: s.numero })}
                             </Link>
                           </td>
                           <td
+                            data-tipo="fecha"
                             data-rotulo={msg("rot.fecha_del_sorteo")}
-                            className="cifras align-top whitespace-nowrap"
+                            className={columna({
+                              tipo: "fecha",
+                              className: "align-top whitespace-nowrap",
+                            })}
                           >
                             {fecha(s.fecha)}
                           </td>
-                          <td data-rotulo={msg("rot.estado")} className="align-top">
-                            <strong>{s.completitud.texto}</strong>
+                          <td
+                            data-tipo="estado"
+                            data-rotulo={msg("rot.estado")}
+                            className={columna({ tipo: "estado", className: "align-top" })}
+                          >
+                            {/* [005] AC-6.6, T117: la completitud como insignia (§ 4.5). */}
+                            <Insignia {...insigniaCompletitud(s.completitud)} />
                           </td>
-                          <td data-rotulo={msg("listado.col_revision")} className="align-top">
+                          <td
+                            data-tipo="estado"
+                            data-rotulo={msg("listado.col_revision")}
+                            className={columna({ tipo: "estado", className: "align-top" })}
+                          >
                             <InsigniaRevision revision={s.revision} />
                           </td>
-                          <td data-rotulo={msg("rot.modalidad")} className="align-top">
-                            <ul className="m-0 flex list-none flex-col gap-1 p-0">
-                              {s.filas.map((f) => (
-                                <li key={f.modalidad.slug}>
-                                  <span className="font-medium">{f.modalidad.nombre}</span>:{" "}
-                                  {f.modalidad.tiene_extraccion_propia ? (
-                                    <>
-                                      {msg("rot.numeros")} <Estado b={f.bloques[0]} /> ·{" "}
-                                      {msg("rot.premios")} <Estado b={f.bloques[1]} />
-                                    </>
-                                  ) : (
-                                    <>
-                                      {msg("rot.premios")} <Estado b={f.bloques[0]} />
-                                    </>
-                                  )}
-                                </li>
-                              ))}
-                            </ul>
+                          <td
+                            data-tipo="texto"
+                            data-rotulo={msg("rot.modalidad")}
+                            className={columna({ tipo: "texto", className: "align-top" })}
+                          >
+                            <ResumenModalidades
+                              texto={s.resumen_modalidades.texto}
+                              tono={s.resumen_modalidades.tono}
+                            />
                           </td>
-                          <td className="text-right align-top">
+                          <td
+                            data-tipo="acciones"
+                            className={columna({ tipo: "acciones", className: "align-top" })}
+                          >
                             <ActionMenu
                               nombre={`${msg("listado.col_acciones")}: ${msg("rot.numero_sorteo", { numero: s.numero })}`}
                               opciones={[
-                                { texto: msg("listado.ver"), href, icono: "eye" },
+                                // [005] AC-5.6: sin "Ver sorteo" (el número es el enlace).
                                 {
                                   // [004] AC-9.1
                                   texto: msg("eliminar.accion"),
@@ -290,7 +382,6 @@ export default async function ListadoSorteos({
                   pagina={pagina.pagina}
                   paginas={pagina.paginas}
                   parametros={parametros}
-                  numeros
                 />
               </div>
             </>

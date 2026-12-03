@@ -23,7 +23,8 @@
   html:not(.js) .solo-con-scripts {
     display: none !important;
   }
-  @media (max-width: 767.98px) {
+  /* [005] R-13: "Menú" por debajo de 1024 px (entre 768 y 1023 px no entra en una fila). */
+  @media (max-width: 1023.98px) {
     html.js .nav-q:not([data-abierta]) {
       display: none;
     }
@@ -32,7 +33,7 @@
   html.js .menu-cuenta-q:not([data-abierto]) {
     display: none;
   }
-  @media (min-width: 768px) {
+  @media (min-width: 1024px) {
     html.js .menu-cuenta-q {
       position: absolute;
       top: 100%;

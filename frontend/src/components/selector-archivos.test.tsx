@@ -33,6 +33,18 @@ describe("SelectorArchivos", () => {
     expect(campo.getAttribute("aria-describedby")).toContain("_ayuda");
   });
 
+  it("[005] AC-4.3: área rotulada que envuelve el control, con rótulo y ayuda visibles", () => {
+    render(<SelectorArchivos limites={LIMITES} />);
+    const campo = screen.getByLabelText(msg("carga.archivos")) as HTMLInputElement;
+    const area = campo.closest("label")!;
+    expect(area.className).toContain("selector-archivos");
+    expect(area.textContent).toContain(msg("carga.archivos"));
+    expect(area.textContent).toContain(msg("carga.archivos_ayuda"));
+    // Se nombra solo con el rótulo (la ayuda lo describe).
+    expect(campo.getAttribute("aria-labelledby")).toBe("id_archivos_rotulo");
+    expect(campo.getAttribute("aria-describedby")).toBe("id_archivos_ayuda");
+  });
+
   it("lista los archivos elegidos en una región aria-live", () => {
     const { container } = render(<SelectorArchivos limites={LIMITES} />);
     const campo = screen.getByLabelText(msg("carga.archivos")) as HTMLInputElement;
@@ -47,7 +59,8 @@ describe("SelectorArchivos", () => {
     render(<SelectorArchivos limites={LIMITES} />);
     const campo = screen.getByLabelText(msg("carga.archivos")) as HTMLInputElement;
     elegir(campo, [archivo("grande.csv", 6 * 1024 * 1024)]);
-    const texto = msg("carga.archivo_excedido", { nombre: "grande.csv" });
+    // [005] T134: la página normaliza U+00A0 a espacio; el texto buscado, no.
+    const texto = msg("carga.archivo_excedido", { nombre: "grande.csv" }).replace(/ /g, " ");
     expect(screen.getByText(texto)).toBeTruthy();
     expect(campo.getAttribute("aria-invalid")).toBe("true");
     expect(campo.getAttribute("aria-describedby")).toContain("_error");
@@ -74,7 +87,7 @@ describe("SelectorArchivos", () => {
     fireEvent.submit(campo.form!);
     expect(enviado).toBe(false);
     expect(document.activeElement).toBe(campo);
-    expect(screen.getByText(msg("carga.lote_excedido"))).toBeTruthy();
+    expect(screen.getByText(msg("carga.lote_excedido").replace(/ /g, " "))).toBeTruthy();
   });
 
   it("mismo orden de los límites que Django", () => {

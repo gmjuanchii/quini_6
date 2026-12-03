@@ -9,6 +9,7 @@
  */
 import { useActionState } from "react";
 
+import { AccionesFormulario } from "@/components/acciones-formulario";
 import { BotonEnviar } from "@/components/boton-enviar";
 import { type LimitesCarga, SelectorArchivos } from "@/components/selector-archivos";
 import { SesionVencida } from "@/components/sesion-vencida";
@@ -46,7 +47,7 @@ export function FormularioSubida({
         action={accion}
         encType="multipart/form-data"
         noValidate
-        className="my-4 grid max-w-2xl gap-4 rounded-card border border-border bg-surface p-4 shadow-1 sm:p-6"
+        className="my-4 grid max-w-2xl gap-4 rounded-card border border-border bg-surface p-4 sm:p-6"
         onSubmit={(e) => {
           cortarSiSinConexion(e);
         }}
@@ -54,11 +55,12 @@ export function FormularioSubida({
         <input type="hidden" name="clave_idempotencia" value={clave} />
         {aviso}
         <SelectorArchivos limites={limites} error={estado.errores.archivos} />
-        <div>
+        {/* [005] T081: pie común del formulario. */}
+        <AccionesFormulario>
           <BotonEnviar trabajando={enviando} textoTrabajando={msg("form.trabajando_revisar")}>
             {msg("carga.revisar")}
           </BotonEnviar>
-        </div>
+        </AccionesFormulario>
       </form>
     </>
   );

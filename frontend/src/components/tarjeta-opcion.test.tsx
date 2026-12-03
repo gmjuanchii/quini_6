@@ -16,12 +16,12 @@ const OPCION = {
 };
 
 describe("TarjetaOpcion", () => {
-  it("toda la tarjeta es un enlace con h2 y p", () => {
+  it("el título es el único enlace y la descripción va aparte ([005] patrones § 5.4)", () => {
     const { container } = render(<TarjetaOpcion opcion={OPCION} />);
-    const enlace = container.querySelector("a")!;
+    const enlace = container.querySelector("h2 > a")!;
     expect(enlace.getAttribute("href")).toBe("/administracion/concursos/");
-    expect(enlace.querySelector("h2")?.textContent).toBe(OPCION.titulo);
-    expect(enlace.querySelector("p")?.textContent).toBe(OPCION.descripcion);
+    expect(enlace.textContent).toBe(OPCION.titulo);
+    expect(container.querySelector("p")?.textContent).toBe(OPCION.descripcion);
     expect(container.querySelectorAll("a")).toHaveLength(1);
   });
 

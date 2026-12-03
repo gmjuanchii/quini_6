@@ -8,10 +8,10 @@ Parámetros: origen (resultados.consultas.origen_de_bloque) y abierto.
 {% endcomment %}<details class="panel-origen my-3 rounded-card border border-border bg-surface p-3" data-panel-origen{% if abierto %} open{% endif %}>
   <summary class="cursor-pointer font-semibold">{% msg "carga.origen" %}</summary>
   <dl class="mt-3 grid gap-x-4 gap-y-2 sm:grid-cols-2">
-    <div><dt class="text-sm text-muted-foreground">{% msg "carga.origen_archivo" %}</dt><dd class="m-0 break-all">{{ origen.archivo }} · <a href="{{ origen.descarga }}" class="text-primary" download>{% msg "carga.descargar" nombre=origen.archivo %}</a></dd></div>
+    <div><dt class="text-sm text-muted-foreground">{% msg "carga.origen_archivo" %}</dt><dd class="m-0 contenido-usuario">{{ origen.archivo }} · <a href="{{ origen.descarga }}" class="text-primary" download>{% msg "carga.descargar" nombre=origen.archivo %}</a></dd></div>
     <div><dt class="text-sm text-muted-foreground">{% msg "carga.origen_version" %}</dt><dd class="m-0">{{ origen.version_contrato }}</dd></div>
     <div><dt class="text-sm text-muted-foreground">{% msg "carga.origen_cargado_el" %}</dt><dd class="cifras m-0">{{ origen.cargado_en|fecha_hora_ar }}</dd></div>
-    <div><dt class="text-sm text-muted-foreground">{% msg "carga.origen_cargado_por" %}</dt><dd class="m-0 break-all">{{ origen.cargado_por }}</dd></div>
+    <div><dt class="text-sm text-muted-foreground">{% msg "carga.origen_cargado_por" %}</dt><dd class="m-0 contenido-usuario">{{ origen.cargado_por }}</dd></div>
     <div><dt class="text-sm text-muted-foreground">{% msg "carga.origen_fuente" %}</dt><dd class="m-0">{{ origen.fuente_texto|default:"—" }}</dd></div>
     <div><dt class="text-sm text-muted-foreground">{% msg "rot.res_estado_sorteo" %}</dt><dd class="m-0">{{ origen.sorteo.estado_texto|default:"—" }}{% if origen.sorteo.motivos %} — {{ origen.sorteo.motivos|join:" | " }}{% endif %}{% if origen.sorteo.sin_corroborar %} · {% msg "carga.marca_sin_corroborar" %}{% endif %}</dd></div>
   </dl>

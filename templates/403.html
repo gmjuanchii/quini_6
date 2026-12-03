@@ -4,5 +4,5 @@
 {% block contenido %}
 <h1>{% if titulo %}{{ titulo }}{% else %}{% msg "gral.titulo_acceso_restringido" %}{% endif %}</h1>
 {% if mensaje %}{% include "ui/_aviso.html" with variante="danger" texto=mensaje %}{% else %}{% msg "admin.sin_permiso" as sin_permiso %}{% include "ui/_aviso.html" with variante="danger" texto=sin_permiso %}{% endif %}
-<p><a href="/resultados/">{% msg "gral.volver_resultados" %}</a></p>
+<p class="mt-4"><a href="/resultados/">{% msg "gral.volver_resultados" %}</a></p>
 {% endblock %}

@@ -10,6 +10,8 @@ export const ICONOS = [
   "calendar", "ellipsis-vertical", "trash-2", "download", "arrow-right", "arrow-left",
   "arrow-up", "arrow-down", "arrow-up-down", "eye", "eye-off", "wifi-off", "rotate-cw",
   "chart-column", "filter-x", "plus",
+  // [005] contracts/componentes.md § 3: estados vacíos de cargas y de permisos.
+  "upload", "users",
 ];
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");

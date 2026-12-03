@@ -6,7 +6,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { BackLink } from "@/components/back-link";
+import { PageHeader } from "@/components/page-header";
 import { nuevaClaveIdempotencia } from "@/lib/acciones";
 import { msg } from "@/lib/mensajes";
 import { formularioReanudado } from "@/lib/reanudar";
@@ -33,8 +33,13 @@ export default async function EditarJugada({ params }: { params: Promise<{ id: s
     // escrito (estado de la acción) y "La sesión venció…" con "Ingresar" (FR-032).
     return (
       <>
-        <BackLink href="/mis-jugadas/" texto={msg("nav.volver_jugadas")} />
-        <h1>{msg("rot.editar_jugada")}</h1>
+        <PageHeader
+          conRuta={false}
+          niveles={[
+            { texto: msg("rot.mis_jugadas"), href: "/mis-jugadas/" },
+            { texto: msg("rot.editar_jugada") },
+          ]}
+        />
         <FormularioJugada
           accion={modificarJugada.bind(null, Number(id) || 0)}
           sorteos={await sorteosDisponibles()}
@@ -58,8 +63,13 @@ export default async function EditarJugada({ params }: { params: Promise<{ id: s
   const costo = j.costo.replace(".", ",");
   return (
     <>
-      <BackLink href="/mis-jugadas/" texto={msg("nav.volver_jugadas")} />
-      <h1>{msg("rot.editar_jugada")}</h1>
+      <PageHeader
+        conRuta={false}
+        niveles={[
+          { texto: msg("rot.mis_jugadas"), href: "/mis-jugadas/" },
+          { texto: msg("rot.editar_jugada") },
+        ]}
+      />
       <p>{msg("jugada.intro")}</p>
       <FormularioJugada
         accion={modificarJugada.bind(null, j.id)}

@@ -1,15 +1,13 @@
 /**
- * Confirmación de "Quitar permiso" ([004] AC-4.4, contracts/componentes.md § 3): el mismo contenido
- * que `templates/cuentas/permisos_quitar.html`. Lo usan la página aparte (sin scripts) y el diálogo
- * de la ruta interceptada (con scripts). "Cancelar" tiene el foco inicial; "Quitar permiso" tiene
- * estilo de peligro.
+ * Confirmación de "Quitar permiso" ([004] AC-4.4, contracts/componentes.md § 3; [005] HU-03, T067,
+ * ui/patrones.md § 3.5): la misma Confirmacion que `templates/cuentas/_quitar_contenido.html`. La
+ * usan la página aparte (sin scripts) y el diálogo de la ruta interceptada (con scripts, como
+ * `children`). "Cancelar" tiene el foco inicial; "Quitar permiso" es destructivo, con icono.
  */
-import Link from "next/link";
-
 import { apiServidor } from "@/api/servidor";
 import type { components } from "@/api/esquema";
-import { BotonEnviar } from "@/components/boton-enviar";
-import { boton } from "@/components/ui/variantes";
+import { Confirmacion } from "@/components/confirmacion";
+import type { Nivel } from "@/components/page-header";
 import { nuevaClaveIdempotencia } from "@/lib/acciones";
 import { msg } from "@/lib/mensajes";
 import { verificarRespuesta } from "@/lib/sesion";
@@ -31,33 +29,30 @@ export async function cuentaAQuitar(id: string): Promise<Administrador> {
   return data;
 }
 
-export function textoQuitar(cuenta: Administrador): string {
-  return msg("permisos.confirmar_quitar", { correo: cuenta.correo });
-}
+/** Ruta y "Volver" a "Administrar permisos" (UX-NAV-04). */
+export const NIVELES_QUITAR: Nivel[] = [
+  { texto: msg("adm.titulo"), href: "/administracion/" },
+  { texto: msg("permisos.titulo"), href: INICIO },
+  { texto: msg("permisos.quitar") },
+];
 
-/** La ayuda y el formulario (sin la pregunta, que pone cada contenedor). */
-export function CuerpoQuitar({ cuenta }: { cuenta: Administrador }) {
+/** La quita se puede deshacer otorgando de nuevo el permiso: aviso `info` (RN-09). */
+export function ConfirmacionQuitar({ cuenta }: { cuenta: Administrador }) {
   return (
-    <>
-      <p>{msg("permisos.confirmar_quitar_ayuda")}</p>
-      <form
-        action={quitarPermiso.bind(null, cuenta.id)}
-        className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"
-        noValidate
-      >
-        <input type="hidden" name="clave_idempotencia" value={nuevaClaveIdempotencia()} />
-        <Link
-          href={INICIO}
-          data-cancelar=""
-          autoFocus
-          className={boton({ variante: "secundario" })}
-        >
-          {msg("ext.cancelar")}
-        </Link>
-        <BotonEnviar variante="destructivo" textoTrabajando={msg("form.trabajando_quitar")}>
-          {msg("permisos.quitar")}
-        </BotonEnviar>
-      </form>
-    </>
+    <Confirmacion
+      titulo={msg("permisos.confirmar_quitar", { correo: cuenta.correo })}
+      datos={[{ rotulo: msg("permisos.col_cuenta"), valor: cuenta.correo, usuario: true }]}
+      consecuencia={{ variante: "info", texto: msg("permisos.confirmar_quitar_ayuda") }}
+      accion={{
+        texto: msg("permisos.quitar"),
+        variante: "destructivo",
+        icono: "trash-2",
+        trabajando: msg("form.trabajando_quitar"),
+      }}
+      cancelar={INICIO}
+      accionFormulario={quitarPermiso.bind(null, cuenta.id)}
+    >
+      <input type="hidden" name="clave_idempotencia" value={nuevaClaveIdempotencia()} />
+    </Confirmacion>
   );
 }

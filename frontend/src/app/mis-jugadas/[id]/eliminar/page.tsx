@@ -1,14 +1,14 @@
 /**
- * Eliminar una jugada en Next.js ([001] AC-4.11, RN-08; [003] FR-008, FR-041, pantalla 3): la misma
- * confirmación que `templates/jugadas/eliminar.html` (página aparte, funciona sin scripts).
+ * Eliminar una jugada en Next.js ([001] AC-4.11, RN-08; [003] FR-008, FR-041, pantalla 3; [005]
+ * HU-03, T070): la misma Confirmacion que `templates/jugadas/eliminar.html`: "Volver" a la jugada
+ * (sin ruta: no es Administración) y la pregunta con el sorteo como `h1`. Página aparte, funciona
+ * sin scripts.
  */
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { BotonEnviar } from "@/components/boton-enviar";
-import { Callout } from "@/components/callout";
-import { boton } from "@/components/ui/variantes";
+import { Confirmacion } from "@/components/confirmacion";
+import { PageHeader } from "@/components/page-header";
 import { nuevaClaveIdempotencia } from "@/lib/acciones";
 import { dosDigitos, fecha, pesos } from "@/lib/formato";
 import { msg } from "@/lib/mensajes";
@@ -22,39 +22,39 @@ export default async function EliminarJugada({ params }: { params: Promise<{ id:
   const j = await obtenerJugada((await params).id);
   if (!j) return <JugadaNoDisponible />;
   if (!j.modificable) redirect(`/mis-jugadas/avisar/?clave=jugada.fija&id=${j.id}`);
+  const detalle = `/mis-jugadas/${j.id}/`;
   return (
     <>
-      <h1>{msg("rot.eliminar_jugada")}</h1>
-      <section className="my-4 rounded-card border border-border bg-surface p-4 shadow-1 sm:p-6">
-        <p>
-          {msg("rot.jugada_resumen", {
-            numero: j.sorteo.numero,
-            fecha: fecha(j.sorteo.fecha),
-            costo: pesos(j.costo),
-          })}
-        </p>
-        <ul className="numeros" aria-label={msg("rot.numeros_jugada")}>
-          {j.numeros.map((n) => (
-            <li key={n} className="bolilla">
-              {dosDigitos(n)}
-            </li>
-          ))}
-        </ul>
-        <Callout variante="warning" texto={msg("jugada.confirmar_eliminacion")} />
-        <form
-          action={eliminarJugada.bind(null, j.id)}
-          className="my-3 flex flex-wrap items-center gap-2"
-          noValidate
-        >
-          <input type="hidden" name="clave_idempotencia" value={nuevaClaveIdempotencia()} />
-          <BotonEnviar variante="destructivo" textoTrabajando={msg("form.trabajando_eliminar")}>
-            {msg("ext.eliminar")}
-          </BotonEnviar>
-          <Link className={boton({ variante: "secundario" })} href={`/mis-jugadas/${j.id}/`}>
-            {msg("rot.cancelar")}
-          </Link>
-        </form>
-      </section>
+      <PageHeader
+        conRuta={false}
+        conTitulo={false}
+        niveles={[
+          { texto: msg("rot.jugada_del_sorteo", { numero: j.sorteo.numero }), href: detalle },
+          { texto: msg("rot.eliminar_jugada") },
+        ]}
+      />
+      <Confirmacion
+        titulo={msg("jugada.eliminar_titulo", { N: j.sorteo.numero })}
+        datos={[
+          { rotulo: msg("rot.fecha_del_sorteo"), valor: fecha(j.sorteo.fecha) },
+          { rotulo: msg("rot.costo"), valor: pesos(j.costo) },
+          {
+            rotulo: msg("rot.numeros_jugada"),
+            valor: j.numeros.map((n) => dosDigitos(n)).join(" "),
+          },
+        ]}
+        consecuencia={{ variante: "danger", texto: msg("jugada.confirmar_eliminacion") }}
+        accion={{
+          texto: msg("ext.eliminar"),
+          variante: "destructivo",
+          icono: "trash-2",
+          trabajando: msg("form.trabajando_eliminar"),
+        }}
+        cancelar={detalle}
+        accionFormulario={eliminarJugada.bind(null, j.id)}
+      >
+        <input type="hidden" name="clave_idempotencia" value={nuevaClaveIdempotencia()} />
+      </Confirmacion>
     </>
   );
 }

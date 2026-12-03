@@ -55,6 +55,12 @@ class EvaluacionBloque:
     sin_corroborar: bool = False
 
     @property
+    def listo_para_avanzar(self) -> bool:
+        """[005] AC-6.2: el bloque se puede publicar ahora (también con advertencias, que se
+        confirman al publicar); no con errores bloqueantes ni en Observado."""
+        return self.situacion is not SituacionRevision.CON_ERRORES
+
+    @property
     def advertencias_a_confirmar(self) -> tuple[Observacion, ...]:
         """Las advertencias que no dejan el bloque fuera del lote (sin la pérdida de dato)."""
         return tuple(a for a in self.advertencias if a.codigo not in CODIGOS_PUBLICACION_INDIVIDUAL)

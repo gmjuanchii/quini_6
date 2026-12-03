@@ -8,7 +8,7 @@ import pytest
 from dominio.consistencia import revisar_numeros, revisar_premios
 from dominio.tipos import CategoriaPublicada, Modalidad
 
-FUENTE = ("Extracto oficial N.º 3215", date(2025, 3, 3))
+FUENTE = ("Extracto oficial N.º 3215", date(2025, 3, 3))
 HOY = date(2025, 3, 3)
 FECHA = date(2025, 3, 2)
 SEIS = ["01", "02", "03", "04", "05", "06"]

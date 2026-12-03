@@ -1,28 +1,34 @@
 {% extends "base.html" %}
-{% load ui %}
-{% block titulo %}Números de {{ modalidad.nombre }} · Sorteo N.º {{ concurso.numero }}{% endblock %}
+{% load static ui %}
+{% comment %}
+Números de una modalidad ([001] US2; [005] HU-04, T076, AC-4.1, AC-4.4, AC-4.7; ui/patrones.md
+§ 3.3): PageHeader (ruta hasta el sorteo y "← Sorteo N.º ‹n›"), los seis campos en un fieldset
+"Números sorteados" con rótulos "1" a "6" (3 columnas iguales a 360 px, 6 desde 768 px), el pie
+común y el aviso de cambios sin guardar. Mismo marcado que
+frontend/src/app/administracion/concursos/[numero]/[modalidad]/_bloque.tsx.
+{% endcomment %}
+{% block titulo %}{% msg "rot.adm_numeros_de" modalidad=modalidad.nombre %} · {% msg "rot.sorteo_numero" numero=concurso.numero %}{% endblock %}
 {% block contenido %}
-{% msg "rot.sorteo_numero" numero=concurso.numero as t_sorteo %}{% with n=concurso.numero|stringformat:"s" %}{% with u_sorteo="/administracion/concursos/"|add:n|add:"/" %}{% msg "rot.adm_numeros_de" modalidad=modalidad.nombre as t_pagina %}{% ruta_navegacion "adm.titulo" "/administracion/" "adm.opcion_sorteos" "/administracion/concursos/" t_sorteo u_sorteo t_pagina %}{% endwith %}{% endwith %}
-{# [003] D-04: "Sorteo" en los textos visibles. #}{% url "admin_panel" concurso.numero as href %}{% with n=concurso.numero|stringformat:"s" %}{% include "ui/_volver.html" with href=href texto="Sorteo N.º "|add:n %}{% endwith %}
-<h1>Números de {{ modalidad.nombre }}</h1>
-<p>{% if es_correccion %}<span class="estado estado--corregido">Corrección en preparación</span> El público sigue viendo los valores publicados hasta que publiques la corrección.{% else %}Lo que guardes queda en Borrador y no es visible para el público.{% endif %}</p>
+{% msg "rot.sorteo_numero" numero=concurso.numero as t_sorteo %}{% msg "rot.adm_numeros_de" modalidad=modalidad.nombre as t_pagina %}{% with n=concurso.numero|stringformat:"s" %}{% with u_sorteo="/administracion/concursos/"|add:n|add:"/" %}
+{% encabezado_pagina "adm.titulo" "/administracion/" "adm.opcion_sorteos" "/administracion/concursos/" t_sorteo u_sorteo t_pagina %}
+{% include "resultados/admin/_explicacion_bloque.html" %}
 {% include "resultados/admin/_errores_form.html" %}
-<form method="post" action="{% accion_formulario %}" class="grid max-w-xl gap-4 my-4 rounded-card border border-border bg-surface p-4 shadow-1 sm:p-6" novalidate data-validar-formulario data-trabajando>
+<form method="post" action="{% accion_formulario %}" class="my-4 grid max-w-xl gap-4 rounded-card border border-border bg-surface p-4 sm:p-6" novalidate data-validar-formulario data-trabajando data-aviso-cambios>
   {% csrf_token %}
-  <fieldset>
-    <legend>Seis números distintos de 00 a 45</legend>
-    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2" style="justify-content:flex-start">
+  <fieldset class="campo">
+    <legend>{% msg "adm.numeros_leyenda" %}</legend>
+    <p class="ayuda" id="numeros_ayuda">{% msg "rot.adm_seis_numeros" %}</p>
+    <div class="grid grid-cols-3 gap-3 md:grid-cols-6">
       {% for campo in form.campos_numeros %}
-        <div class="campo" style="width:4.5rem"><label for="{{ campo.id_for_label }}">{{ campo.label }}</label>{{ campo }}</div>
+        <div class="campo"><label for="{{ campo.id_for_label }}">{{ campo.label }}</label>{{ campo }}</div>
       {% endfor %}
     </div>
   </fieldset>
   {% include "_campo.html" with campo=form.fuente_descripcion %}
   {% include "_campo.html" with campo=form.fuente_fecha_consulta %}
   {% if form.motivo_correccion %}{% include "_campo.html" with campo=form.motivo_correccion %}{% endif %}
-  <div class="my-3 flex flex-wrap items-center gap-2">
-    <button type="submit" class="{% clases 'boton' variante='principal' %}" data-texto-trabajando="{% msg 'form.trabajando_guardar' %}">Guardar borrador</button>
-    <a href="/administracion/concursos/{{ concurso.numero }}/">Cancelar</a>
-  </div>
+  {% include "ui/_acciones_formulario.html" with cancelar=u_sorteo texto="rot.adm_guardar_borrador" trabajando="form.trabajando_guardar" %}
 </form>
+{% endwith %}{% endwith %}
 {% endblock %}
+{% block scripts %}<script src="{% static 'js/aviso-cambios.js' %}" defer></script>{% endblock %}

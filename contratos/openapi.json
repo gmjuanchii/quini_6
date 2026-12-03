@@ -562,6 +562,11 @@
           "estado": {
             "$ref": "#/components/schemas/EstadoAdmin"
           },
+          "listo_para_avanzar": {
+            "default": false,
+            "title": "Listo Para Avanzar",
+            "type": "boolean"
+          },
           "motivo_revision": {
             "title": "Motivo Revision",
             "type": "string"
@@ -1827,6 +1832,38 @@
         "title": "DatoConsolidado",
         "type": "object"
       },
+      "DatoEstadoDTO": {
+        "properties": {
+          "partes": {
+            "items": {
+              "$ref": "#/components/schemas/ParteDatoDTO"
+            },
+            "title": "Partes",
+            "type": "array"
+          },
+          "sin_pendientes": {
+            "title": "Sin Pendientes",
+            "type": "boolean"
+          },
+          "texto_sin_pendientes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Texto Sin Pendientes"
+          }
+        },
+        "required": [
+          "sin_pendientes",
+          "partes"
+        ],
+        "title": "DatoEstadoDTO",
+        "type": "object"
+      },
       "DatoOrigenDTO": {
         "description": "[004] R-10, P-02: se omite si el valor del dato cambió a mano después de la carga.",
         "properties": {
@@ -2409,6 +2446,30 @@
         "title": "FilaPremios",
         "type": "object"
       },
+      "FiltroAplicadoDTO": {
+        "description": "[005] RN-04, R-05, contracts/api.md § 2.2: un filtro aplicado que se quita con un enlace\n(``quini6.tablas.FiltroAplicado``); común a \"Administrar sorteos\" y a la Extracción\nhistórica.",
+        "properties": {
+          "campo": {
+            "title": "Campo",
+            "type": "string"
+          },
+          "quitar": {
+            "title": "Quitar",
+            "type": "string"
+          },
+          "texto": {
+            "title": "Texto",
+            "type": "string"
+          }
+        },
+        "required": [
+          "campo",
+          "texto",
+          "quitar"
+        ],
+        "title": "FiltroAplicadoDTO",
+        "type": "object"
+      },
       "FiltrosSorteosDTO": {
         "description": "[004] § 5.2: filtros aplicados (todos nulos si no se aplican).",
         "properties": {
@@ -2427,6 +2488,14 @@
             "default": 0,
             "title": "Aplicados",
             "type": "integer"
+          },
+          "aplicados_lista": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/FiltroAplicadoDTO"
+            },
+            "title": "Aplicados Lista",
+            "type": "array"
           },
           "estado": {
             "anyOf": [
@@ -3491,6 +3560,16 @@
             "title": "Descripcion",
             "type": "string"
           },
+          "estado": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DatoEstadoDTO"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "href": {
             "title": "Href",
             "type": "string"
@@ -3641,12 +3720,22 @@
       },
       "PaginaCambiosPermiso": {
         "properties": {
+          "desde": {
+            "default": 0,
+            "title": "Desde",
+            "type": "integer"
+          },
           "elementos": {
             "items": {
               "$ref": "#/components/schemas/CambioPermisoDTO"
             },
             "title": "Elementos",
             "type": "array"
+          },
+          "hasta": {
+            "default": 0,
+            "title": "Hasta",
+            "type": "integer"
           },
           "pagina": {
             "title": "Pagina",
@@ -3682,12 +3771,22 @@
       },
       "PaginaCargas": {
         "properties": {
+          "desde": {
+            "default": 0,
+            "title": "Desde",
+            "type": "integer"
+          },
           "elementos": {
             "items": {
               "$ref": "#/components/schemas/CargaResumen"
             },
             "title": "Elementos",
             "type": "array"
+          },
+          "hasta": {
+            "default": 0,
+            "title": "Hasta",
+            "type": "integer"
           },
           "limites": {
             "$ref": "#/components/schemas/LimitesCarga"
@@ -3768,6 +3867,19 @@
       },
       "PaginaExtracciones": {
         "properties": {
+          "aplicados_lista": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/FiltroAplicadoDTO"
+            },
+            "title": "Aplicados Lista",
+            "type": "array"
+          },
+          "desde": {
+            "default": 0,
+            "title": "Desde",
+            "type": "integer"
+          },
           "elementos": {
             "items": {
               "$ref": "#/components/schemas/ExtraccionResumen"
@@ -3795,6 +3907,11 @@
               }
             ],
             "title": "Filtro"
+          },
+          "hasta": {
+            "default": 0,
+            "title": "Hasta",
+            "type": "integer"
           },
           "orden": {
             "title": "Orden",
@@ -3837,12 +3954,22 @@
       },
       "PaginaSorteos": {
         "properties": {
+          "desde": {
+            "default": 0,
+            "title": "Desde",
+            "type": "integer"
+          },
           "elementos": {
             "items": {
               "$ref": "#/components/schemas/SorteoResumen"
             },
             "title": "Elementos",
             "type": "array"
+          },
+          "hasta": {
+            "default": 0,
+            "title": "Hasta",
+            "type": "integer"
           },
           "mensaje": {
             "anyOf": [
@@ -3873,6 +4000,16 @@
               }
             ],
             "title": "Redirigir"
+          },
+          "tiene_anterior": {
+            "default": false,
+            "title": "Tiene Anterior",
+            "type": "boolean"
+          },
+          "tiene_siguiente": {
+            "default": false,
+            "title": "Tiene Siguiente",
+            "type": "boolean"
           },
           "total": {
             "title": "Total",
@@ -4029,6 +4166,46 @@
           "tiene_publicaciones"
         ],
         "title": "PanelSorteo",
+        "type": "object"
+      },
+      "ParteDatoDTO": {
+        "properties": {
+          "cantidad": {
+            "title": "Cantidad",
+            "type": "integer"
+          },
+          "href": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Href"
+          },
+          "nombre_accesible": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nombre Accesible"
+          },
+          "texto": {
+            "title": "Texto",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cantidad",
+          "texto"
+        ],
+        "title": "ParteDatoDTO",
         "type": "object"
       },
       "PedidoPendiente": {
@@ -4320,6 +4497,29 @@
           "a_revisar"
         ],
         "title": "ResumenExtraccion",
+        "type": "object"
+      },
+      "ResumenModalidadesDTO": {
+        "description": "[005] contracts/api.md § 2.1: resumen de una línea de la columna \"Modalidad\".",
+        "properties": {
+          "texto": {
+            "title": "Texto",
+            "type": "string"
+          },
+          "tono": {
+            "enum": [
+              "neutral",
+              "warning"
+            ],
+            "title": "Tono",
+            "type": "string"
+          }
+        },
+        "required": [
+          "texto",
+          "tono"
+        ],
+        "title": "ResumenModalidadesDTO",
         "type": "object"
       },
       "RevisionPublicacion": {
@@ -4908,7 +5108,7 @@
         "type": "object"
       },
       "SorteoListadoDTO": {
-        "description": "[004] § 5.2: ``SorteoAdmin`` + situación de revisión y acciones del menú ⋮.",
+        "description": "[004] § 5.2: ``SorteoAdmin`` + situación de revisión y acciones del menú ⋮; [005] AC-5.5:\n+ ``resumen_modalidades`` (``filas`` se sigue entregando por compatibilidad).",
         "properties": {
           "acciones": {
             "items": {
@@ -4936,6 +5136,9 @@
             "title": "Numero",
             "type": "integer"
           },
+          "resumen_modalidades": {
+            "$ref": "#/components/schemas/ResumenModalidadesDTO"
+          },
           "revision": {
             "$ref": "#/components/schemas/RevisionSorteoDTO"
           }
@@ -4946,7 +5149,8 @@
           "completitud",
           "filas",
           "revision",
-          "acciones"
+          "acciones",
+          "resumen_modalidades"
         ],
         "title": "SorteoListadoDTO",
         "type": "object"
@@ -5316,7 +5520,7 @@
     },
     "/api/v1/admin/inicio/": {
       "get": {
-        "description": "[004] AC-3.1: \"Administrar sorteos\" y \"Administrar permisos\" con su descripción.",
+        "description": "[004] AC-3.1: \"Administrar sorteos\" y \"Administrar permisos\" con su descripción; [005]\nAC-11.1: con el dato de estado de cada una, calculado en cada pedido.",
         "operationId": "quini6_api_inicio_inicio",
         "parameters": [],
         "responses": {
@@ -7307,7 +7511,7 @@
     },
     "/api/v1/sorteos/": {
       "get": {
-        "description": "Todos los sorteos en una sola página, como el listado HTML (contracts/api.md).",
+        "description": "[005] HU-10, T142 (contracts/api.md § 2.3): 20 por página, más recientes primero, como el\nlistado HTML; ``pagina`` inválida → 1 y mayor que la última → la última ([004] AC-6.10).",
         "operationId": "resultados_api_listar",
         "parameters": [
           {

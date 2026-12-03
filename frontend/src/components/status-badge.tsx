@@ -54,3 +54,67 @@ export function StatusBadge({ etiqueta, id }: { etiqueta: Etiqueta; id: string |
     </span>
   );
 }
+
+/** Insignia genérica ([005] RN-05, ui/patrones.md § 4.5), como `templates/ui/_insignia.html`. */
+export type DatosInsignia = {
+  texto: string;
+  variante: NonNullable<Parameters<typeof insignia>[0]>["variante"];
+  icono?: NombreIcono;
+};
+
+export function Insignia({
+  texto,
+  variante,
+  icono,
+  situacion,
+}: DatosInsignia & { situacion?: string }) {
+  return (
+    <span className={insignia({ variante })} data-insignia="" data-revision={situacion}>
+      {icono ? <Icono nombre={icono} className="size-4 shrink-0" /> : null}
+      <span>{texto}</span>
+    </span>
+  );
+}
+
+/** [005] RN-05, R-10, T108, T117 (ui/patrones.md § 4.5): la clase de estado que entrega la API
+ * (`clase`: "estado--success" y los sinónimos de [003]) → variante e icono de la insignia común.
+ * Lo mismo que `INSIGNIA_DE_CLASE` de `quini6/templatetags/ui.py`. */
+const INSIGNIA_DE_CLASE: Record<string, [DatosInsignia["variante"], NombreIcono]> = {
+  "estado--neutral": ["neutral", "circle-dashed"],
+  "estado--sin-premio": ["neutral", "circle-dashed"],
+  "estado--determinacion": ["neutral", "loader-circle"],
+  "estado--success": ["success", "circle-check"],
+  "estado--con-premio": ["success", "circle-check"],
+  "estado--warning": ["warning", "triangle-alert"],
+  "estado--pendiente": ["warning", "triangle-alert"],
+  "estado--danger": ["danger", "circle-x"],
+  "estado--revision": ["danger", "circle-x"],
+  "estado--info": ["info", "info"],
+  "estado--corregido": ["info", "info"],
+};
+
+export function insigniaDeClase(texto: string, clase: string): DatosInsignia {
+  const [variante, icono] = INSIGNIA_DE_CLASE[clase] ?? ["neutral", "circle-dashed"];
+  return { texto, variante, icono };
+}
+
+/** [004] AC-7.1 a AC-7.4, [005] T053: la situación de revisión de un sorteo, como insignia común
+ * (`vista_revision` de `resultados/consultas.py`: texto, variante e icono). */
+export type Revision = {
+  situacion: string;
+  texto: string;
+  bloques: number;
+  clase: string;
+  icono: string;
+};
+
+export function InsigniaRevision({ revision }: { revision: Revision }) {
+  return (
+    <Insignia
+      texto={revision.texto}
+      variante={revision.clase as DatosInsignia["variante"]}
+      icono={revision.icono as NombreIcono}
+      situacion={revision.situacion}
+    />
+  );
+}

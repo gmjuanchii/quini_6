@@ -15,7 +15,7 @@ import { Icono } from "@/components/icono";
 import { Button } from "@/components/ui/button";
 import { validarPeriodo } from "@/lib/esquemas/periodo";
 import { analizarFecha } from "@/lib/fechas";
-import { msg } from "@/lib/mensajes";
+import { msg, msgCantidad } from "@/lib/mensajes";
 import { cn } from "@/lib/utils";
 
 type Errores = Partial<Record<"desde" | "hasta" | "numero", string>>;
@@ -107,52 +107,68 @@ export function FormularioEstadisticas({
         const nombre = (e.target as HTMLElement).getAttribute("name");
         if (nombre === "desde" || nombre === "hasta" || nombre === "numero") alSalir(nombre);
       }}
-      className="flex flex-col gap-5 rounded-card border border-border bg-surface p-4 shadow-1 sm:p-6"
+      className="flex flex-col gap-5 rounded-card border border-border bg-surface p-4 sm:p-6"
     >
       {cantidad > 0 && (
-        <Callout variante="danger" rol="alert" texto={msg("form.no_avanza", { n: cantidad })} />
+        <Callout variante="danger" rol="alert" texto={msgCantidad("form.no_avanza", cantidad)} />
       )}
-      <div className="flex flex-col gap-4 md:flex-row md:flex-wrap md:items-start md:gap-x-6">
-        <div className="campo flex min-w-0 flex-col gap-1.5">
-          <label htmlFor="est-modalidad" className="font-medium">
-            {msg("rot.modalidad")}
-          </label>
-          <select
-            id="est-modalidad"
-            name="modalidad"
-            defaultValue={modalidad}
-            className="min-h-control !w-auto max-w-full"
-          >
-            {modalidades.map((m) => (
-              <option key={m.valor} value={m.valor}>
-                {m.nombre}
-              </option>
-            ))}
-          </select>
+      {/* [005] AC-7.3, T125: el período es un grupo con su propio "Aplicar", en la misma línea
+          base desde 768 px (como templates/estadisticas/index.html). */}
+      <fieldset className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0" data-grupo-periodo="">
+        <legend className="mb-3 p-0 text-lg font-semibold">{msg("est.periodo")}</legend>
+        <div className="flex flex-col gap-4 md:flex-row md:flex-wrap md:items-start md:gap-x-6">
+          <div className="campo flex min-w-0 flex-col gap-1.5">
+            <label htmlFor="est-modalidad" className="font-medium">
+              {msg("rot.modalidad")}
+            </label>
+            <select
+              id="est-modalidad"
+              name="modalidad"
+              defaultValue={modalidad}
+              className="min-h-control !w-auto max-w-full"
+            >
+              {modalidades.map((m) => (
+                <option key={m.valor} value={m.valor}>
+                  {m.nombre}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="min-w-0">
+            <DateRangePicker
+              leyenda={msg("fecha.periodo")}
+              desde={{
+                id: "est-desde",
+                nombre: "desde",
+                etiqueta: msg("rot.desde"),
+                valor: desde,
+                error: errores.desde,
+              }}
+              hasta={{
+                id: "est-hasta",
+                nombre: "hasta",
+                etiqueta: msg("rot.hasta"),
+                valor: hasta,
+                error: errores.hasta,
+              }}
+              atajos={atajos}
+              hrefAtajo={(c) => hrefAtajo[c] ?? `?atajo=${c}`}
+            />
+          </div>
+          <div className="md:pt-7.5">
+            <Button
+              type="submit"
+              variante="secundario"
+              className="w-full md:w-auto"
+              trabajando={enviando}
+              textoTrabajando={msg("form.trabajando_consultar")}
+            >
+              {msg("est.aplicar")}
+            </Button>
+          </div>
         </div>
-        <div className="min-w-0">
-          <DateRangePicker
-            leyenda={msg("fecha.periodo")}
-            desde={{
-              id: "est-desde",
-              nombre: "desde",
-              etiqueta: msg("rot.desde"),
-              valor: desde,
-              error: errores.desde,
-            }}
-            hasta={{
-              id: "est-hasta",
-              nombre: "hasta",
-              etiqueta: msg("rot.hasta"),
-              valor: hasta,
-              error: errores.hasta,
-            }}
-            atajos={atajos}
-            hrefAtajo={(c) => hrefAtajo[c] ?? `?atajo=${c}`}
-          />
-        </div>
-      </div>
-      <p className="m-0 text-sm text-muted-foreground">{msg("est.ayuda_periodo")}</p>
+        <p className="m-0 text-sm text-muted-foreground">{msg("est.ayuda_periodo")}</p>
+      </fieldset>
 
       {/* AC-7.4: "Consultar un número", separado de los filtros del período. */}
       <fieldset

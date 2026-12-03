@@ -5,7 +5,8 @@
   "type": "module",
   "description": "QUINI_6 — recorridos de punta a punta con Playwright y axe ([003] R-23)",
   "scripts": {
-    "test": "playwright test"
+    "test": "playwright test",
+    "capturas": "playwright test -c playwright.capturas.config.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4",

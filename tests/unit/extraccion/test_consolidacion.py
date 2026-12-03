@@ -133,8 +133,8 @@ def test_rn_23_numero_mayor_con_fecha_anterior():
     revisados = revisar_correlatividad([a, b])
     textos_a = [o.texto for o in revisados[0].observaciones if o.es_inconsistencia]
     textos_b = [o.texto for o in revisados[1].observaciones if o.es_inconsistencia]
-    assert textos_a == ["El número y la fecha no son correlativos con el sorteo N.º 3426"]
-    assert textos_b == ["El número y la fecha no son correlativos con el sorteo N.º 3425"]
+    assert textos_a == ["El número y la fecha no son correlativos con el sorteo N.º 3426"]
+    assert textos_b == ["El número y la fecha no son correlativos con el sorteo N.º 3425"]
 
 
 def test_rn_23_correlativos_sin_observacion():

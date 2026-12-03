@@ -1,0 +1,9 @@
+{% load ui %}{% comment %}
+Discrepancia o diferencia tolerada de un dato extraído ([002] RN-29, RN-30; [005] T110): aviso con el
+dato y el tipo como título y el valor de cada fuente. Va debajo de la tabla, no dentro de una celda
+(AC-6.5). Parámetros: titulo, diferencia ({tipo, valores: [{valor, fuente}]}), variante (danger | info).
+Mismo marcado que Diferencia de frontend/src/app/administracion/extracciones/[id]/sorteos/[numero]/page.tsx.
+{% endcomment %}<div class="{% clases 'aviso' variante=variante %}" data-diferencia>{% if variante == "danger" %}{% icono "circle-x" %}{% else %}{% icono "info" %}{% endif %}<div class="m-0 min-w-0 flex-1">
+  <p class="m-0"><strong>{{ titulo }}</strong></p>
+  <ul class="m-0">{% for v in diferencia.valores %}<li>{% include "extracciones/_dato.html" with d=v.valor %} ({{ v.fuente }})</li>{% endfor %}</ul>
+</div></div>

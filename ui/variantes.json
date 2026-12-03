@@ -1,7 +1,7 @@
 {
   "$comentario": "[003] R-04: clases de Tailwind de cada componente con variantes. Las leen {% clases %} (Django) y cva (Next.js). Solo tokens semánticos de ui/tokens.css.",
   "boton": {
-    "base": "inline-flex items-center justify-center gap-2 rounded-control font-semibold no-underline transition-colors select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 aria-busy:cursor-progress",
+    "base": "inline-flex max-w-full items-center justify-center gap-2 rounded-full font-semibold no-underline transition-colors select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 aria-busy:cursor-progress",
     "variantes": {
       "principal": "bg-primary-solid text-primary-foreground hover:bg-primary-hover active:brightness-95",
       "secundario": "border border-border-input bg-surface text-foreground hover:bg-muted active:brightness-95",
@@ -11,11 +11,11 @@
     },
     "tamanos": {
       "md": "min-h-control px-4 text-base",
-      "sm": "min-h-9 px-3 text-sm"
+      "sm": "min-h-control px-3 text-sm md:min-h-9"
     }
   },
   "insignia": {
-    "base": "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-sm font-medium whitespace-nowrap",
+    "base": "inline-flex max-w-full items-center gap-1.5 rounded-badge px-2.5 py-0.5 text-sm font-medium",
     "variantes": {
       "info": "bg-info-soft text-info-on-soft",
       "success": "bg-success-soft text-success-on-soft",
@@ -51,11 +51,30 @@
     "tamanos": {}
   },
   "vacio": {
-    "base": "flex flex-col items-center gap-3 rounded-card bg-surface px-6 py-10 text-center shadow-1",
+    "base": "flex flex-col items-center gap-3 rounded-card border border-border bg-surface px-6 py-10 text-center",
     "variantes": {
       "sin_datos": "",
       "sin_resultados": "border border-dashed border-border"
     },
+    "tamanos": {}
+  },
+  "columna": {
+    "$comentario": "[005] RN-06, ui/patrones.md § 4.4: alineación y cifras por tipo de columna (th y td).",
+    "base": "px-3 py-0.5 md:py-2",
+    "variantes": {
+      "texto": "text-left",
+      "numero": "cifras text-left",
+      "fecha": "cifras text-left",
+      "cifra": "cifras a-la-derecha text-left md:text-right",
+      "estado": "text-left",
+      "acciones": "whitespace-nowrap text-left md:w-px md:pl-0 md:text-right"
+    },
+    "tamanos": {}
+  },
+  "acciones_formulario": {
+    "$comentario": "[005] RN-01, RN-02, T075, ui/patrones.md § 3.3: pie de formulario y de confirmación. \"Cancelar\" primero en el DOM; desde 768 px a la izquierda de la acción; por debajo, debajo de ella y los dos a todo el ancho.",
+    "base": "acciones-formulario flex flex-col-reverse gap-3 *:w-full md:flex-row md:justify-end md:*:w-auto",
+    "variantes": {},
     "tamanos": {}
   }
 }

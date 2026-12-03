@@ -15,7 +15,7 @@ import { Callout } from "@/components/callout";
 import { EmptyState } from "@/components/empty-state";
 import { FrequencyChart } from "@/components/frequency-chart";
 import { dosDigitos, fecha, porcentaje } from "@/lib/formato";
-import { msg } from "@/lib/mensajes";
+import { msg, msgCantidad } from "@/lib/mensajes";
 import { conParametros, encabezados, type Parametros } from "@/lib/tablas";
 import { cn } from "@/lib/utils";
 import { EncabezadoOrdenable } from "@/components/data-table";
@@ -123,7 +123,7 @@ export default async function Estadisticas({
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="m-0 text-3xl font-semibold">{msg("rot.est_titulo")}</h1>
+      <h1 className="m-0">{msg("rot.est_titulo")}</h1>
       <Callout variante="info" texto={msg("est.leyenda")} id="est-leyenda" />
       {problema.detail && <Callout variante="danger" rol="alert" texto={problema.detail} />}
       {resultado.avisos.map((a) => (
@@ -145,14 +145,14 @@ export default async function Estadisticas({
       {resultado.sorteos_sin_informacion > 0 && (
         <Callout
           variante="warning"
-          texto={msg("est.huecos", { n: resultado.sorteos_sin_informacion })}
+          texto={msgCantidad("est.huecos", resultado.sorteos_sin_informacion)}
         />
       )}
 
       {hayDatos ? (
         <>
           <section className="flex flex-col gap-2" aria-labelledby="titulo-resumen">
-            <h2 id="titulo-resumen" className="m-0 text-xl font-semibold">
+            <h2 id="titulo-resumen" className="m-0">
               {c.modalidad_nombre}
             </h2>
             <p className="m-0">
@@ -164,10 +164,10 @@ export default async function Estadisticas({
             </p>
             {consultado && (
               <p
-                className="m-0 rounded-card border-l-4 border-accent bg-surface p-4 font-medium shadow-1"
+                className="m-0 rounded-card border-l-4 border-accent bg-surface p-4 font-medium"
                 id="numero-consultado"
               >
-                {msg("rot.est_numero_consultado", {
+                {msgCantidad("rot.est_numero_consultado", n, {
                   numero: dosDigitos(consultado.numero),
                   frecuencia: consultado.frecuencia,
                   total: n,
@@ -184,12 +184,16 @@ export default async function Estadisticas({
             cantidadSorteos={n}
           />
 
-          <div className="overflow-hidden rounded-card border border-border bg-surface shadow-1">
+          {/* [005] AC-7.4, T125: tabla compacta con la fila del número consultado resaltada. */}
+          <div
+            className="w-full max-w-datos overflow-hidden rounded-card border border-border bg-surface"
+            data-tabla-frecuencias=""
+          >
             <table className="w-full border-collapse text-sm">
               <caption className="px-3 py-3 text-left font-semibold">
                 {msg("rot.est_caption", { modalidad: c.modalidad_nombre })}
               </caption>
-              <thead className="bg-muted">
+              <thead>
                 <tr>
                   {encabezados(
                     parametros,
@@ -210,8 +214,8 @@ export default async function Estadisticas({
                       scope="col"
                       aria-sort={e.sentido}
                       className={cn(
-                        "px-3 py-2 text-left font-semibold",
-                        e.alineacion === "derecha" && "text-right",
+                        "px-3 py-2 font-medium",
+                        e.alineacion === "derecha" ? "a-la-derecha text-right" : "text-left",
                       )}
                     >
                       <EncabezadoOrdenable e={e} />
@@ -221,13 +225,15 @@ export default async function Estadisticas({
               </thead>
               <tbody>
                 {ordenar(resultado.numeros, orden).map((f) => (
-                  <tr key={f.numero} id={`frecuencia-${dosDigitos(f.numero)}`}>
+                  <tr
+                    key={f.numero}
+                    id={`frecuencia-${dosDigitos(f.numero)}`}
+                    aria-current={f.numero === c.numero ? "true" : undefined}
+                    className={f.numero === c.numero ? "bg-accent/15" : undefined}
+                  >
                     <th
                       scope="row"
-                      className={cn(
-                        "cifras border-t border-border px-3 py-2 text-left font-semibold",
-                        f.numero === c.numero && "bg-info-soft text-info-on-soft",
-                      )}
+                      className="cifras border-t border-border px-3 py-2 text-left font-semibold"
                     >
                       {dosDigitos(f.numero)}
                     </th>

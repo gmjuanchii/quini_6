@@ -10,15 +10,16 @@ import Link from "next/link";
 
 import { apiServidor } from "@/api/servidor";
 import type { components } from "@/api/esquema";
+import { BarraResultados } from "@/components/barra-resultados";
 import { DataTable, type Fila } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
 import { Icono, type NombreIcono } from "@/components/icono";
+import { PageHeader } from "@/components/page-header";
 import { Pagination } from "@/components/pagination";
-import { RutaNavegacion } from "@/components/ruta-navegacion";
 import { boton, insignia } from "@/components/ui/variantes";
 import { nuevaClaveIdempotencia } from "@/lib/acciones";
 import { fechaHora } from "@/lib/formato";
-import { msg } from "@/lib/mensajes";
+import { msg, msgCantidad } from "@/lib/mensajes";
 import { rutaActual, verificarRespuesta } from "@/lib/sesion";
 
 import { FormularioSubida } from "./_componentes/formulario-subida";
@@ -39,18 +40,21 @@ function fila(c: Carga): Fila {
     clave: String(c.id),
     celdas: {
       fecha: (
-        <Link href={`/administracion/cargas/${c.id}/`} className="font-semibold text-primary">
+        <Link
+          href={`/administracion/cargas/${c.id}/`}
+          className="inline-flex min-h-6 items-center font-semibold text-primary"
+        >
           {fechaHora(c.creada_en)}
         </Link>
       ),
-      autor: <span className="break-all">{c.creada_por}</span>,
+      autor: <span className="contenido-usuario">{c.creada_por}</span>,
       resultado: (
         <ul className="m-0 flex list-none flex-col gap-1 p-0">
           {c.archivos.map((a) => {
             const [variante, icono] = VARIANTES[a.resultado] ?? VARIANTES.PENDIENTE!;
             return (
               <li key={a.orden} className="flex flex-wrap items-center gap-2">
-                <span className="break-all">{a.nombre}</span>
+                <span className="contenido-usuario">{a.nombre}</span>
                 <span className={insignia({ variante })}>
                   <Icono nombre={icono} className="size-4 shrink-0" />
                   <span>{a.resultado_texto}</span>
@@ -85,14 +89,14 @@ export default async function CargarSorteo({
 
   return (
     <>
-      <RutaNavegacion
+      {/* [005] T081: PageHeader (ruta, "← Administrar sorteos" y h1). */}
+      <PageHeader
         niveles={[
           { texto: msg("adm.titulo"), href: "/administracion/" },
           { texto: msg("adm.opcion_sorteos"), href: "/administracion/concursos/" },
           { texto: msg("carga.titulo") },
         ]}
       />
-      <h1>{msg("carga.titulo")}</h1>
       <FormularioSubida
         limites={datos.limites}
         clave={nuevaClaveIdempotencia()}
@@ -107,6 +111,7 @@ export default async function CargarSorteo({
         <p className="m-0 text-muted-foreground">{msg("carga.manual_ayuda")}</p>
         <p className="m-0">
           <Link
+            data-variante="secundario"
             href="/administracion/concursos/nuevo/"
             className={boton({ variante: "secundario" })}
           >
@@ -121,21 +126,35 @@ export default async function CargarSorteo({
         </h2>
         {datos.elementos.length > 0 ? (
           <>
+            {/* [005] T099, RN-04: variante sin filtros del listado, la barra solo con el total. */}
+            <BarraResultados
+              rango={msgCantidad("carga.rango", datos.total, {
+                desde: datos.desde ?? 0,
+                hasta: datos.hasta ?? 0,
+                total: datos.total,
+              })}
+            />
             <DataTable
               titulo={msg("carga.anteriores")}
               encabezados={[
-                { id: "fecha", texto: msg("rot.fecha_y_hora") },
+                // [005] RN-06, T099: tipo de cada columna.
+                { id: "fecha", texto: msg("rot.fecha_y_hora"), tipo: "fecha" },
                 { id: "autor", texto: msg("rot.ejecutada_por") },
                 { id: "resultado", texto: msg("rot.resultado") },
               ]}
               filas={datos.elementos.map(fila)}
-              clasesCelda={{ fecha: "cifras whitespace-nowrap align-top", autor: "align-top" }}
-              className="overflow-x-auto rounded-card border border-border bg-surface shadow-1 max-md:overflow-visible max-md:border-0 max-md:bg-transparent max-md:shadow-none"
+              clasesCelda={{ fecha: "whitespace-nowrap align-top", autor: "align-top" }}
+              className="overflow-x-auto rounded-card border border-border bg-surface max-md:overflow-visible max-md:border-0 max-md:bg-transparent max-md:shadow-none"
             />
             <Pagination pagina={datos.pagina} paginas={datos.paginas} parametros={{}} />
           </>
         ) : (
-          <EmptyState variante="sin_datos" icono="list-ordered" titulo={msg("carga.sin_cargas")} />
+          <EmptyState
+            variante="sin_datos"
+            icono="upload"
+            nivel={3}
+            titulo={msg("carga.sin_cargas")}
+          />
         )}
       </section>
     </>

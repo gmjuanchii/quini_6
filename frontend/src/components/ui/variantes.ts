@@ -22,6 +22,8 @@ const d = {
   aviso: definicion("aviso"),
   toast: definicion("toast"),
   vacio: definicion("vacio"),
+  columna: definicion("columna"),
+  acciones_formulario: definicion("acciones_formulario"),
 };
 
 export const boton = cva(d.boton.base, {
@@ -75,6 +77,16 @@ export const vacio = cva(d.vacio.base, {
   },
   defaultVariants: { variante: "sin_datos" },
 });
+
+/** [005] RN-06, T057: tipo de columna de DataTable (ui/patrones.md § 4.4). */
+export type TipoColumna = "texto" | "numero" | "fecha" | "cifra" | "estado" | "acciones";
+export const columna = cva(d.columna.base, {
+  variants: { tipo: d.columna.variantes as Record<TipoColumna, string> },
+  defaultVariants: { tipo: "texto" },
+});
+
+/** [005] RN-01, RN-02, T075: pie de formulario y de confirmación (ui/patrones.md § 3.3). */
+export const accionesFormulario = cva(d.acciones_formulario.base);
 
 export type VariantesBoton = VariantProps<typeof boton>;
 export type VariantesAviso = VariantProps<typeof aviso>;

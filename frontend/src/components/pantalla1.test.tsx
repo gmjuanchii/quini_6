@@ -92,7 +92,9 @@ describe("Pagination (AC-9.2, RN-07)", () => {
       <Pagination pagina={1} paginas={3} parametros={{ estado: "finalizada", orden: "periodo" }} />,
     );
     const nav = screen.getByRole("navigation", { name: "Paginación" });
-    expect(within(nav).getByText(msg("pag.pagina", { n: 1, m: 3 }))).toBeTruthy();
+    expect(
+      within(nav).getByText(msg("pag.pagina", { n: 1, m: 3 }).replace(/ /g, " ")),
+    ).toBeTruthy();
     expect(
       within(nav)
         .getByRole("link", { name: msg("pag.siguiente") })

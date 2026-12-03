@@ -13,7 +13,7 @@ se actualiza al recargar la página.
     {% if avance.identificando %}
       <p class="flex items-center gap-2">{% icono "loader-circle" clase="size-4 shrink-0 motion-safe:animate-spin" %}<span>{% msg "ext.identificando" %}</span></p>
     {% else %}
-      <p id="avance-texto">{% msg "ext.avance" n=avance.procesados m=avance.total %}</p>
+      <p id="avance-texto">{% msg_cantidad "ext.avance" avance.total n=avance.procesados m=avance.total %}</p>
       {% if avance.total %}<progress class="barra-avance h-3 w-full accent-primary" value="{{ avance.procesados }}" max="{{ avance.total }}" aria-labelledby="avance-texto">{{ avance.procesados }} de {{ avance.total }}</progress>{% endif %}
     {% endif %}
   {% else %}

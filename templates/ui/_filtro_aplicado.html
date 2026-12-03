@@ -1,0 +1,7 @@
+{% load ui %}{% comment %}
+FiltroAplicado ([005] RN-04, contracts/componentes.md § 1): enlace GET que lleva al mismo listado sin
+ese filtro; píldora con borde de campo (aspecto de secundario pequeño, 44 px por debajo de 768 px),
+el texto visible primero y la x decorativa al final; nombre accesible "‹texto›, quitar filtro"
+(empieza con el texto visible, FR-007). Mismo marcado que filtro-aplicado.tsx. Parámetro: f
+({texto, quitar}).
+{% endcomment %}<a href="{{ f.quitar }}" data-variante="secundario" class="{% clases 'boton' variante='secundario' tamano='sm' %}" aria-label="{% msg 'filtro.quitar_nombre' filtro=f.texto %}" data-filtro-aplicado><span>{{ f.texto }}</span>{% icono "x" clase="size-4 shrink-0" %}</a>

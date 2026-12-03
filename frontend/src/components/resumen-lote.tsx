@@ -76,7 +76,7 @@ export function ResumenLote({ lote }: { lote: PublicacionLote }) {
         </>
       ) : (
         <>
-          <h2 className="m-0 text-xl font-semibold">{msg("lote.publicados")}</h2>
+          <h2 className="m-0">{msg("lote.publicados")}</h2>
           {lote.publicados.length > 0 ? (
             <ul className="m-0 flex flex-col gap-1 pl-5">
               {lote.publicados.map((g) => (
@@ -96,14 +96,10 @@ export function ResumenLote({ lote }: { lote: PublicacionLote }) {
 
       {lote.fuera.elementos.length > 0 && (
         <>
-          <h2 className="m-0 text-xl font-semibold">
-            {msg(terminada ? "lote.quedaron_fuera" : "lote.fuera")}
-          </h2>
+          <h2 className="m-0">{msg(terminada ? "lote.quedaron_fuera" : "lote.fuera")}</h2>
           {lote.fuera.elementos.map((g) => (
             <div key={g.numero} className="flex flex-col gap-1">
-              <h3 className="m-0 text-base font-semibold">
-                {msg("rot.sorteo_numero", { numero: g.numero })}
-              </h3>
+              <h3 className="m-0">{msg("rot.sorteo_numero", { numero: g.numero })}</h3>
               <ul className="m-0 flex flex-col gap-1 pl-5">
                 {g.bloques.map((b, i) => (
                   <li key={i}>
@@ -121,10 +117,10 @@ export function ResumenLote({ lote }: { lote: PublicacionLote }) {
 
       {lote.estado === "PREPARADA" && lote.advertencias.length > 0 && (
         <>
-          <h2 className="m-0 text-xl font-semibold">{msg("lote.advertencias")}</h2>
+          <h2 className="m-0">{msg("lote.advertencias")}</h2>
           {lote.advertencias.map((a, i) => (
             <div key={i} className="flex flex-col gap-1">
-              <h3 className="m-0 text-base font-semibold">
+              <h3 className="m-0">
                 {msg("rot.sorteo_numero", { numero: a.numero })} · {a.modalidad_texto} ·{" "}
                 {a.bloque_texto}
               </h3>

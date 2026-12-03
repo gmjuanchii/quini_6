@@ -4,14 +4,17 @@ en cada GET y POST (FR-011, Const. IV)."""
 from django.contrib import messages
 from django.http import Http404
 from django.shortcuts import redirect, render
+from django.template.loader import render_to_string
 from django.views.decorators.http import require_http_methods, require_POST
 
 from cuentas.decoradores import administrador_requerido
-from dominio.mensajes import MENSAJES, mensaje
+from dominio.mensajes import MENSAJES, mensaje, mensaje_cantidad
 from dominio.tipos import EstadoBloque, Modalidad, nombre_categoria
+from quini6.confirmacion import confirmacion, datos
 from quini6.formulario_pendiente import con_pendiente, reanudable
 from quini6.idempotencia import con_idempotencia
 from quini6.navegacion import ruta_volver
+from quini6.templatetags.formato_ar import fecha_ar
 from resultados import consultas, servicios
 from resultados.forms import (
     ConcursoForm,
@@ -35,11 +38,21 @@ TEXTO_ESTADO_ADMIN = {
     EstadoBloque.EN_REVISION: "En revisión",
 }
 CLASE_ESTADO = {
-    EstadoBloque.SIN_CARGAR: "estado--pendiente",
-    EstadoBloque.BORRADOR: "estado--pendiente",
-    EstadoBloque.OBSERVADO: "estado--revision",
-    EstadoBloque.PUBLICADO: "estado--con-premio",
-    EstadoBloque.EN_REVISION: "estado--revision",
+    # [005] RN-05, ui/patrones.md § 4.5: gris sin novedad, ámbar pide atención, verde terminado.
+    EstadoBloque.SIN_CARGAR: "estado--neutral",
+    EstadoBloque.BORRADOR: "estado--warning",
+    EstadoBloque.OBSERVADO: "estado--warning",
+    EstadoBloque.PUBLICADO: "estado--success",
+    EstadoBloque.EN_REVISION: "estado--warning",
+}
+#: [005] RN-05, AC-6.6, ui/patrones.md § 4.5 ("Bloque (admin)"): variante e icono de la insignia;
+#: el mismo cuadro que ``INSIGNIA_BLOQUE`` de frontend/…/concursos/_componentes/estado-bloque.tsx.
+INSIGNIA_BLOQUE = {
+    EstadoBloque.SIN_CARGAR: ("neutral", "circle-dashed"),
+    EstadoBloque.BORRADOR: ("warning", "triangle-alert"),
+    EstadoBloque.OBSERVADO: ("warning", "triangle-alert"),
+    EstadoBloque.PUBLICADO: ("success", "circle-check"),
+    EstadoBloque.EN_REVISION: ("warning", "triangle-alert"),
 }
 NOMBRE_BLOQUE = {NUMEROS: "Números", PREMIOS: "Premios"}
 
@@ -100,6 +113,11 @@ def _info_bloque(mc, bloque: str) -> dict:
         "estado": estado,
         "texto_estado": TEXTO_ESTADO_ADMIN[estado],
         "clase_estado": CLASE_ESTADO[estado],
+        "insignia": {
+            "texto": TEXTO_ESTADO_ADMIN[estado],
+            "variante": INSIGNIA_BLOQUE[estado][0],
+            "icono": INSIGNIA_BLOQUE[estado][1],
+        },
         "trabajo": trabajo,
         "vigente": vigente,
         "correccion_en_preparacion": vigente is not None and trabajo is not None,
@@ -120,29 +138,19 @@ def _filas(concurso: Concurso) -> list[dict]:
             bloques.append(_info_bloque(mc, NUMEROS))
         bloques.append(_info_bloque(mc, PREMIOS))
         filas.append({"modalidad": mc.modalidad_enum, "mc": mc, "bloques": bloques})
+    # [004] AC-7.5, R-23: la evaluación de cada bloque pendiente, la misma de la columna
+    # "Revisión"; [005] AC-6.2, T105: el paso siguiente es principal solo en el bloque listo para
+    # avanzar (la publicación lo permite, aunque tenga advertencias).
+    trabajos = [b["trabajo"] for f in filas for b in f["bloques"] if b["trabajo"] is not None]
+    evaluaciones = servicios.evaluar_versiones(trabajos)
+    for fila in filas:
+        for b in fila["bloques"]:
+            evaluacion = (
+                evaluaciones[consultas.clave_version(b["trabajo"])] if b["trabajo"] else None
+            )
+            b["evaluacion"] = evaluacion
+            b["listo_para_avanzar"] = bool(evaluacion and evaluacion.listo_para_avanzar)
     return filas
-
-
-def _filas_resumen(resumen: consultas.ResumenSorteo) -> list[dict]:
-    """Las filas por modalidad del listado desde el resumen plano (R-22), sin precargar
-    versiones ni categorías; mismas claves que ``_filas`` para ``_estado.html``."""
-    return [
-        {
-            "modalidad": modalidad,
-            "bloques": [
-                {
-                    "bloque": b.bloque,
-                    "nombre": NOMBRE_BLOQUE[b.bloque],
-                    "estado": b.estado,
-                    "texto_estado": TEXTO_ESTADO_ADMIN[b.estado],
-                    "clase_estado": CLASE_ESTADO[b.estado],
-                    "correccion_en_preparacion": b.correccion_en_preparacion,
-                }
-                for b in bloques
-            ],
-        }
-        for modalidad, bloques in resumen.modalidades
-    ]
 
 
 def _direccion_listado(parametros: dict) -> str:
@@ -154,22 +162,21 @@ def _direccion_listado(parametros: dict) -> str:
 
 
 def _formulario_filtros(filtros_o_errores, anios: list[int]) -> dict:
-    """Datos de ``_filtros_sorteos.html`` (contracts/componentes.md § 4.1)."""
+    """Datos de ``ui/_filtros.html`` ([005] RN-03, R-06, AC-5.2): los grupos "Sorteo", "Fecha del
+    sorteo" y "Situación"; abierto en el teléfono solo si hay un error."""
     from dominio.filtros_sorteos import ErroresFiltros
 
     if isinstance(filtros_o_errores, ErroresFiltros):
         valores, errores, aplicados = filtros_o_errores.valores, filtros_o_errores.por_campo, 0
-        resumen = ""
     else:
         valores, errores = filtros_o_errores.a_parametros(), {}
         aplicados = filtros_o_errores.aplicados
-        resumen = consultas.texto_resumen_filtros(filtros_o_errores)
 
-    def campo(nombre, clave, opciones=None):
+    def campo(nombre, clave, tipo, opciones=None):
         datos = {
             "nombre": nombre,
-            "id": f"filtro-{nombre}",
             "etiqueta": MENSAJES[clave],
+            "tipo": tipo,
             "valor": valores.get(nombre, ""),
             "error": MENSAJES[errores[nombre]] if nombre in errores else "",
         }
@@ -179,24 +186,42 @@ def _formulario_filtros(filtros_o_errores, anios: list[int]) -> dict:
 
     return {
         "accion": f"{BASE}/",
-        "abierto": bool(aplicados or errores),
+        "abierto": bool(errores),
         "aplicados": aplicados,
-        "resumen": resumen,
-        "errores": errores,
-        "campos": {"anio": campo("anio", "listado.anio", [(str(a), str(a)) for a in anios])},
-        "numeros": [
-            campo("numero_desde", "listado.numero_desde"),
-            campo("numero_hasta", "listado.numero_hasta"),
-        ],
-        "fechas": [
-            campo("fecha_desde", "listado.fecha_desde"),
-            campo("fecha_hasta", "listado.fecha_hasta"),
-        ],
-        "desplegables": [
-            campo("estado", "listado.estado", consultas.opciones_estado()),
-            campo("revision", "listado.revision", consultas.opciones_revision()),
+        "grupos": [
+            {
+                "leyenda": MENSAJES["filtros.grupo_sorteo"],
+                "campos": [
+                    campo("anio", "listado.anio", "select", [(str(a), str(a)) for a in anios]),
+                    campo("numero_desde", "listado.numero_desde", "numero"),
+                    campo("numero_hasta", "listado.numero_hasta", "numero"),
+                ],
+            },
+            {
+                "leyenda": MENSAJES["filtros.grupo_fecha"],
+                "campos": [
+                    campo("fecha_desde", "listado.fecha_desde", "fecha"),
+                    campo("fecha_hasta", "listado.fecha_hasta", "fecha"),
+                ],
+            },
+            {
+                "leyenda": MENSAJES["filtros.grupo_situacion"],
+                "campos": [
+                    campo("estado", "listado.estado", "select", consultas.opciones_estado()),
+                    campo("revision", "listado.revision", "select", consultas.opciones_revision()),
+                ],
+            },
         ],
     }
+
+
+def _resumen_fila(resumen: consultas.ResumenSorteo) -> dict:
+    """[005] AC-5.5: el resumen de una línea de la columna "Modalidad", en partes para dibujar
+    cada "·" aparte (``aria-hidden``) y con su tono (RN-05)."""
+    from dominio.resumen_modalidades import texto_resumen
+
+    datos = resumen.resumen_modalidades
+    return {"partes": texto_resumen(datos).split(" · "), "tono": datos.tono}
 
 
 def contexto_listado(request) -> dict:
@@ -218,17 +243,19 @@ def contexto_listado(request) -> dict:
         {
             "concurso": s.concurso,
             "completitud": s.texto_completitud,
-            "filas": _filas_resumen(s.resumen),
+            # [005] AC-6.6, T117: la completitud como insignia, igual que en el panel (§ 4.5).
+            "insignia_completitud": consultas.insignia_completitud(s.resumen.completitud),
+            "resumen": _resumen_fila(s.resumen),
             "revision": consultas.vista_revision(s.revision),
             "href": f"{BASE}/{s.concurso.numero}/?" + urlencode({"volver": volver}),
-            "nombre_menu": f"{MENSAJES['listado.col_acciones']}: N.º {s.concurso.numero}",
+            "nombre_menu": f"{MENSAJES['listado.col_acciones']}: N.º {s.concurso.numero}",
         }
         for s in pagina.elementos
     ]
     for item in sorteos:
-        # AC-9.1: menú ⋮ por fila ([002] patrón de acciones por fila).
+        # AC-9.1: menú ⋮ por fila ([002] patrón de acciones por fila); [005] AC-5.6: sin "Ver
+        # sorteo" (el número del sorteo es el enlace).
         item["acciones"] = [
-            {"texto": MENSAJES["listado.ver"], "href": item["href"], "icono": "eye"},
             {  # [004] AC-9.1
                 "texto": MENSAJES["eliminar.accion"],
                 "href": f"{BASE}/{item['concurso'].numero}/eliminar/?"
@@ -240,9 +267,19 @@ def contexto_listado(request) -> dict:
     desde = (pagina.pagina - 1) * consultas.TAMANO_PAGINA_SORTEOS + 1 if pagina.total else 0
     return {
         "concursos": sorteos,
+        # [005] AC-5.1, [004] AC-3.2: "Extraer sorteo" y "Cargar sorteo" secundarios e iguales.
+        "acciones_encabezado": [
+            {"texto": MENSAJES["adm.extraer"], "href": "/administracion/extracciones/"},
+            {"texto": MENSAJES["admin.crear"], "href": "/administracion/cargas/"},
+        ],
         "pagina": pagina,
         "parametros": parametros,
         "filtros": _formulario_filtros(leidos, anios),
+        # [005] RN-04, AC-5.3: los filtros aplicados que se quitan de a uno.
+        "aplicados": [
+            {"texto": f.texto, "quitar": f"{BASE}/{f.quitar}"}
+            for f in consultas.filtros_aplicados_sorteos(leidos, request.GET, anios)
+        ],
         "rango": {"desde": desde, "hasta": desde + len(sorteos) - 1, "total": pagina.total},
         "hay_sorteos": bool(anios),
         "volver": volver,
@@ -280,7 +317,7 @@ def nuevo(request):
             for mensaje in error.mensajes:
                 form.add_error("modalidades", mensaje)
         else:
-            messages.success(request, f"Se creó el sorteo N.º {concurso.numero}.")
+            messages.success(request, f"Se creó el sorteo N.º {concurso.numero}.")
             return redirect(_url_panel(concurso.numero))
     return render(
         request,
@@ -325,29 +362,49 @@ def modificar(request, numero: int):
 @administrador_requerido
 @sorteo_existente
 def panel(request, numero: int):
-    concurso = _concurso(numero)
-    filas = _filas(concurso)
-    # [004] AC-7.5, R-23: la evaluación de cada bloque pendiente, la misma de la columna.
-    pendientes = [b["trabajo"] for f in filas for b in f["bloques"] if b["trabajo"] is not None]
-    evaluaciones = servicios.evaluar_versiones(pendientes)
-    for fila in filas:
-        for b in fila["bloques"]:
-            if b["trabajo"] is not None:
-                b["evaluacion"] = evaluaciones[servicios.clave_version(b["trabajo"])]
     from dominio.revision_sorteo import situacion
 
-    revision = situacion(evaluaciones.values())
+    concurso = _concurso(numero)
+    filas = _filas(concurso)
+    evaluaciones = [b["evaluacion"] for f in filas for b in f["bloques"] if b["evaluacion"]]
+    revision = situacion(evaluaciones)
+    admite = consultas.admite_jugadas(concurso)
+    numero_texto = str(concurso.numero)
     return render(
         request,
         "resultados/admin/panel.html",
         {
             "concurso": concurso,
-            "completitud": consultas.TEXTO_COMPLETITUD[consultas.completitud(concurso)],
             "filas": filas,
-            "admite_jugadas": consultas.admite_jugadas(concurso),
             "volver": ruta_volver(request.GET.get("volver")),  # [004] AC-6.7, R-21
-            # [004] AC-7.5, RN-22: la misma situación que la columna "Revisión" del listado.
+            # [004] AC-7.5, RN-22: la misma situación que la columna "Revisión" del listado;
+            # [005] AC-6.1: junto al título.
             "revision": consultas.vista_revision(revision),
+            # [005] AC-6.1, AC-6.6: datos del sorteo (la completitud como insignia, § 4.5).
+            "datos_encabezado": [
+                {
+                    "rotulo": MENSAJES["rot.fecha_del_sorteo"],
+                    "valor": fecha_ar(concurso.fecha_sorteo),
+                },
+                {
+                    "rotulo": MENSAJES["rot.estado"],
+                    "insignia": consultas.insignia_completitud(consultas.completitud(concurso)),
+                },
+            ],
+            "jugadas": MENSAJES[
+                "rot.adm_admite_jugadas" if admite else "rot.adm_no_admite_jugadas"
+            ],
+            "acciones_encabezado": [
+                {
+                    "texto": MENSAJES["rot.adm_modificar_sorteo"],
+                    "href": f"{BASE}/{numero_texto}/modificar/",
+                },
+                {
+                    "texto": MENSAJES["rot.adm_ver_historial"],
+                    "href": f"{BASE}/{numero_texto}/historial/",
+                },
+                {"texto": MENSAJES["rot.adm_ver_publica"], "href": f"/resultados/{numero_texto}/"},
+            ],
         },
     )
 
@@ -571,7 +628,52 @@ def publicar(request, numero: int, modalidad: Modalidad, bloque: str):
                 trabajo.categorias.all(), key=lambda c: modalidad.categorias.index(c.categoria)
             )
         ]
+    contexto.update(_confirmar_publicacion(concurso, modalidad, bloque, trabajo, bloqueantes))
     return render(request, "resultados/admin/publicar.html", contexto)
+
+
+def _confirmar_publicacion(concurso, modalidad, bloque, trabajo, bloqueantes) -> dict:
+    """[005] HU-03, T069 (ui/patrones.md § 3.5): ruta hasta el sorteo, "Volver" a su panel y una
+    sola Confirmacion: pregunta, fuente (y motivo de una corrección), aviso (los errores que impiden
+    publicar o, si no hay, ``info``), y la acción principal ("Publicar" o "Publicar corrección")."""
+    nombre = NOMBRE_BLOQUE[bloque].lower()
+    panel = _url_panel(concurso.numero)
+    pares = [("rot.fuente", trabajo.fuente_descripcion or mensaje("rot.adm_sin_registrar"))]
+    if trabajo.fuente_fecha_consulta:
+        pares.append(("rot.adm_fecha_fuente", fecha_ar(trabajo.fuente_fecha_consulta)))
+    if trabajo.es_correccion:
+        pares.append(("rot.adm_motivo_correccion", trabajo.motivo_correccion, True))
+    accion = "rot.adm_publicar_correccion" if trabajo.es_correccion else "rot.adm_publicar"
+    return {
+        "niveles": [
+            ("adm.titulo", "/administracion/"),
+            ("adm.opcion_sorteos", f"{BASE}/"),
+            (mensaje("rot.sorteo_numero", numero=concurso.numero), panel),
+            (
+                mensaje(
+                    "rot.adm_publicar_titulo",
+                    accion=mensaje(accion),
+                    bloque=nombre,
+                    modalidad=modalidad.nombre,
+                ),
+                None,
+            ),
+        ],
+        "confirmacion": confirmacion(
+            titulo=mensaje("rot.adm_publicar_pregunta", bloque=nombre, modalidad=modalidad.nombre),
+            datos=datos(*pares),
+            consecuencia=mensaje(
+                "rot.adm_errores_publicar" if bloqueantes else "rot.adm_sin_bloqueantes"
+            ),
+            severidad="danger" if bloqueantes else "info",
+            lista=[b.texto for b in bloqueantes],
+            accion=accion,
+            variante="principal",
+            icono="",
+            trabajando="form.trabajando_publicar",
+            cancelar=panel,
+        ),
+    }
 
 
 # --- US7: revisión, corrección e historial ---------------------------------------------
@@ -771,15 +873,47 @@ def confirmar_publicacion(request, id: int):
 
 
 def _contexto_eliminar(request, concurso, error: str = "") -> dict:
-    datos = servicios.datos_eliminacion(concurso)
-    revision = servicios.revision_de_sorteos([concurso.id])[concurso.id]
+    """[004] HU-09; [005] HU-03, T068 (ui/patrones.md § 3.5): ruta hasta el sorteo, "Volver" a su
+    panel y la Confirmacion (datos con la revisión como insignia, aviso irreversible con lo que se
+    elimina y el campo del número, [004] RN-24)."""
+    datos_eliminacion = servicios.datos_eliminacion(concurso)
+    revision = consultas.vista_revision(servicios.revision_de_sorteos([concurso.id])[concurso.id])
+    volver = ruta_volver(request.GET.get("volver") or request.POST.get("volver"))
+    panel = _url_panel(concurso.numero)
+    jugadas = datos_eliminacion["jugadas"]
     return {
         "concurso": concurso,
-        "completitud": consultas.TEXTO_COMPLETITUD[consultas.completitud(concurso)],
-        "revision": consultas.vista_revision(revision),
-        "datos": datos,
+        "datos": datos_eliminacion,
         "error": error,
-        "volver": ruta_volver(request.GET.get("volver") or request.POST.get("volver")),
+        "volver": volver,
+        "niveles": [
+            ("adm.titulo", "/administracion/"),
+            ("adm.opcion_sorteos", volver),
+            (mensaje("rot.sorteo_numero", numero=concurso.numero), panel),
+            (mensaje("eliminar.ruta", numero=concurso.numero), None),
+        ],
+        "confirmacion": confirmacion(
+            titulo=mensaje("eliminar.titulo", numero=concurso.numero),
+            datos=datos(
+                ("rot.fecha_del_sorteo", fecha_ar(concurso.fecha_sorteo)),
+                ("rot.estado", consultas.TEXTO_COMPLETITUD[consultas.completitud(concurso)]),
+                (
+                    "listado.col_revision",
+                    render_to_string("ui/_insignia_revision.html", {"r": revision}),
+                ),
+            ),
+            consecuencia=mensaje("eliminar.irreversible"),
+            detalle=mensaje("eliminar.se_elimina"),
+            lista=[
+                mensaje("eliminar.versiones"),
+                mensaje_cantidad("eliminar.jugadas", jugadas)
+                if jugadas
+                else mensaje("eliminar.sin_jugadas"),
+            ],
+            accion="eliminar.accion",
+            cancelar=panel,
+            accion_url=f"{BASE}/{concurso.numero}/eliminar/",
+        ),
     }
 
 

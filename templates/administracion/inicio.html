@@ -3,8 +3,8 @@
 {% comment %}[004] HU-03, AC-3.1: entrada de Administración con dos opciones de igual apariencia.{% endcomment %}
 {% block titulo %}{% msg "adm.titulo" %}{% endblock %}
 {% block contenido %}
-{% ruta_navegacion "adm.titulo" %}
-<h1>{% msg "adm.titulo" %}</h1>
+{# [005] T135 (RN-08): PageHeader; la entrada es el primer nivel (sin "Volver"). #}
+{% encabezado_pagina "adm.titulo" %}
 <ul class="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2" data-opciones-administracion>
   {% for opcion in opciones %}<li class="flex">{% include "ui/_tarjeta_opcion.html" %}</li>{% endfor %}
 </ul>

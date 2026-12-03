@@ -9,7 +9,7 @@ const SEGUNDA_PERSONA = /(?<![\p{L}])(tus?|te)(?![\p{L}])/giu;
 const CONCURSO = /(?<![\p{L}])concursos?(?![\p{L}])/giu;
 const EXTRACCION = /(?<![\p{L}])extracci[oó]n(es)?(?![\p{L}])/giu;
 const EXTRACCION_PERMITIDA =
-  /extracci[oó]n(es)? hist[oó]rica|extracci[oó]n finalizada|extracci[oó]n en curso|(la|una|otra|cada|esta|esa|de la|del|iniciar|eliminar) extracci[oó]n|(hay|las) extracciones|extracciones (anteriores|terminadas)|extracci[oó]n del \d/giu;
+  /extracci[oó]n(es)? hist[oó]rica|extracci[oó]n finalizada|extracci[oó]n en curso|(la|una|otra|cada|esta|esa|de la|del|iniciar|eliminar) extracci[oó]n|(hay|las) extracciones|extracciones (anteriores|terminadas)|extracci[oó]n del \d|extracciones \d+ a \d+ de \d+|\d+ extracci[oó]n/giu; // [005] ext.rango
 
 function prohibidas(texto: string): string[] {
   const encontradas = [VOSEO, SEGUNDA_PERSONA, CONCURSO].flatMap((p) => texto.match(p) ?? []);
@@ -64,13 +64,13 @@ for (const perfil of ["usuaria", "sinjugadas", "admin"] as Perfil[]) {
       }
     }
     if (perfil === "admin") {
-      const sorteo = await primerDetalle(page, "/administracion/concursos/", "[data-enlace-fila]");
+      const sorteo = await primerDetalle(page, "/administracion/concursos/", "main tbody td:first-child a");
       if (sorteo) {
         await revisar(page, sorteo);
         await revisar(page, `${sorteo}historial/`);
         await revisar(page, `${sorteo}modificar/`);
       }
-      const extraccion = await primerDetalle(page, "/administracion/extracciones/", "[data-enlace-fila]");
+      const extraccion = await primerDetalle(page, "/administracion/extracciones/", "main tbody td:first-child a");
       if (extraccion) await revisar(page, extraccion);
     }
   });

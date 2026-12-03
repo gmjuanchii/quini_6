@@ -1,9 +1,13 @@
 {% comment %}
-TarjetaOpcion ([004] FR-001, AC-3.1, contracts/componentes.md § 1): toda la tarjeta es un enlace con
-<h2> (título, nombre accesible) y <p> (descripción, asociada con aria-describedby). Un solo destino de
-tabulación por tarjeta. Mismo marcado que frontend/src/components/tarjeta-opcion.tsx.
-Parámetro: opcion ({clave, titulo, descripcion, href}).
-{% endcomment %}<a href="{{ opcion.href }}" class="tarjeta-opcion flex h-full flex-col gap-2 rounded-card border border-border bg-surface p-5 text-foreground no-underline shadow-1 hover:border-primary hover:shadow-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" aria-labelledby="opcion-{{ opcion.clave }}-titulo" aria-describedby="opcion-{{ opcion.clave }}-ayuda" data-tarjeta-opcion="{{ opcion.clave }}">
-  <h2 id="opcion-{{ opcion.clave }}-titulo" class="m-0 text-xl font-semibold text-primary">{{ opcion.titulo }}</h2>
+TarjetaOpcion ([004] FR-001, AC-3.1, contracts/componentes.md § 1; [005] ui/patrones.md § 5.4): el
+título es el enlace (su nombre accesible es el texto visible, FR-007, WCAG 2.5.3) y cubre toda la
+tarjeta con un pseudo-elemento, así se sigue pulsando en cualquier parte; la descripción se asocia
+con aria-describedby. Un solo destino de tabulación por tarjeta. Mismo marcado que
+frontend/src/components/tarjeta-opcion.tsx. Parámetro: opcion ({clave, titulo, descripcion, href,
+estado}). [005] HU-11, T154: el dato de estado (texto muted-foreground, sin color de estado); cada
+cantidad con enlace queda por encima del enlace de la tarjeta, con su propio nombre accesible.
+{% endcomment %}<div class="tarjeta-opcion relative flex h-full w-full flex-col gap-2 rounded-card border border-border bg-surface p-5 text-foreground hover:border-primary" data-tarjeta-opcion="{{ opcion.clave }}">
+  <h2 id="opcion-{{ opcion.clave }}-titulo" class="m-0 text-lg"><a href="{{ opcion.href }}" class="tarjeta-opcion__enlace text-primary no-underline" aria-describedby="opcion-{{ opcion.clave }}-ayuda">{{ opcion.titulo }}</a></h2>
   <p id="opcion-{{ opcion.clave }}-ayuda" class="m-0 text-muted-foreground">{{ opcion.descripcion }}</p>
-</a>
+  {% if opcion.estado %}<p class="m-0 text-sm text-muted-foreground" data-dato-estado="{{ opcion.clave }}">{% if opcion.estado.sin_pendientes %}{{ opcion.estado.texto_sin_pendientes }}{% else %}{% for parte in opcion.estado.partes %}{% if not forloop.first %} <span aria-hidden="true">·</span> {% endif %}{% if parte.href %}<a href="{{ parte.href }}" class="relative z-10 text-primary underline-offset-2 hover:underline" aria-label="{{ parte.nombre_accesible }}">{{ parte.texto }}</a>{% else %}<span>{{ parte.texto }}</span>{% endif %}{% endfor %}{% endif %}</p>{% endif %}
+</div>

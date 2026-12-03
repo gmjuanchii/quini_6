@@ -1,14 +1,23 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block titulo %}Buscar sorteos{% endblock %}
+{% comment %}
+Búsqueda pública ([001] AC-1.4, AC-1.5; [005] HU-07, T123, AC-7.1, AC-7.2, ui/patrones.md § 5.1):
+PageHeader sin ruta ("← Resultados") → "Buscar un sorteo" **arriba** del resultado → los sorteos de la
+fecha o, sin coincidencias, el estado vacío que nombra lo buscado con "Ver todos los sorteos" (nunca
+vocabulario de filtro). Mismo marcado que frontend/src/app/resultados/buscar/page.tsx.
+{% endcomment %}
+{% block titulo %}{% msg "rot.buscar_sorteos" %}{% endblock %}
 {% block contenido %}
-{% msg "nav.volver_sorteos" as t %}{% include "ui/_volver.html" with href="/resultados/" texto=t %}
-<h1>Buscar sorteos</h1>
-{% if error %}<div class="{% clases 'aviso' variante='danger' %}" role="alert">{% icono "circle-x" %}<p class="m-0 min-w-0 flex-1">{{ error }}</p></div>{% endif %}
-{% if mensaje %}{# [003] AC-8.3: la búsqueda sin coincidencias, distinta de "sin datos". #}{% msg "vacio.filtro.titulo" as titulo_vacio %}{% include "ui/_estado_vacio.html" with variante="sin_resultados" titulo=titulo_vacio explicacion=mensaje limpiar_href="/resultados/" %}{% endif %}
-{% if resultados %}
-  <h2>Sorteos del {{ fecha }}</h2>
-  {% include "resultados/_listado.html" with concursos=resultados %}
-{% endif %}
+{% msg "rot.buscar_sorteos" as t_titulo %}
+{% encabezado_pagina "nav.resultados" "/resultados/" t_titulo con_ruta=False %}
+{% if error %}{% include "ui/_aviso.html" with variante="danger" rol="alert" texto=error only %}{% endif %}
 {% include "resultados/_busqueda_form.html" %}
+{% if sin_coincidencias %}
+  {% msg "busqueda.ver_todos" as t_todos %}<div class="mt-6">{% include "ui/_estado_vacio.html" with variante="sin_resultados" icono="list-ordered" titulo=sin_coincidencias.titulo explicacion=sin_coincidencias.explicacion limpiar_href="/resultados/" limpiar_texto=t_todos nivel=2 %}</div>
+{% endif %}
+{% if resultados %}
+  {% msg "rot.sorteos_del" fecha=fecha_texto as t_sorteos %}{% componente "ui/_seccion.html" id="titulo-resultados-busqueda" titulo=t_sorteos nivel=2 %}
+    {% include "resultados/_listado.html" with concursos=resultados %}
+  {% endcomponente %}
+{% endif %}
 {% endblock %}

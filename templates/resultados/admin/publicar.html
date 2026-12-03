@@ -1,69 +1,55 @@
 {% extends "base.html" %}
 {% load formato_ar ui %}
-{% block titulo %}Publicar {{ nombre_bloque|lower }} de {{ modalidad.nombre }}{% endblock %}
+{% comment %}
+Revisar y publicar un bloque ([001] AC-2.5 a AC-2.12; [004] FR-018, FR-019; [005] HU-03, T069,
+ui/patrones.md § 3.5): ruta hasta el sorteo, "Volver" a su panel y una sola Confirmacion (antes,
+dos tarjetas) con la información a publicar, el origen, la comparación con lo publicado, las
+advertencias y las casillas de confirmación. La arma la vista (_confirmar_publicacion). Mismo
+marcado que frontend/src/app/administracion/concursos/[numero]/[modalidad]/[bloque]/publicar/.
+{% endcomment %}
+{% block titulo %}{{ niveles.3.0 }}{% endblock %}
 {% block contenido %}
-{% msg "rot.sorteo_numero" numero=concurso.numero as t_sorteo %}{% with n=concurso.numero|stringformat:"s" %}{% with u_sorteo="/administracion/concursos/"|add:n|add:"/" %}{% ruta_navegacion "adm.titulo" "/administracion/" "adm.opcion_sorteos" "/administracion/concursos/" t_sorteo u_sorteo "rot.adm_publicar" %}{% endwith %}{% endwith %}
-{# [003] D-04: "Sorteo" en los textos visibles. #}{% url "admin_panel" concurso.numero as href %}{% with n=concurso.numero|stringformat:"s" %}{% include "ui/_volver.html" with href=href texto="Sorteo N.º "|add:n %}{% endwith %}
-<h1>{% if trabajo.es_correccion %}Publicar corrección{% else %}Publicar{% endif %}: {{ nombre_bloque|lower }} de {{ modalidad.nombre }}</h1>
-
-{% if errores %}
-  <div class="{% clases 'aviso' variante='danger' %}" role="alert">{% icono "circle-x" %}<div class="m-0 min-w-0 flex-1">
-    <p>No se publicó la información:</p>
-    <ul>{% for e in errores %}<li>{{ e }}</li>{% endfor %}</ul>
-  </div></div>
-{% endif %}
-
-<section class="my-4 rounded-card border border-border bg-surface p-4 shadow-1 sm:p-6">
-  <h2>Información a publicar</h2>
-  {% if bloque == "numeros" %}
-    <ul class="numeros">{% for n in trabajo.numeros|ordenados %}<li class="bolilla">{{ n|dos_digitos }}</li>{% endfor %}</ul>
-  {% else %}
-    {% if trabajo.sin_ganadores %}<p>Categoría ganadora: Sin ganadores</p>{% elif trabajo.aciertos_categoria_ganadora is not None %}<p>Categoría ganadora: {{ trabajo.aciertos_categoria_ganadora }} aciertos</p>{% endif %}
-    <table class="apilable">
-      <thead><tr><th scope="col">Categoría</th><th scope="col">Ganadores</th><th scope="col">Importe destinado</th><th scope="col">Importe individual</th><th scope="col">Pozo vacante o acumulado</th></tr></thead>
-      <tbody>
-        {% for item in categorias %}{% with c=item.datos %}
-          <tr>
-            <th scope="row">{{ item.nombre }}</th>
-            <td data-rotulo="Ganadores">{% if c.ganadores is None %}no disponible{% else %}{{ c.ganadores }}{% endif %}</td>
-            <td data-rotulo="Importe destinado">{% if c.importe_categoria is None %}no disponible{% else %}{{ c.importe_categoria|pesos }}{% endif %}</td>
-            <td data-rotulo="Importe individual">{% if c.importe_individual is None %}no disponible{% else %}{{ c.importe_individual|pesos }}{% endif %}</td>
-            <td data-rotulo="Pozo vacante o acumulado">{% if c.pozo_vacante_acumulado is None %}no disponible{% else %}{{ c.pozo_vacante_acumulado|pesos }}{% endif %}</td>
-          </tr>
-        {% endwith %}{% endfor %}
-      </tbody>
-    </table>
-  {% endif %}
-  <p class="text-sm text-muted-foreground">Fuente: {{ trabajo.fuente_descripcion|default:"sin registrar" }}{% if trabajo.fuente_fecha_consulta %}, consultada el {{ trabajo.fuente_fecha_consulta|fecha_ar }}{% endif %}</p>
-  {% if trabajo.es_correccion %}<p class="text-sm text-muted-foreground">Motivo de la corrección: {{ trabajo.motivo_correccion }}</p>{% endif %}
-  {# [004] FR-018, FR-019, AC-2.2, AC-2.3: origen abierto y comparación con lo publicado vigente. #}
-  {% if origen %}{% include "ui/_panel_origen.html" with origen=origen abierto=True %}{% endif %}
-  {% if comparacion %}{% include "ui/_comparacion_valores.html" with filas=comparacion %}{% endif %}
-</section>
-
-{% if bloqueantes %}
-  <section class="{% clases 'aviso' variante='danger' %}">{% icono "circle-x" %}<div class="min-w-0 flex-1">
-    <h2 class="m-0 text-base font-semibold">Errores que impiden publicar</h2>
-    <ul class="mb-0">{% for b in bloqueantes %}<li>{{ b.texto }}</li>{% endfor %}</ul>
-  </div></section>
-{% else %}
-  <div class="{% clases 'aviso' variante='success' %}">{% icono "circle-check" %}<p class="m-0 min-w-0 flex-1">No hay errores bloqueantes.</p></div>
-{% endif %}
-
-<form method="post" action="{% accion_formulario %}" class="grid max-w-xl gap-4 my-4 rounded-card border border-border bg-surface p-4 shadow-1 sm:p-6" novalidate data-validar-formulario data-trabajando>
+{% encabezado_pagina niveles con_titulo=False %}
+{% with c=confirmacion %}{% componente "ui/_confirmacion.html" titulo=c.titulo datos=c.datos consecuencia=c.consecuencia accion=c.accion cancelar=c.cancelar accion_url=c.accion_url %}
   {% csrf_token %}
+  {% if errores %}<div class="{% clases 'aviso' variante='danger' %}" role="alert">{% icono "circle-x" %}<div class="m-0 min-w-0 flex-1">
+    <p>{% msg "rot.adm_no_se_publico" %}</p>
+    <ul>{% for e in errores %}<li>{{ e }}</li>{% endfor %}</ul>
+  </div></div>{% endif %}
+  <section class="flex flex-col gap-3" aria-labelledby="info-publicar">
+    <h2 id="info-publicar" class="m-0 text-lg">{% msg "rot.adm_info_publicar" %}</h2>
+    {% if bloque == "numeros" %}
+      <ul class="numeros">{% for n in trabajo.numeros|ordenados %}<li class="bolilla">{{ n|dos_digitos }}</li>{% endfor %}</ul>
+    {% else %}
+      {% if trabajo.sin_ganadores %}<p class="m-0">{% msg "rot.adm_categoria_ganadora_sin" %}</p>{% elif trabajo.aciertos_categoria_ganadora is not None %}<p class="m-0">{% msg "rot.adm_categoria_ganadora" n=trabajo.aciertos_categoria_ganadora %}</p>{% endif %}
+      {% msg "rot.ganadores" as r_ganadores %}{% msg "rot.adm_importe_destinado" as r_destinado %}{% msg "rot.adm_importe_individual" as r_individual %}{% msg "rot.pozo_vacante" as r_pozo %}{% msg "rot.adm_no_disponible" as no_disp %}
+      <table class="apilable">
+        <thead><tr><th scope="col">{% msg "rot.adm_categoria" %}</th><th scope="col" class="a-la-derecha">{{ r_ganadores }}</th><th scope="col" class="a-la-derecha">{{ r_destinado }}</th><th scope="col" class="a-la-derecha">{{ r_individual }}</th><th scope="col" class="a-la-derecha">{{ r_pozo }}</th></tr></thead>
+        <tbody>
+          {% for item in categorias %}{% with c=item.datos %}
+            <tr>
+              <th scope="row">{{ item.nombre }}</th>
+              <td data-rotulo="{{ r_ganadores }}" class="cifras a-la-derecha">{% if c.ganadores is None %}{{ no_disp }}{% else %}{{ c.ganadores }}{% endif %}</td>
+              <td data-rotulo="{{ r_destinado }}" class="cifras a-la-derecha">{% if c.importe_categoria is None %}{{ no_disp }}{% else %}{{ c.importe_categoria|pesos }}{% endif %}</td>
+              <td data-rotulo="{{ r_individual }}" class="cifras a-la-derecha">{% if c.importe_individual is None %}{{ no_disp }}{% else %}{{ c.importe_individual|pesos }}{% endif %}</td>
+              <td data-rotulo="{{ r_pozo }}" class="cifras a-la-derecha">{% if c.pozo_vacante_acumulado is None %}{{ no_disp }}{% else %}{{ c.pozo_vacante_acumulado|pesos }}{% endif %}</td>
+            </tr>
+          {% endwith %}{% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+    {# [004] FR-018, FR-019, AC-2.2, AC-2.3: origen abierto y comparación con lo publicado vigente. #}
+    {% if origen %}{% include "ui/_panel_origen.html" with origen=origen abierto=True %}{% endif %}
+    {% if comparacion %}{% include "ui/_comparacion_valores.html" with filas=comparacion %}{% endif %}
+  </section>
   {% if advertencias %}
-    <section class="{% clases 'aviso' variante='warning' %}">{% icono "triangle-alert" %}<div class="min-w-0 flex-1">
-      <h2 class="m-0 text-base font-semibold">Advertencias</h2>
+    <div class="{% clases 'aviso' variante='warning' %}">{% icono "triangle-alert" %}<div class="min-w-0 flex-1">
+      <p class="font-semibold">{% msg "rot.adm_advertencias" %}</p>
       <ul class="mb-0">{% for a in advertencias %}<li>{{ a.texto }}</li>{% endfor %}</ul>
-    </div></section>
+    </div></div>
     <label class="casilla">{{ form.confirmar_advertencias }} {{ form.confirmar_advertencias.label }}</label>
   {% endif %}
   <label class="casilla">{{ form.cotejo }} {{ form.cotejo.label }}</label>
-  <div class="my-3 flex flex-wrap items-center gap-2">
-    <button type="submit" class="{% clases 'boton' variante='principal' %}" data-texto-trabajando="{% msg 'form.trabajando_publicar' %}">{% if trabajo.es_correccion %}Publicar corrección{% else %}Publicar{% endif %}</button>
-    <a href="/administracion/concursos/{{ concurso.numero }}/">Cancelar</a>
-  </div>
-  {% if bloqueantes %}<p class="ayuda">{% msg "admin.corregir_bloqueantes" %}</p>{% endif %}
-</form>
+  {% if bloqueantes %}<p class="ayuda m-0">{% msg "admin.corregir_bloqueantes" %}</p>{% endif %}
+{% endcomponente %}{% endwith %}
 {% endblock %}

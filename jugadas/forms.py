@@ -51,7 +51,7 @@ class JugadaForm(forms.Form):
     costo = forms.CharField(
         label="Costo de la jugada (en pesos)",
         required=False,
-        help_text="Por ejemplo, 1500,50",
+        help_text=MENSAJES["rot.costo_ayuda"],
         widget=forms.TextInput(attrs={"inputmode": "decimal", "autocomplete": "off"}),
     )
     confirmar_duplicado = forms.CharField(required=False, widget=forms.HiddenInput)
@@ -69,7 +69,7 @@ class JugadaForm(forms.Form):
         self.fields["concurso"].widget = SelectConcurso(
             choices=[("", MENSAJES["jugada.opcion_sorteo"])]
             + [
-                (str(c.numero), f"Sorteo N.º {c.numero} — {c.fecha_sorteo:%d/%m/%Y}")
+                (str(c.numero), f"Sorteo N.º {c.numero} — {c.fecha_sorteo:%d/%m/%Y}")
                 for c in disponibles
             ],
             modalidades_por_numero=modalidades,

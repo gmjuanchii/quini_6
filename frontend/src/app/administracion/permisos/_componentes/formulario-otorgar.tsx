@@ -7,6 +7,7 @@
  */
 import { useActionState } from "react";
 
+import { AccionesFormulario } from "@/components/acciones-formulario";
 import { BotonEnviar } from "@/components/boton-enviar";
 import { Field } from "@/components/field";
 import { SesionVencida } from "@/components/sesion-vencida";
@@ -37,7 +38,7 @@ export function FormularioOtorgar({
       <form
         action={accion}
         noValidate
-        className="grid max-w-xl gap-4 rounded-card border border-border bg-surface p-4 shadow-1 sm:p-6"
+        className="grid max-w-xl gap-4 rounded-card border border-border bg-surface p-4 sm:p-6"
       >
         <input type="hidden" name="clave_idempotencia" value={clave} />
         <Field id="id_correo" etiqueta={msg("permisos.correo")} error={estado.errores.correo}>
@@ -50,11 +51,12 @@ export function FormularioOtorgar({
             className="control"
           />
         </Field>
-        <div>
+        {/* [005] T082, UX-ACC-03: pie común (la acción a todo el ancho a 360 px). */}
+        <AccionesFormulario>
           <BotonEnviar trabajando={enviando} textoTrabajando={msg("form.trabajando_otorgar")}>
             {msg("permisos.otorgar")}
           </BotonEnviar>
-        </div>
+        </AccionesFormulario>
       </form>
     </>
   );

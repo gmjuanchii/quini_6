@@ -21,3 +21,6 @@ frontend/storybook-static/
 .lighthouseci/
 *.log
 e2e/datos/
+
+# [005] T002: capturas de la línea base y de cada etapa (no se versionan, auditoría § 2.6)
+e2e/capturas/

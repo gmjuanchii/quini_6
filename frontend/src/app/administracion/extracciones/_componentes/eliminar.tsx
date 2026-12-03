@@ -1,17 +1,15 @@
 /**
  * Confirmación de eliminación de una extracción ([002] AC-1.18; [003] AC-2.3 a AC-2.6, FR-008,
- * FR-009): el mismo contenido que `templates/extracciones/_eliminar_contenido.html`. Lo usan la
- * página aparte (sin scripts) y el diálogo de la ruta interceptada (con scripts). "Cancelar" tiene
- * el foco inicial; "Eliminar" tiene estilo destructivo. Sin "Deshacer" (D-03).
+ * FR-009; [005] HU-03, T066): el mismo contenido que `templates/extracciones/_eliminar_contenido.html`.
+ * Lo usan la página aparte (sin scripts) y el diálogo de la ruta interceptada (con scripts).
+ * "Cancelar" tiene el foco inicial; "Eliminar" es destructivo, con icono. Sin "Deshacer" (D-03).
  */
 import { redirect } from "next/navigation";
-import Link from "next/link";
 
 import { apiServidor } from "@/api/servidor";
 import type { components } from "@/api/esquema";
-import { BotonEnviar } from "@/components/boton-enviar";
-import { Callout } from "@/components/callout";
-import { boton } from "@/components/ui/variantes";
+import { Confirmacion } from "@/components/confirmacion";
+import type { Nivel } from "@/components/page-header";
 import { nuevaClaveIdempotencia } from "@/lib/acciones";
 import { fecha, fechaHora } from "@/lib/formato";
 import { msg } from "@/lib/mensajes";
@@ -38,52 +36,49 @@ export async function extraccionAEliminar(id: string): Promise<Extraccion> {
   return data;
 }
 
-export function textoConfirmar(e: Extraccion): string {
-  return msg("ext.eliminar_confirmar", {
-    fecha_hora: fechaHora(e.iniciada_en),
-    desde: fecha(e.desde),
-    hasta: fecha(e.hasta),
-  });
+/** Ruta hasta el detalle de la extracción ([005] T066, ui/patrones.md § 3.5 y § 4.6). */
+export function nivelesEliminar(e: Extraccion): Nivel[] {
+  return [
+    { texto: msg("adm.titulo"), href: "/administracion/" },
+    { texto: msg("ext.titulo"), href: LISTADO },
+    {
+      texto: msg("ext.titulo_detalle", { fecha_hora: fechaHora(e.iniciada_en) }),
+      href: `${LISTADO}${e.id}/`,
+    },
+    { texto: msg("ext.eliminar_titulo") },
+  ];
 }
 
-/** Detalle, consecuencias y el formulario (sin el título ni el texto, que pone cada contenedor). */
-export function CuerpoEliminar({ e }: { e: Extraccion }) {
-  const accion = eliminarExtraccion.bind(null, e.id);
+/** La Confirmacion ([005] RN-09, T066): la misma en la página aparte y, como `children`, en el
+ * diálogo. Mismo marcado que `templates/extracciones/_eliminar_contenido.html`. */
+export function ConfirmacionEliminar({ e }: { e: Extraccion }) {
+  const desde = fecha(e.desde);
+  const hasta = fecha(e.hasta);
   return (
-    <>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-        <dt className="text-muted-foreground">{msg("ext.col_fecha")}</dt>
-        <dd>{fechaHora(e.iniciada_en)}</dd>
-        <dt className="text-muted-foreground">{msg("rot.ejecutada_por")}</dt>
-        <dd className="truncate" title={e.creada_por}>
-          {e.creada_por}
-        </dd>
-        <dt className="text-muted-foreground">{msg("rot.periodo_consultado")}</dt>
-        <dd>{msg("rot.periodo_rango", { desde: fecha(e.desde), hasta: fecha(e.hasta) })}</dd>
-      </dl>
-      <Callout variante="warning" texto={msg("ext.eliminar_consecuencias")} />
-      <form
-        action={accion}
-        className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"
-        noValidate
-      >
-        <input type="hidden" name="clave_idempotencia" value={nuevaClaveIdempotencia()} />
-        <Link
-          href={LISTADO}
-          data-cancelar=""
-          autoFocus
-          className={boton({ variante: "secundario" })}
-        >
-          {msg("ext.cancelar")}
-        </Link>
-        <BotonEnviar
-          variante="destructivo"
-          icono="trash-2"
-          textoTrabajando={msg("form.trabajando_eliminar")}
-        >
-          {msg("ext.eliminar")}
-        </BotonEnviar>
-      </form>
-    </>
+    <Confirmacion
+      titulo={msg("ext.eliminar_pregunta", { fecha_hora: fechaHora(e.iniciada_en) })}
+      datos={[
+        { rotulo: msg("rot.ejecutada_por"), valor: e.creada_por, usuario: true },
+        {
+          rotulo: msg("rot.periodo_consultado"),
+          valor: msg("rot.periodo_rango", { desde, hasta }),
+        },
+      ]}
+      consecuencia={{
+        variante: "danger",
+        texto: msg("ext.eliminar_confirmar", { desde, hasta }),
+        detalle: msg("ext.eliminar_consecuencias"),
+      }}
+      accion={{
+        texto: msg("ext.eliminar"),
+        variante: "destructivo",
+        icono: "trash-2",
+        trabajando: msg("form.trabajando_eliminar"),
+      }}
+      cancelar={`${LISTADO}${e.id}/`}
+      accionFormulario={eliminarExtraccion.bind(null, e.id)}
+    >
+      <input type="hidden" name="clave_idempotencia" value={nuevaClaveIdempotencia()} />
+    </Confirmacion>
   );
 }

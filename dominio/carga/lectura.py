@@ -27,7 +27,7 @@ from dominio.carga.tipos import (
     ErrorFila,
     FilaNormalizada,
 )
-from dominio.mensajes import mensaje
+from dominio.mensajes import mensaje, mensaje_cantidad
 
 
 def _ilegible(codigo: str, clave: str, **extra) -> ArchivoIlegible:
@@ -85,8 +85,12 @@ def _revisar_fila(
 ) -> FilaNormalizada | ErrorFila:
     columnas = gramatica.columnas
     if len(celdas) != len(columnas):
-        texto = mensaje(
-            "carga.fila_columnas", fila=fila, cantidad=len(celdas), esperadas=len(columnas)
+        texto = mensaje_cantidad(
+            "carga.fila_columnas",
+            len(celdas),
+            fila=fila,
+            cantidad=len(celdas),
+            esperadas=len(columnas),
         )
         return ErrorFila(fila, None, "COLUMNAS", texto)
     limpias: dict[str, str] = {}

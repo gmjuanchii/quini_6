@@ -14,6 +14,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Icono } from "@/components/icono";
+import { columna, type TipoColumna } from "@/components/ui/variantes";
 import { msg } from "@/lib/mensajes";
 import type { Encabezado } from "@/lib/tablas";
 import { cn } from "@/lib/utils";
@@ -29,8 +30,14 @@ export type Fila = {
   datos?: Record<`data-${string}`, string>;
 };
 
-/** Clases de cada celda por columna (p. ej. `cifras` para alinear números). */
+/** Clases de cada celda por columna (p. ej. `cifras` para dígitos de ancho fijo). */
 export type ClasesCelda = Record<string, string>;
+
+/** [005] RN-06, T057: tipo de una columna; `alineacion: "derecha"` de [003] equivale a `cifra`. */
+function tipoDe(e: Encabezado | undefined, id: string): TipoColumna {
+  if (!e) return id === "acciones" ? "acciones" : "texto";
+  return e.tipo ?? (e.alineacion === "derecha" ? "cifra" : "texto");
+}
 
 export function DataTable({
   titulo,
@@ -65,8 +72,9 @@ export function DataTable({
                 scope="col"
                 aria-sort={e?.sentido}
                 className={cn(
-                  "px-3 py-2 text-left font-semibold",
-                  e?.alineacion === "derecha" && "text-right",
+                  columna({ tipo: tipoDe(e, id) }),
+                  "font-medium",
+                  tipoDe(e, id) === "cifra" && "a-la-derecha",
                 )}
               >
                 {e ? (
@@ -86,8 +94,13 @@ export function DataTable({
               className={cn(fila.enlace && "fila-enlace", fila.className)}
               {...fila.datos}
             >
-              {columnas.map(({ id, rotulo }) => (
-                <td key={id} data-rotulo={rotulo} className={clasesCelda[id]}>
+              {columnas.map(({ id, rotulo, e }) => (
+                <td
+                  key={id}
+                  data-rotulo={rotulo}
+                  data-tipo={tipoDe(e, id)}
+                  className={cn(columna({ tipo: tipoDe(e, id) }), clasesCelda[id])}
+                >
                   {fila.celdas[id]}
                 </td>
               ))}

@@ -2,19 +2,23 @@
  * Sorteo extraído en Next.js ([002] AC-2.x; [003] FR-041): el mismo contenido que
  * `templates/extracciones/sorteo.html`, con `GET /api/v1/extracciones/{id}/sorteos/{numero}/`.
  * Cada dato con su estado explícito (`Dato` de [002]: un dato desconocido nunca se muestra como 0)
- * y su marca de cálculo cuando lo calculó el sistema.
+ * y su marca de cálculo cuando lo calculó el sistema. [005] T110: patrón Detalle, una tabla de
+ * premios por modalidad (categorías en filas) y las diferencias de cada dato debajo de la tabla.
  */
 import type { Metadata } from "next";
 
 import { apiServidor } from "@/api/servidor";
 import type { components } from "@/api/esquema";
-import { BackLink } from "@/components/back-link";
-import { RutaNavegacion } from "@/components/ruta-navegacion";
+import { Fragment } from "react";
+
 import { Callout } from "@/components/callout";
+import { PageHeader } from "@/components/page-header";
+import { SeccionDetalle } from "@/components/seccion-detalle";
+import { Insignia, insigniaDeClase } from "@/components/status-badge";
+import { columna } from "@/components/ui/variantes";
 import { dosDigitos, fecha, fechaHora, pesos } from "@/lib/formato";
 import { msg } from "@/lib/mensajes";
 import { verificarRespuesta } from "@/lib/sesion";
-import { cn } from "@/lib/utils";
 
 import { claseEstadoSorteo } from "../../../_componentes/estado-sorteo";
 
@@ -63,217 +67,262 @@ function ValorDato({ d }: { d: Dato }) {
 
 function SinCorroborar({ d }: { d: Consolidado }) {
   return d.sin_corroborar ? (
-    <span className="estado estado--pendiente">{msg("dato.sin_corroborar")}</span>
+    <Insignia {...insigniaDeClase(msg("dato.sin_corroborar"), "estado--warning")} />
   ) : null;
 }
 
-function ListaDiferencia({ diferencia }: { diferencia: Diferencia }) {
-  return (
-    <ul>
-      {diferencia.valores.map((v) => (
-        <li key={v.fuente}>
-          <ValorDato d={v.valor} /> ({v.fuente})
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function Discrepancia({
+/** `templates/extracciones/_diferencia.html` ([005] T110): debajo de la tabla, no en una celda. */
+function Diferencia({
   titulo,
   diferencia,
+  variante,
 }: {
   titulo: string;
   diferencia: Diferencia | null | undefined;
+  variante: "danger" | "info";
 }) {
   if (!diferencia) return null;
   return (
-    <Callout variante="danger">
-      <p>
+    <Callout variante={variante} data-diferencia="">
+      <p className="m-0">
         <strong>{titulo}</strong>
       </p>
-      <ListaDiferencia diferencia={diferencia} />
+      <ul className="m-0">
+        {diferencia.valores.map((v) => (
+          <li key={v.fuente}>
+            <ValorDato d={v.valor} /> ({v.fuente})
+          </li>
+        ))}
+      </ul>
     </Callout>
   );
 }
 
+const MARCO =
+  "overflow-x-auto rounded-card border border-border bg-surface max-md:overflow-visible max-md:border-0 max-md:bg-transparent";
+const tipoColumna = (i: number) => columna({ tipo: i === 0 ? "texto" : "cifra" });
+
 export default async function SorteoExtraido({ params }: Props) {
   const { id, numero } = await params;
   const { s, e } = await obtener(id, numero);
+  const marcas: [boolean, string, string][] = [
+    [s.combina_fuentes, msg("sorteo.combina"), "estado--info"],
+    [s.sin_corroborar, msg("dato.sin_corroborar"), "estado--warning"],
+    [s.reglas_no_verificadas, msg("sorteo.reglas_no_verificadas"), "estado--warning"],
+  ];
+  const activas = marcas.filter(([activa]) => activa);
 
+  // [005] HU-06, T110 (AC-6.5, ui/patrones.md § 3.2), como templates/extracciones/sorteo.html.
   return (
     <>
-      <RutaNavegacion
+      <PageHeader
         niveles={[
           { texto: msg("adm.titulo"), href: "/administracion/" },
           { texto: msg("adm.opcion_sorteos"), href: "/administracion/concursos/" },
-          { texto: msg("adm.extraer"), href: "/administracion/extracciones/" },
+          { texto: msg("rot.adm_extraccion"), href: "/administracion/extracciones/" },
           {
-            texto: msg("rot.extraccion_del", { fecha_hora: fechaHora(e.iniciada_en) }),
+            texto: msg("ext.titulo_detalle", { fecha_hora: fechaHora(e.iniciada_en) }),
             href: `/administracion/extracciones/${e.id}/`,
           },
           { texto: msg("rot.sorteo_numero", { numero: s.numero }) },
         ]}
+        insignia={<Insignia {...insigniaDeClase(s.estado_texto, claseEstadoSorteo(s.estado))} />}
+        datos={[{ rotulo: msg("ext.col_fecha"), valor: <ValorDato d={s.fecha} /> }]}
       />
-      <BackLink
-        href={`/administracion/extracciones/${e.id}/`}
-        texto={msg("nav.volver_extraccion", { fecha_hora: fechaHora(e.iniciada_en) })}
-      />
-      <h1>{msg("rot.sorteo_numero", { numero: s.numero })}</h1>
-      <p>
-        {msg("ext.col_fecha")}: <ValorDato d={s.fecha} /> <SinCorroborar d={s.fecha} />
-      </p>
-      <Discrepancia
+      {activas.length > 0 || s.fecha.sin_corroborar ? (
+        <p className="m-0 flex flex-wrap items-center gap-2" data-marcas-sorteo="">
+          <SinCorroborar d={s.fecha} />
+          {activas.map(([, texto, clase]) => (
+            <Insignia key={texto} {...insigniaDeClase(texto, clase)} />
+          ))}
+        </p>
+      ) : null}
+      <Diferencia
         titulo={`${msg("ext.col_fecha")}: ${s.fecha.discrepancia?.tipo ?? ""}`}
         diferencia={s.fecha.discrepancia}
+        variante="danger"
       />
+      {s.motivos.length > 0 ? <p className="m-0">{s.motivos.join("; ")}</p> : null}
 
-      <p>
-        <span className={cn("estado", claseEstadoSorteo(s.estado))}>{s.estado_texto}</span>
-        {s.combina_fuentes && (
-          <span className="estado estado--corregido">{msg("sorteo.combina")}</span>
-        )}
-        {s.sin_corroborar && (
-          <span className="estado estado--pendiente">{msg("dato.sin_corroborar")}</span>
-        )}
-        {s.reglas_no_verificadas && (
-          <span className="estado estado--pendiente">{msg("sorteo.reglas_no_verificadas")}</span>
-        )}
-      </p>
-      {s.motivos.length > 0 && (
-        <ul className="m-0 list-none divide-y divide-border p-0 [&>li]:py-3">
-          {s.motivos.map((m) => (
-            <li key={m}>{m}</li>
-          ))}
-        </ul>
-      )}
+      <SeccionDetalle id="fuentes-consultadas" titulo={msg("rot.fuentes_consultadas")}>
+        {s.fuentes.length > 0 ? (
+          <div className={MARCO}>
+            <table className="apilable">
+              <caption className="visualmente-oculto">{msg("rot.caption_fuentes_sorteo")}</caption>
+              <thead>
+                <tr>
+                  <th scope="col" className={columna({ tipo: "texto" })}>
+                    {msg("rot.fuente")}
+                  </th>
+                  <th scope="col" className={columna({ tipo: "estado" })}>
+                    {msg("rot.resultado")}
+                  </th>
+                  <th scope="col" className={columna({ tipo: "texto" })}>
+                    {msg("rot.direccion_consultada")}
+                  </th>
+                  <th scope="col" className={columna({ tipo: "fecha" })}>
+                    {msg("rot.fecha_y_hora")}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {s.fuentes.map((f) => (
+                  <tr key={f.nombre}>
+                    <th
+                      scope="row"
+                      data-rotulo={msg("rot.fuente")}
+                      className={columna({ tipo: "texto", className: "font-semibold" })}
+                    >
+                      {f.nombre}
+                    </th>
+                    <td data-rotulo={msg("rot.resultado")} className={columna({ tipo: "estado" })}>
+                      <span className="flex flex-col items-start gap-1">
+                        <Insignia
+                          {...insigniaDeClase(
+                            f.resultado,
+                            CLASE_RESULTADO[f.resultado] ?? "estado--revision",
+                          )}
+                        />
+                        {f.observaciones.length > 0 ? (
+                          <span className="text-sm text-muted-foreground">
+                            {f.observaciones.join("; ")}
+                          </span>
+                        ) : null}
+                      </span>
+                    </td>
+                    <td
+                      data-rotulo={msg("rot.direccion_consultada")}
+                      className={columna({ tipo: "texto" })}
+                    >
+                      {f.url ? (
+                        <a
+                          className="contenido-usuario"
+                          href={f.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {f.url}
+                        </a>
+                      ) : (
+                        msg("dato.no_corresponde")
+                      )}
+                    </td>
+                    <td
+                      data-rotulo={msg("rot.fecha_y_hora")}
+                      className={columna({ tipo: "fecha" })}
+                    >
+                      {f.consultado_en ? fechaHora(f.consultado_en) : msg("dato.no_corresponde")}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
+      </SeccionDetalle>
 
-      <h2>{msg("rot.fuentes_consultadas")}</h2>
-      {s.fuentes.length > 0 && (
-        <table className="apilable">
-          <caption className="visualmente-oculto">{msg("rot.caption_fuentes_sorteo")}</caption>
-          <thead>
-            <tr>
-              <th scope="col">{msg("rot.fuente")}</th>
-              <th scope="col">{msg("rot.resultado")}</th>
-              <th scope="col">{msg("rot.direccion_consultada")}</th>
-              <th scope="col">{msg("rot.fecha_y_hora")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {s.fuentes.map((f) => (
-              <tr key={f.nombre}>
-                <th scope="row" data-rotulo={msg("rot.fuente")}>
-                  {f.nombre}
-                </th>
-                <td data-rotulo={msg("rot.resultado")}>
-                  <span
-                    className={cn("estado", CLASE_RESULTADO[f.resultado] ?? "estado--revision")}
-                  >
-                    {f.resultado}
-                  </span>
-                  {f.observaciones.length > 0 && (
-                    <ul className="m-0 list-none divide-y divide-border p-0 [&>li]:py-3">
-                      {f.observaciones.map((o) => (
-                        <li key={o}>{o}</li>
-                      ))}
-                    </ul>
-                  )}
-                </td>
-                <td data-rotulo={msg("rot.direccion_consultada")}>
-                  {f.url ? (
-                    <a className="break-all" href={f.url} target="_blank" rel="noopener noreferrer">
-                      {f.url}
-                    </a>
-                  ) : (
-                    msg("dato.no_corresponde")
-                  )}
-                </td>
-                <td data-rotulo={msg("rot.fecha_y_hora")}>
-                  {f.consultado_en ? fechaHora(f.consultado_en) : msg("dato.no_corresponde")}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-
-      {s.modalidades.map((m) => (
-        <section
-          key={m.nombre}
-          className="my-4 rounded-card border border-border bg-surface p-4 shadow-1 sm:p-6"
-        >
-          <h2>{m.nombre}</h2>
+      {s.modalidades.map((m, i) => (
+        <SeccionDetalle key={m.nombre} id={`modalidad-${i + 1}`} titulo={m.nombre} sinTraducir>
           {!m.informada ? (
             <Callout variante="warning" texto={msg("modalidad.no_informada")} />
           ) : (
             <>
-              <p>
-                {msg("rot.numeros")}: <ValorDato d={m.numeros} />
-                {m.numeros.calculo && (
-                  <span className="ayuda">
-                    {" "}
+              <p className="m-0 flex flex-wrap items-center gap-2">
+                <span>
+                  {msg("rot.numeros")}: <ValorDato d={m.numeros} />
+                </span>
+                {m.numeros.calculo ? (
+                  <span className="text-sm text-muted-foreground">
                     ({msg("rot.calculado", { calculo: m.numeros.calculo })})
                   </span>
-                )}
+                ) : null}
                 <SinCorroborar d={m.numeros} />
               </p>
-              <Discrepancia
+              <Diferencia
                 titulo={`${msg("rot.numeros")}: ${m.numeros.discrepancia?.tipo ?? ""}`}
                 diferencia={m.numeros.discrepancia}
+                variante="danger"
               />
-              {m.categorias.map((c) => (
-                <table key={c.nombre} className="apilable">
-                  <caption>
-                    {c.nombre} · {c.estado_pozo}
-                  </caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">{msg("rot.dato")}</th>
-                      <th scope="col">{msg("rot.valor")}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {c.datos.map((d) => (
-                      <tr key={d.rotulo}>
-                        <th scope="row" data-rotulo={msg("rot.dato")}>
-                          {d.rotulo}
-                        </th>
-                        <td data-rotulo={msg("rot.valor")}>
-                          <ValorDato d={d} /> <SinCorroborar d={d} />
-                          <Discrepancia
-                            titulo={d.discrepancia?.tipo ?? ""}
-                            diferencia={d.discrepancia}
-                          />
-                          {d.diferencia_tolerada && (
-                            <Callout variante="info" texto={d.diferencia_tolerada.tipo}>
-                              <ListaDiferencia diferencia={d.diferencia_tolerada} />
-                            </Callout>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              ))}
+              {m.categorias.length > 0 ? (
+                <>
+                  <div className={MARCO}>
+                    <table className="apilable" data-premios="">
+                      <caption className="visualmente-oculto">{m.nombre}</caption>
+                      <thead>
+                        <tr>
+                          <th scope="col" className={columna({ tipo: "texto" })}>
+                            {msg("rot.adm_categoria")}
+                          </th>
+                          {(m.categorias[0]?.datos ?? []).map((d, j) => (
+                            <th key={d.rotulo} scope="col" className={tipoColumna(j)}>
+                              {d.rotulo}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {m.categorias.map((c) => (
+                          <tr key={c.nombre}>
+                            <th
+                              scope="row"
+                              data-rotulo={msg("rot.adm_categoria")}
+                              className={columna({ tipo: "texto", className: "font-semibold" })}
+                            >
+                              <span className="flex flex-col">
+                                <span>{c.nombre}</span>
+                                <span className="text-sm font-normal text-muted-foreground">
+                                  {c.estado_pozo}
+                                </span>
+                              </span>
+                            </th>
+                            {c.datos.map((d, j) => (
+                              <td key={d.rotulo} data-rotulo={d.rotulo} className={tipoColumna(j)}>
+                                <span className="inline-flex flex-wrap items-center gap-2 md:justify-end">
+                                  <ValorDato d={d} />
+                                  <SinCorroborar d={d} />
+                                </span>
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  {m.categorias.flatMap((c) =>
+                    c.datos.map((d) => (
+                      <Fragment key={`${c.nombre}-${d.rotulo}`}>
+                        <Diferencia
+                          titulo={`${c.nombre} · ${d.rotulo}: ${d.discrepancia?.tipo ?? ""}`}
+                          diferencia={d.discrepancia}
+                          variante="danger"
+                        />
+                        <Diferencia
+                          titulo={`${c.nombre} · ${d.rotulo}: ${d.diferencia_tolerada?.tipo ?? ""}`}
+                          diferencia={d.diferencia_tolerada}
+                          variante="info"
+                        />
+                      </Fragment>
+                    )),
+                  )}
+                </>
+              ) : null}
             </>
           )}
-        </section>
+        </SeccionDetalle>
       ))}
 
-      {s.observaciones.length > 0 && (
-        <>
-          <h2>{msg("rot.observaciones")}</h2>
+      {s.observaciones.length > 0 ? (
+        <SeccionDetalle id="observaciones" titulo={msg("rot.observaciones")}>
           <ul className="m-0 list-none divide-y divide-border p-0 [&>li]:py-3">
             {s.observaciones.map((o, i) => (
               <li key={i}>
-                {o.fuente && <>{o.fuente}: </>}
+                {o.fuente ? <>{o.fuente}: </> : null}
                 {o.texto}
               </li>
             ))}
           </ul>
-        </>
-      )}
+        </SeccionDetalle>
+      ) : null}
     </>
   );
 }

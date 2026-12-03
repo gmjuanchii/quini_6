@@ -36,7 +36,11 @@ export function ThemeSelect({ actual, ruta }: { actual: Tema; ruta: string }) {
           </label>
         ))}
         <span className="solo-sin-scripts">
-          <button type="submit" className={boton({ variante: "secundario", tamano: "sm" })}>
+          <button
+            data-variante="secundario"
+            type="submit"
+            className={boton({ variante: "secundario", tamano: "sm" })}
+          >
             <span>{msg("tema.guardar")}</span>
           </button>
         </span>

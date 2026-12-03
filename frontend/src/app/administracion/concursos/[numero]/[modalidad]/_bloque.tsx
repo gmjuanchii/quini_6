@@ -8,8 +8,8 @@ import { notFound, redirect } from "next/navigation";
 
 import { llamarApi } from "@/api/servidor";
 import type { components } from "@/api/esquema";
-import { BackLink } from "@/components/back-link";
-import { RutaNavegacion } from "@/components/ruta-navegacion";
+import { PageHeader } from "@/components/page-header";
+import { Insignia, insigniaDeClase } from "@/components/status-badge";
 import { msg } from "@/lib/mensajes";
 import { rutaActual, verificarRespuesta } from "@/lib/sesion";
 
@@ -38,7 +38,8 @@ export async function PaginaBloque({
   const f = datos as FormularioBloque;
   return (
     <>
-      <RutaNavegacion
+      {/* [005] T076, T077: PageHeader (ruta, "← Sorteo N.º ‹n›" y h1 = último nivel). */}
+      <PageHeader
         niveles={[
           { texto: msg("adm.titulo"), href: "/administracion/" },
           { texto: msg("adm.opcion_sorteos"), href: "/administracion/concursos/" },
@@ -50,25 +51,17 @@ export async function PaginaBloque({
           },
         ]}
       />
-      <BackLink href={`${BASE}/${numero}/`} texto={msg("rot.sorteo_numero", { numero })} />
-      <h1>
-        {msg(bloque === "numeros" ? "rot.adm_numeros_de" : "rot.adm_premios_de", {
-          modalidad: f.modalidad.nombre,
-        })}
-      </h1>
-      <p>
+      <p className="m-0">
         {f.es_correccion ? (
           <>
-            <span className="estado estado--corregido">
-              {msg("rot.adm_correccion_preparacion")}
-            </span>{" "}
+            <Insignia {...insigniaDeClase(msg("rot.adm_correccion_preparacion"), "estado--info")} />{" "}
             {msg("rot.adm_correccion_explicacion")}
           </>
         ) : (
           msg("rot.adm_borrador_explicacion")
         )}
       </p>
-      {bloque === "premios" && <p>{msg("rot.adm_premios_explicacion")}</p>}
+      {bloque === "premios" ? <p className="m-0">{msg("rot.adm_premios_explicacion")}</p> : null}
       <FormularioDjango
         accion={enviarAdmin.bind(null, { metodo: "PUT", ruta, exito: `${BASE}/${numero}/` })}
         formulario={f.formulario}
@@ -79,6 +72,7 @@ export async function PaginaBloque({
         siguiente={await rutaActual()}
         disposicion={bloque}
         className={bloque === "premios" ? "max-w-none" : undefined}
+        avisoCambios
       />
     </>
   );
