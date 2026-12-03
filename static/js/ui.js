@@ -563,7 +563,10 @@
       evento.preventDefault();
       evento.stopImmediatePropagation(); // tampoco lo envía HTMX ni cambia el botón a "…ando…"
       formulario.dataset.invalido = "true";
-      var plantilla = document.getElementById("plantilla-no-avanza");
+      // [005] AC-1.4: con un solo campo con error, el texto en singular (form.no_avanza_uno).
+      var plantilla =
+        (conError.length === 1 && document.getElementById("plantilla-no-avanza-uno")) ||
+        document.getElementById("plantilla-no-avanza");
       if (plantilla) {
         resumen = plantilla.content.firstElementChild.cloneNode(true);
         resumen.setAttribute("data-resumen-validacion", "");
@@ -647,6 +650,26 @@
   var COOKIE = "quini6_tema";
   var DURACION = 400 * 24 * 60 * 60;
 
+  // [005] AC-2.7: la barra del navegador sigue al tema elegido (los colores los puso el servidor).
+  function colorBarra(valor) {
+    var metas = document.querySelectorAll("meta[data-color-tema]");
+    if (!metas.length) return;
+    var claro = document.documentElement.getAttribute("data-color-claro");
+    var oscuro = document.documentElement.getAttribute("data-color-oscuro");
+    metas.forEach(function (m) { m.remove(); });
+    var nuevas = valor === "claro" || valor === "oscuro"
+      ? [[null, valor === "oscuro" ? oscuro : claro]]
+      : [["(prefers-color-scheme: light)", claro], ["(prefers-color-scheme: dark)", oscuro]];
+    nuevas.forEach(function (par) {
+      var meta = document.createElement("meta");
+      meta.name = "theme-color";
+      if (par[0]) meta.media = par[0];
+      meta.content = par[1];
+      meta.setAttribute("data-color-tema", "");
+      document.head.appendChild(meta);
+    });
+  }
+
   window.quini6.registrar("selectorTema", function () {
     return {
       aplicar: function (valor) {
@@ -659,6 +682,7 @@
           raiz.removeAttribute("data-theme");
           document.cookie = COOKIE + "=; Path=/; Max-Age=0; SameSite=Lax" + seguro;
         }
+        colorBarra(valor);
       },
     };
   });

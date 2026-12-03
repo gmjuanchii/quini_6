@@ -9,10 +9,12 @@ import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { Suspense, type ReactNode } from "react";
 
+import { Cargando } from "@/components/cargando";
+import { IndicadorNavegacion } from "@/components/indicador-navegacion";
 import { Toaster } from "@/components/toaster";
 import { msg } from "@/lib/mensajes";
 import { obtenerSesion, rutaActual } from "@/lib/sesion";
-import { COOKIE_TEMA, temaDe } from "@/lib/tema";
+import { colorDeBarra, COOKIE_TEMA, temaDe } from "@/lib/tema";
 
 import { Avisos, leerAvisos } from "./_componentes/avisos";
 import { AvisosAlNavegar } from "./_componentes/avisos-al-navegar";
@@ -28,7 +30,12 @@ export const metadata: Metadata = {
   icons: { icon: { url: "/static/marca/favicon.svg", type: "image/svg+xml" } },
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1 };
+/** [005] AC-2.7, R-16: la barra del navegador toma el fondo del tema, leído de la cookie en el
+ * servidor (sin script ni destello). */
+export async function generateViewport(): Promise<Viewport> {
+  const tema = temaDe((await cookies()).get(COOKIE_TEMA)?.value);
+  return { width: "device-width", initialScale: 1, themeColor: colorDeBarra(tema) };
+}
 
 export default async function Layout({ children }: { children: ReactNode }) {
   const tema = temaDe((await cookies()).get(COOKIE_TEMA)?.value);
@@ -45,11 +52,24 @@ export default async function Layout({ children }: { children: ReactNode }) {
         <script
           dangerouslySetInnerHTML={{ __html: 'document.documentElement.classList.add("js");' }}
         />
+        {/* [005] T168: la fuente la sirve Django (/static/, detrás de Caddy); nunca next/font. */}
+        <link
+          rel="preload"
+          href="/static/fuentes/atkinson-hyperlegible-next-latin.woff2"
+          as="font"
+          type="font/woff2"
+          crossOrigin=""
+        />
       </head>
       <body>
         <SkipLink />
         <NavBar sesion={sesion} ruta={ruta} />
         <main id="contenido" className="contenedor principal" tabIndex={-1}>
+          {/* [005] AC-2.8, R-23: "Cargando…" solo al pasar de una pantalla a otra con scripts; no
+              envuelve el contenido (la carga inicial y sin scripts llegan completas). */}
+          <Suspense fallback={null}>
+            <IndicadorNavegacion marcador={<Cargando />} />
+          </Suspense>
           <Avisos avisos={avisos} />
           {children}
         </main>

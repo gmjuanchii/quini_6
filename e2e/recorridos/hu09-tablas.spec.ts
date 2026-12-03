@@ -40,7 +40,9 @@ test("paginar conservando el filtro y el orden (AC-9.2, RN-07)", async ({ page }
   await expect(paginacion.locator('[aria-disabled="true"]')).toContainText(msg("pag.siguiente"));
 });
 
-test("un clic en la fila abre el detalle; el ⋮ sigue funcionando (AC-9.4)", async ({ page }, info) => {
+// Enmendado por [005] AC-5.6 (decisión 5 de ui/patrones.md § 6): la fecha (primer dato) es el
+// enlace al detalle; la fila entera ya no lo es.
+test("la fecha abre el detalle; el ⋮ sigue funcionando (AC-9.4)", async ({ page }, info) => {
   const fila = page.locator("tbody tr[id^=fila-extraccion-]").nth(1);
   const id = (await fila.getAttribute("id"))!.replace("fila-extraccion-", "");
   if (info.project.name !== "sin-scripts") {
@@ -49,10 +51,7 @@ test("un clic en la fila abre el detalle; el ⋮ sigue funcionando (AC-9.4)", as
     await page.keyboard.press("Escape");
   }
   await fila.scrollIntoViewIfNeeded();
-  // Espera a que la página reciba eventos (p. ej. que termine la transición entre documentos).
-  await fila.locator("[data-enlace-fila]").click({ trial: true });
-  const caja = (await fila.locator("td").first().boundingBox())!;
-  await page.mouse.click(caja.x + caja.width / 2, caja.y + caja.height / 2);
+  await fila.locator("td").first().getByRole("link").click();
   await expect(page).toHaveURL(new RegExp(`/administracion/extracciones/${id}/$`));
 });
 

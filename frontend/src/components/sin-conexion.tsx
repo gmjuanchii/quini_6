@@ -33,6 +33,7 @@ export function useSinConexion(): {
   const aviso = sinConexion ? (
     <Callout variante="danger" rol="alert" texto={msg("gral.sin_conexion")} data-sin-conexion="">
       <button
+        data-variante="secundario"
         type="button"
         className={boton({ variante: "secundario", tamano: "sm" })}
         onClick={() => {

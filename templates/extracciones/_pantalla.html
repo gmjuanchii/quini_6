@@ -9,15 +9,15 @@ FR-004): formulario o avance propio, y el listado. Sin scripts se muestra dentro
 {% endif %}
 {% if en_curso %}
   {% include "extracciones/_avance.html" with extraccion=en_curso avance=avance %}
-  <p><a class="{% clases 'boton' variante='secundario' %}" href="/administracion/extracciones/{{ en_curso.pk }}/">Ver la extracción en curso</a></p>
+  <p><a data-variante="secundario" class="{% clases 'boton' variante='secundario' %}" href="/administracion/extracciones/{{ en_curso.pk }}/">{% msg "rot.ver_en_curso" %}</a></p>
 {% else %}
   {% accion_formulario as accion_inicio %}<form method="post" action="{{ accion_inicio }}" novalidate data-validar-formulario data-trabajando hx-post="{{ accion_inicio }}" hx-target="#pantalla-extracciones" hx-swap="outerHTML" hx-indicator="#esqueleto-avance, #esqueleto-fila" class="flex flex-col gap-4">
     {% csrf_token %}{% campo_idempotencia %}
     {% include "resultados/admin/_errores_form.html" %}
     {# [003] FR-010, FR-011, AC-4.4, AC-4.7: período con calendario de rango, máximo hoy y dos atajos. #}
     {% periodo form.inicio form.fin atajos=atajos %}
-    {% msg "ext.boton_iniciar" as texto_iniciar %}{% msg "ext.boton_iniciar_trabajando" as texto_iniciando %}
-    <div>{% include "ui/_boton.html" with texto=texto_iniciar texto_trabajando=texto_iniciando %}</div>
+    {# [005] T082, UX-ACC-03: pie común (la acción a todo el ancho a 360 px). #}
+    {% include "ui/_acciones_formulario.html" with texto="ext.boton_iniciar" trabajando="ext.boton_iniciar_trabajando" %}
   </form>
   {# [003] T126, AC-13.3: el alto final del avance reservado mientras llega la respuesta. #}
   <div id="esqueleto-avance" class="esqueleto-htmx flex min-h-28 flex-col gap-3 rounded-card border-l-4 border-primary bg-surface p-4 shadow-1" aria-busy="true">
@@ -25,33 +25,24 @@ FR-004): formulario o avance propio, y el listado. Sin scripts se muestra dentro
   </div>
 {% endif %}
 
-<h2 class="mt-4 text-2xl font-semibold">Extracciones anteriores</h2>
+<h2 class="m-0 mt-4">{% msg "ext.anteriores" %}</h2>
 
-{# [003] AC-1.4, FR-003: filtro por estado en la dirección (funciona sin scripts). #}
-<form method="get" action="" class="flex flex-wrap items-end gap-3" novalidate data-validar-formulario data-trabajando>
-  {% if orden != "-fecha" %}<input type="hidden" name="orden" value="{{ orden }}">{% endif %}
-  <div class="flex flex-col gap-1.5">
-    <label for="filtro-estado" class="font-medium">{% msg "ext.filtro_estado" %}</label>
-    <select id="filtro-estado" name="estado" class="min-h-control rounded-control border border-border-input bg-surface px-3 text-foreground" onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()">
-      <option value="">{% msg "ext.filtro_todos" %}</option>
-      {% for etiqueta in etiquetas %}<option value="{{ etiqueta.slug }}"{% if filtro == etiqueta %} selected{% endif %}>{% msg etiqueta.clave_texto %}</option>{% endfor %}
-    </select>
-  </div>
-  {% msg "ext.filtrar" as texto_filtrar %}{% include "ui/_boton.html" with texto=texto_filtrar variante="secundario" %}
-  {% if filtro %}<p class="flex min-h-control items-center text-sm text-muted-foreground" role="status">{% msg filtro.clave_texto as nombre_filtro %}{% msg "ext.filtro_aplicado" filtro=nombre_filtro %}</p>{% endif %}
-</form>
+{% comment %}[005] HU-05, AC-5.7: Filtros (se aplican solo con "Aplicar filtros", sin envío automático,
+UX-FIL-04) y BarraResultados con el total y el filtro aplicado que se quita con un enlace (RN-04).{% endcomment %}
+{% include "ui/_filtros.html" with filtros=filtros %}
+{% if extracciones %}{% msg_cantidad "ext.rango" pagina.total desde=pagina.desde hasta=pagina.hasta total=pagina.total as t_rango %}{% include "ui/_barra_resultados.html" with rango=t_rango aplicados=aplicados quitar_todos="/administracion/extracciones/" contenido="" %}{% endif %}
 
 {% if extracciones %}
   {# [003] HU-09: orden por "Fecha", "Período" y "Estado" (AC-9.1), 20 por página (RN-07), tarjetas a 360 px (AC-9.3). #}
   {% comment %}[003] SC-006: en el teléfono el contenedor llega a los bordes de la pantalla y recorta lo
   que sobresale sin verse (el menú ⋮ cerrado); el menú abierto queda siempre dentro de la pantalla.{% endcomment %}
-  <div class="rounded-card border border-border bg-surface shadow-1 max-md:-mx-4 max-md:overflow-x-clip max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:px-4 max-md:shadow-none">
+  <div class="rounded-card border border-border bg-surface max-md:-mx-4 max-md:overflow-x-clip max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:px-4 max-md:shadow-none">
   <table class="apilable">
-    <caption class="visualmente-oculto">Extracciones anteriores</caption>
+    <caption class="visualmente-oculto">{% msg "ext.anteriores" %}</caption>
     <thead>
       <tr>
         {% for e in encabezados %}{% include "ui/_encabezado_ordenable.html" %}{% endfor %}
-        <th scope="col" class="px-3 py-2"><span class="visualmente-oculto">Acciones</span></th>
+        <th scope="col" class="px-3 py-2"><span class="visualmente-oculto">{% msg "rot.acciones" %}</span></th>
       </tr>
     </thead>
     <tbody>
@@ -63,7 +54,8 @@ FR-004): formulario o avance propio, y el listado. Sin scripts se muestra dentro
   {% include "ui/_paginacion.html" with pagina=pagina parametros=parametros %}
   {% include "ui/_dialogo_confirmar.html" %}
 {% elif filtro %}
-  {# [003] AC-8.3: el filtro no devolvió nada; "Limpiar filtros" vuelve al listado completo. #}
+  {# [003] AC-8.3: el filtro no devolvió nada; "Quitar filtros" vuelve al listado completo. #}
+  {% include "ui/_barra_resultados.html" with rango="" aplicados=aplicados quitar_todos="" contenido="" %}
   {% msg "vacio.filtro.titulo" as titulo_vacio %}{% msg filtro.clave_texto as nombre_filtro %}{% msg "vacio.filtro.explicacion" filtro=nombre_filtro as explicacion_vacio %}
   {% include "ui/_estado_vacio.html" with variante="sin_resultados" titulo=titulo_vacio explicacion=explicacion_vacio limpiar_href="/administracion/extracciones/" %}
 {% else %}

@@ -43,7 +43,8 @@ test("crear, cargar, observar, resolver, publicar y ver el historial de un sorte
   await page.goto(`${BASE}/${numero}/`);
   await bloqueNumeros(page).getByRole("link", { name: "Cargar" }).click();
   for (const [i, n] of ["03", "08", "14", "21", "32", "40"].entries()) {
-    await page.getByLabel(`Número ${i + 1}`, { exact: true }).fill(n);
+    // [005] AC-4.1: grupo "Números sorteados" con rótulos "1" a "6".
+    await page.getByRole("group", { name: msg("adm.numeros_leyenda") }).getByLabel(String(i + 1), { exact: true }).fill(n);
   }
   await page.getByLabel("Fuente (descripción)").fill("Extracto oficial de prueba");
   await page.getByRole("textbox", { name: "Fecha de consulta de la fuente" }).fill("16/01/2025");
@@ -103,7 +104,8 @@ test("premios, revisión y corrección de un bloque publicado ([001] US2, US7; [
   // Números publicados, luego en revisión, sin revisión y en corrección.
   await bloque(page, /^Números/).getByRole("link", { name: "Cargar" }).click();
   for (const [i, n] of ["01", "09", "17", "25", "33", "41"].entries()) {
-    await page.getByLabel(`Número ${i + 1}`, { exact: true }).fill(n);
+    // [005] AC-4.1: grupo "Números sorteados" con rótulos "1" a "6".
+    await page.getByRole("group", { name: msg("adm.numeros_leyenda") }).getByLabel(String(i + 1), { exact: true }).fill(n);
   }
   await page.getByLabel("Fuente (descripción)").fill("Extracto oficial de prueba");
   await page.getByRole("textbox", { name: "Fecha de consulta de la fuente" }).fill("16/01/2025");

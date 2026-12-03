@@ -13,11 +13,11 @@
 /* ---- Tema claro (por defecto) ---- */
 :root {
   color-scheme: light;
-  --q-background: #f3f4f6;
+  --q-background: #fafaf9;
   --q-surface: #ffffff;
-  --q-muted: #e5e7eb;
-  --q-foreground: #1f2937;
-  --q-muted-foreground: #4b5563;
+  --q-muted: #f0efed;
+  --q-foreground: #1c1917;
+  --q-muted-foreground: #57534e;
   --q-primary: #1e40af;
   --q-primary-solid: #1e40af;
   --q-primary-foreground: #ffffff;
@@ -36,8 +36,8 @@
   --q-warning: #d97706;
   --q-warning-text: #b45309;
   --q-warning-icon: #b45309;
-  --q-border: #d1d5db;
-  --q-border-input: #6b7280;
+  --q-border: #e4e2de;
+  --q-border-input: #78716c;
   --q-ring: #1e40af;
   --q-success-soft: #d1fae5;
   --q-success-on-soft: #065f46;
@@ -47,24 +47,24 @@
   --q-danger-on-soft: #991b1b;
   --q-info-soft: #dbeafe;
   --q-info-on-soft: #1e40af;
-  --q-neutral-soft: #e5e7eb;
-  --q-neutral-on-soft: #374151;
-  --q-shadow-1: 0 1px 2px rgb(0 0 0 / 0.06);
-  --q-shadow-2: 0 4px 12px rgb(0 0 0 / 0.08);
+  --q-neutral-soft: #ecebe8;
+  --q-neutral-on-soft: #44403c;
+  --q-shadow-1: 0 0 0 1px var(--q-border);
+  --q-shadow-2: 0 0 0 1px var(--q-border), 0 8px 24px rgb(28 25 23 / 0.08);
 }
 
 /* ---- Tema oscuro elegido ---- */
 :root[data-theme="oscuro"] {
   color-scheme: dark;
-  --q-background: #0f172a;
-  --q-surface: #1e293b;
-  --q-muted: #334155;
-  --q-foreground: #f3f4f6;
-  --q-muted-foreground: #94a3b8;
+  --q-background: #161616;
+  --q-surface: #1d1d1d;
+  --q-muted: #282828;
+  --q-foreground: #ededed;
+  --q-muted-foreground: #a3a3a3;
   --q-primary: #93c5fd;
-  --q-primary-solid: #60a5fa;
-  --q-primary-foreground: #0f172a;
-  --q-primary-hover: #93c5fd;
+  --q-primary-solid: #2563eb;
+  --q-primary-foreground: #ffffff;
+  --q-primary-hover: #1d4ed8;
   --q-accent: #fb923c;
   --q-accent-text: #fdba74;
   --q-accent-icon: #fb923c;
@@ -79,8 +79,8 @@
   --q-warning: #fbbf24;
   --q-warning-text: #fcd34d;
   --q-warning-icon: #fbbf24;
-  --q-border: #334155;
-  --q-border-input: #94a3b8;
+  --q-border: #2e2e2e;
+  --q-border-input: #8a8a8a;
   --q-ring: #93c5fd;
   --q-success-soft: #064e3b;
   --q-success-on-soft: #a7f3d0;
@@ -90,10 +90,10 @@
   --q-danger-on-soft: #fecaca;
   --q-info-soft: #1e3a8a;
   --q-info-on-soft: #bfdbfe;
-  --q-neutral-soft: #374151;
-  --q-neutral-on-soft: #e5e7eb;
-  --q-shadow-1: 0 0 0 1px #334155;
-  --q-shadow-2: 0 0 0 1px #334155, 0 8px 24px rgb(0 0 0 / 0.4);
+  --q-neutral-soft: #2e2e2e;
+  --q-neutral-on-soft: #e5e5e5;
+  --q-shadow-1: 0 0 0 1px #2e2e2e;
+  --q-shadow-2: 0 0 0 1px #2e2e2e, 0 8px 24px rgb(0 0 0 / 0.4);
 }
 
 /* ---- Tema oscuro del dispositivo (sin elección o "Según el dispositivo") ----
@@ -101,15 +101,15 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="claro"]) {
     color-scheme: dark;
-    --q-background: #0f172a;
-    --q-surface: #1e293b;
-    --q-muted: #334155;
-    --q-foreground: #f3f4f6;
-    --q-muted-foreground: #94a3b8;
+    --q-background: #161616;
+    --q-surface: #1d1d1d;
+    --q-muted: #282828;
+    --q-foreground: #ededed;
+    --q-muted-foreground: #a3a3a3;
     --q-primary: #93c5fd;
-    --q-primary-solid: #60a5fa;
-    --q-primary-foreground: #0f172a;
-    --q-primary-hover: #93c5fd;
+    --q-primary-solid: #2563eb;
+    --q-primary-foreground: #ffffff;
+    --q-primary-hover: #1d4ed8;
     --q-accent: #fb923c;
     --q-accent-text: #fdba74;
     --q-accent-icon: #fb923c;
@@ -124,8 +124,8 @@
     --q-warning: #fbbf24;
     --q-warning-text: #fcd34d;
     --q-warning-icon: #fbbf24;
-    --q-border: #334155;
-    --q-border-input: #94a3b8;
+    --q-border: #2e2e2e;
+    --q-border-input: #8a8a8a;
     --q-ring: #93c5fd;
     --q-success-soft: #064e3b;
     --q-success-on-soft: #a7f3d0;
@@ -135,10 +135,10 @@
     --q-danger-on-soft: #fecaca;
     --q-info-soft: #1e3a8a;
     --q-info-on-soft: #bfdbfe;
-    --q-neutral-soft: #374151;
-    --q-neutral-on-soft: #e5e7eb;
-    --q-shadow-1: 0 0 0 1px #334155;
-    --q-shadow-2: 0 0 0 1px #334155, 0 8px 24px rgb(0 0 0 / 0.4);
+    --q-neutral-soft: #2e2e2e;
+    --q-neutral-on-soft: #e5e5e5;
+    --q-shadow-1: 0 0 0 1px #2e2e2e;
+    --q-shadow-2: 0 0 0 1px #2e2e2e, 0 8px 24px rgb(0 0 0 / 0.4);
   }
 }
 
@@ -185,16 +185,24 @@
 }
 
 @theme {
-  /* Tipografía: pila sans de Tailwind (fuentes del sistema, sin descargas). Escala 12/14/16/18/24/32. */
+  /* Tipografía: [005] AC-9.9, T168 (prueba-tipografia.md, 02/12/2026): Atkinson Hyperlegible Next
+     autoalojada (ui/base.css) con su reserva de métricas ajustadas y, detrás, la del sistema.
+     Escala 12/14/16/18/24/32. */
+  --font-sans:
+    "Atkinson Hyperlegible Next", "Atkinson Hyperlegible Next reserva", ui-sans-serif, system-ui,
+    sans-serif;
   --text-3xl: 2rem;
   --text-3xl--line-height: 1.25;
   /* Radios: 8 px controles, 12 px tarjetas. */
   --radius-control: 0.5rem;
   --radius-card: 0.75rem;
+  --radius-badge: 0.375rem; /* [005] AC-9.4: insignias de 6 px, sin borde */
   /* Alturas y anchos de lectura. */
   --spacing-control: 2.75rem;
   --container-lectura: 72rem;
   --container-formulario: 28rem;
+  --container-confirmacion: 32rem; /* [005] ui/patrones.md § 1: las cinco confirmaciones */
+  --container-datos: 32rem; /* [005] tabla compacta (frecuencias) */
   /* Movimiento (máximo 250 ms, AC-13.1). */
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --duration-fast: 150ms;

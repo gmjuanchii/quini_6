@@ -13,6 +13,8 @@ export type EstadoAdmin = {
   generales: string[];
   /** El formulario con lo enviado y sus errores por campo. */
   formulario?: Formulario;
+  /** [005] AC-4.2: errores por campo cuando la respuesta no trae el formulario. */
+  porCampo?: Record<string, string[]>;
   /** Sorteo duplicado ([001] AC-2.2): enlace al existente. */
   existente?: { id: number; url: string };
   sesionVencida?: { pendiente: string | null };

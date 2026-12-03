@@ -62,3 +62,14 @@ def test_valores_escapados():
 def test_se_parte_en_varias_lineas():
     salida = _render("{% ruta_navegacion niveles %}", niveles=NIVELES)
     assert "flex-wrap" in salida
+
+
+def test_005_la_ruta_del_encabezado_es_la_misma():
+    """[005] T132, R-20: PageHeader deriva la ruta de sus niveles: los anteriores son enlaces, el
+    último no lo es y lleva aria-current="page"; "Volver" apunta al penúltimo."""
+    salida = _render("{% encabezado_pagina niveles %}", niveles=NIVELES)
+    ruta = salida[salida.index("<nav") : salida.index("</nav>")]
+    assert ruta.count("<a ") == 2
+    assert re.search(r'<span[^>]*aria-current="page"[^>]*>Cargar sorteo</span>', ruta)
+    assert re.search(r'<a data-volver href="/administracion/concursos/"', salida)
+    assert re.search(r"<h1[^>]*>Cargar sorteo</h1>", salida)

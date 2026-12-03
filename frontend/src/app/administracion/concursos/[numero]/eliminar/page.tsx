@@ -1,23 +1,23 @@
 /**
- * Eliminar sorteo en Next.js ([004] HU-09, AC-9.2, AC-9.3, AC-9.7, R-27): el mismo contenido que
- * `templates/resultados/admin/eliminar.html`, con `GET /api/v1/admin/sorteos/{numero}/eliminar/`.
- * La confirmación no modifica nada (NFR-010); el envío va a la Server Action `eliminarSorteo`.
+ * Eliminar sorteo en Next.js ([004] HU-09, AC-9.2, AC-9.3, AC-9.7, R-27; [005] HU-03, T068): el
+ * mismo contenido que `templates/resultados/admin/eliminar.html`, con
+ * `GET /api/v1/admin/sorteos/{numero}/eliminar/`: ruta hasta el sorteo, "Volver" a su panel y la
+ * Confirmacion con el campo del número ([004] RN-24). La confirmación no modifica nada (NFR-010);
+ * el envío va a la Server Action `eliminarSorteo`.
  */
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { llamarApi } from "@/api/servidor";
 import type { components } from "@/api/esquema";
-import { BackLink } from "@/components/back-link";
-import { BotonEnviar } from "@/components/boton-enviar";
 import { Callout } from "@/components/callout";
+import { Confirmacion } from "@/components/confirmacion";
 import { Icono } from "@/components/icono";
-import { InsigniaRevision } from "@/components/insignia-revision";
-import { RutaNavegacion } from "@/components/ruta-navegacion";
+import { PageHeader } from "@/components/page-header";
+import { InsigniaRevision } from "@/components/status-badge";
 import { nuevaClaveIdempotencia } from "@/lib/acciones";
 import { fecha } from "@/lib/formato";
-import { msg } from "@/lib/mensajes";
+import { msg, msgCantidad } from "@/lib/mensajes";
 import { verificarRespuesta } from "@/lib/sesion";
 import { cn } from "@/lib/utils";
 import { rutaVolver } from "@/lib/volver";
@@ -50,54 +50,56 @@ export default async function EliminarSorteo({ params, searchParams }: Props) {
   if (!response.ok) throw new Error(`La API respondió ${response.status}`);
   const d = datos as Eliminacion;
   const errorNumero = error === "numero" ? msg("eliminar.numero_no_coincide") : "";
+  const panel = `/administracion/concursos/${numero}/`;
 
   return (
     <>
-      <RutaNavegacion
+      <PageHeader
+        conTitulo={false}
         niveles={[
           { texto: msg("adm.titulo"), href: "/administracion/" },
           { texto: msg("adm.opcion_sorteos"), href: volver },
-          { texto: `${msg("eliminar.accion")} ${msg("rot.numero_sorteo", { numero })}` },
+          { texto: msg("rot.sorteo_numero", { numero }), href: panel },
+          { texto: msg("eliminar.ruta", { numero }) }, // [005] AC-1.3: la misma clave que Django
         ]}
       />
-      <BackLink href={volver} texto={msg("listado.volver")} />
-      <h1>{msg("eliminar.titulo", { numero })}</h1>
-      {error === "en_uso" && (
-        <Callout variante="danger" rol="alert" texto={msg("eliminar.en_uso")} className="my-3" />
-      )}
-      <dl className="my-3 flex flex-wrap gap-x-6 gap-y-2">
-        <div>
-          <dt className="text-sm text-muted-foreground">{msg("rot.fecha_del_sorteo")}</dt>
-          <dd className="cifras m-0 font-medium">{fecha(d.fecha)}</dd>
-        </div>
-        <div>
-          <dt className="text-sm text-muted-foreground">{msg("rot.estado")}</dt>
-          <dd className="m-0 font-medium">{d.completitud_texto}</dd>
-        </div>
-        <div>
-          <dt className="text-sm text-muted-foreground">{msg("listado.col_revision")}</dt>
-          <dd className="m-0">
-            <InsigniaRevision revision={d.revision} />
-          </dd>
-        </div>
-      </dl>
-      <h2 className="text-lg font-semibold">{msg("eliminar.se_elimina")}</h2>
-      <ul className="mb-4 flex flex-col gap-1 pl-5" data-se-elimina="">
-        <li>{msg("eliminar.versiones")}</li>
-        <li>
-          {d.jugadas ? msg("eliminar.jugadas", { n: d.jugadas }) : msg("eliminar.sin_jugadas")}
-        </li>
-      </ul>
-      <Callout variante="danger" texto={msg("eliminar.irreversible")} className="my-3" />
-      {d.publicado && (
-        <Callout variante="warning" texto={msg("eliminar.publicado")} className="my-3" />
-      )}
-      <form action={eliminarSorteo.bind(null, numero)} className="mt-4 flex flex-col gap-3">
+      <Confirmacion
+        titulo={msg("eliminar.titulo", { numero })}
+        datos={[
+          { rotulo: msg("rot.fecha_del_sorteo"), valor: fecha(d.fecha) },
+          { rotulo: msg("rot.estado"), valor: d.completitud_texto },
+          {
+            rotulo: msg("listado.col_revision"),
+            valor: <InsigniaRevision revision={d.revision} />,
+          },
+        ]}
+        consecuencia={{
+          variante: "danger",
+          texto: msg("eliminar.irreversible"),
+          detalle: msg("eliminar.se_elimina"),
+          lista: [
+            msg("eliminar.versiones"),
+            d.jugadas ? msgCantidad("eliminar.jugadas", d.jugadas) : msg("eliminar.sin_jugadas"),
+          ],
+        }}
+        accion={{
+          texto: msg("eliminar.accion"),
+          variante: "destructivo",
+          icono: "trash-2",
+          trabajando: msg("form.trabajando_eliminar"),
+        }}
+        cancelar={panel}
+        accionFormulario={eliminarSorteo.bind(null, numero)}
+      >
         <input type="hidden" name="clave_idempotencia" value={nuevaClaveIdempotencia()} />
         <input type="hidden" name="volver" value={volver} />
-        {d.requiere_numero && (
+        {error === "en_uso" ? (
+          <Callout variante="danger" rol="alert" texto={msg("eliminar.en_uso")} />
+        ) : null}
+        {d.publicado ? <Callout variante="warning" texto={msg("eliminar.publicado")} /> : null}
+        {d.requiere_numero ? (
           <div
-            className={cn("campo flex max-w-xs flex-col gap-1.5", errorNumero && "campo--error")}
+            className={cn("campo flex flex-col gap-1.5", errorNumero && "campo--error")}
             data-campo="numero_confirmado"
           >
             <label htmlFor="numero_confirmado" className="font-medium">
@@ -109,11 +111,11 @@ export default async function EliminarSorteo({ params, searchParams }: Props) {
               autoComplete="off"
               id="numero_confirmado"
               name="numero_confirmado"
-              className="min-h-control rounded-control border border-border-input bg-surface px-3 text-foreground"
+              className="min-h-control max-w-xs rounded-control border border-border-input bg-surface px-3 text-foreground"
               aria-invalid={errorNumero ? "true" : undefined}
               aria-describedby={errorNumero ? "numero_confirmado_error" : undefined}
             />
-            {errorNumero && (
+            {errorNumero ? (
               <p
                 className="error flex items-start gap-1.5 text-sm font-medium text-danger-text"
                 id="numero_confirmado_error"
@@ -121,17 +123,10 @@ export default async function EliminarSorteo({ params, searchParams }: Props) {
                 <Icono nombre="circle-x" className="mt-0.5 size-4 shrink-0" />
                 <span>{errorNumero}</span>
               </p>
-            )}
+            ) : null}
           </div>
-        )}
-        <div className="flex flex-wrap items-center gap-3">
-          <BotonEnviar variante="destructivo" textoTrabajando={msg("form.trabajando_eliminar")}>
-            <Icono nombre="trash-2" />
-            <span>{msg("eliminar.accion")}</span>
-          </BotonEnviar>
-          <Link href={volver}>{msg("rot.cancelar")}</Link>
-        </div>
-      </form>
+        ) : null}
+      </Confirmacion>
     </>
   );
 }

@@ -40,7 +40,7 @@ def test_primera_pagina_con_50_y_el_rango(cliente_admin, escenario):
         Concurso.objects.order_by("-fecha_sorteo", "-numero").values_list("numero", flat=True)[:50]
     )
     assert numeros == esperado
-    assert 'role="status" data-rango-sorteos>Sorteos 1 a 50 de 120</p>' in html
+    assert 'role="status">Sorteos 1 a 50 de 120</p>' in html  # [005] RN-04: BarraResultados
     assert 'aria-label="Paginación"' in html
     assert 'aria-current="page"' in html and "?pagina=2" in html
 
@@ -101,10 +101,14 @@ def test_filtro_por_estado(cliente_admin, escenario):
 
 
 def test_filtro_por_revision_y_resumen(cliente_admin, escenario):
-    """AC-6.5, AC-6.6: los que cumplen todos los filtros y el resumen de los aplicados."""
+    """AC-6.5, AC-6.6 (enmendado por [005] AC-5.3, RN-04): los que cumplen todos los filtros y
+    cada filtro aplicado, que se quita con un enlace que conserva el otro."""
     html = _html(cliente_admin, "?anio=2024&revision=con_errores")
     assert sorted(_numeros(html)) == sorted([escenario["observado"], escenario["sin_fuente"]])
-    assert "Filtros: año 2024 · revisión: con errores bloqueantes" in html
+    lista = re.search(r'<ul [^>]*aria-label="Filtros aplicados">(.*?)</ul>', html, re.S).group(1)
+    assert 'href="/administracion/concursos/?revision=con_errores"' in lista
+    assert "<span>Año: 2024</span>" in lista
+    assert "<span>Revisión: Con errores bloqueantes</span>" in lista
 
 
 def test_filtros_invalidos_junto_al_campo_y_listado_sin_filtrar(cliente_admin, escenario):
@@ -115,7 +119,7 @@ def test_filtros_invalidos_junto_al_campo_y_listado_sin_filtrar(cliente_admin, e
     assert "Sorteos 1 a 50 de 120" in html  # sin filtrar
     assert '<details class="filtros' in html and " open>" in html
     html = _html(cliente_admin, "?fecha_desde=31/02/2024")
-    assert "Ingrese una fecha válida, con el formato dd/mm/aaaa." in html
+    assert "La fecha no es válida: el formato es dd/mm/aaaa" in html  # [005] § 9: forma neutra
 
 
 def test_sin_coincidencias_y_quitar_filtros(cliente_admin, escenario):
@@ -126,13 +130,13 @@ def test_sin_coincidencias_y_quitar_filtros(cliente_admin, escenario):
 
 
 def test_formulario_plegable_y_accesible(cliente_admin, escenario):
-    """AC-6.11: plegado sin filtros, abierto con filtros aplicados; búsqueda con nombre."""
+    """AC-6.11 (enmendado por [005] RN-03): plegado en el teléfono y abierto solo con un error;
+    "Filtros (n)" cuenta los aplicados; búsqueda con nombre."""
     html = _html(cliente_admin)
-    assert re.search(r'<details class="filtros[^"]*" data-filtros-sorteos>', html)
+    assert re.search(r'<details class="filtros" data-filtros>', html)
     assert 'role="search" aria-label="Filtrar sorteos"' in html
     html = _html(cliente_admin, "?anio=2024&revision=listo")
-    assert re.search(r"<details[^>]*data-filtros-sorteos open>", html)
-    assert "(2 aplicados)" in html
+    assert ">Filtros (2)</summary>" in html
 
 
 def test_ver_sorteo_lleva_volver_y_el_panel_lo_usa(cliente_admin, escenario):

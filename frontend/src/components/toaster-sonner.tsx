@@ -45,6 +45,7 @@ function mostrar({ aviso, etiquetaCerrar }: AvisoPedido): void {
             <p className="m-0">{aviso.texto}</p>
           </div>
           <button
+            data-variante="fantasma"
             type="button"
             className={cn(boton({ variante: "fantasma", tamano: "sm" }), "-m-2 min-w-9 px-2")}
             aria-label={etiquetaCerrar}

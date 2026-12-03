@@ -32,13 +32,31 @@ COLUMNAS = [
 ANCHO_BARRA = 10
 ALTO_GRAFICO = 120
 MARGEN_INFERIOR = 22
+# [005] AC-7.5, R-15: barras horizontales para el teléfono (viewBox de 360 de ancho, rótulos de 12).
+ANCHO_HORIZONTAL = 360
+ALTO_FILA = 16
+INICIO_BARRA = 28
+LARGO_MAXIMO = ANCHO_HORIZONTAL - INICIO_BARRA - 32
 
 
 def _grafico(frecuencias: Frecuencias, consultado: int | None) -> dict:
     """Barras SVG calculadas en el servidor, con alto proporcional al máximo (R-11)."""
     maximo = frecuencias.frecuencia_maxima or 1
     barras = []
-    for f in frecuencias.numeros:
+    filas = []
+    for i, f in enumerate(frecuencias.numeros):
+        largo = round(LARGO_MAXIMO * f.frecuencia / maximo, 1)
+        filas.append(
+            {
+                "numero": f.numero,
+                "frecuencia": f.frecuencia,
+                "y": i * ALTO_FILA + 3,
+                "y_texto": i * ALTO_FILA + 12,
+                "largo": largo,
+                "x_valor": INICIO_BARRA + largo + 4,
+                "consultado": f.numero == consultado,
+            }
+        )
         alto = round(ALTO_GRAFICO * f.frecuencia / maximo, 2)
         barras.append(
             {
@@ -59,6 +77,13 @@ def _grafico(frecuencias: Frecuencias, consultado: int | None) -> dict:
         "alto": ALTO_GRAFICO + MARGEN_INFERIOR,
         "base": ALTO_GRAFICO,
         "y_texto": ALTO_GRAFICO + 14,
+        # [005] AC-7.5, T126: la misma información en barras horizontales (debajo de 768 px).
+        "filas": filas,
+        "ancho_horizontal": ANCHO_HORIZONTAL,
+        "alto_horizontal": len(filas) * ALTO_FILA + 4,
+        "inicio_barra": INICIO_BARRA,
+        "alto_barra": ALTO_FILA - 6,
+        "x_rotulo": INICIO_BARRA - 6,
     }
 
 

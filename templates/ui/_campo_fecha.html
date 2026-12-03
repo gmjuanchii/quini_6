@@ -11,10 +11,10 @@ Datos en "f": nombre, id, etiqueta, valor (AAAA-MM-DD), min, max, ayuda, error, 
   {# [003] SC-006: con el texto al 200 % el campo se achica en lugar de desbordar a 360 px. #}
   <div class="flex min-w-0 max-w-full items-center gap-2">
     <input type="date" name="{{ f.nombre }}" id="{{ f.id }}"{% if f.valor %} value="{{ f.valor }}"{% endif %}{% if f.min %} min="{{ f.min }}"{% endif %}{% if f.max %} max="{{ f.max }}"{% endif %} autocomplete="off" class="min-h-control min-w-0 !w-40 max-w-full shrink" x-ref="entrada" @input="alEscribir($event)"{% if f.reglas %} data-validar="{{ f.reglas }}"{% endif %}{% if f.ayuda or f.error %} aria-describedby="{% if f.ayuda %}{{ f.id }}_ayuda{% endif %}{% if f.ayuda and f.error %} {% endif %}{% if f.error %}{{ f.id }}_error{% endif %}"{% endif %}{% if f.error %} aria-invalid="true"{% endif %}>
-    <button type="button" class="{% clases 'boton' variante='secundario' extra='solo-con-scripts !px-2.5' %}" aria-haspopup="dialog" :aria-expanded="abierto ? 'true' : 'false'" x-ref="boton" @click="abierto ? cerrar(true) : abrir()">{% icono "calendar" %}<span class="visualmente-oculto">{% msg "fecha.abrir_calendario" %}</span></button>
+    <button data-variante="secundario" type="button" class="{% clases 'boton' variante='secundario' extra='solo-con-scripts !px-2.5' %}" aria-haspopup="dialog" :aria-expanded="abierto ? 'true' : 'false'" x-ref="boton" @click="abierto ? cerrar(true) : abrir()">{% icono "calendar" %}<span class="visualmente-oculto">{% msg "fecha.abrir_calendario" %}</span></button>
   </div>
   {% if not f.en_periodo %}
-  <div style="display: none" x-show="abierto" x-anchor.bottom-start="$refs.entrada" @keydown.escape.prevent.stop="cerrar(true)" @click.outside="cerrar(false)" role="dialog" aria-labelledby="{{ f.id }}_etiqueta" class="calendario-popover z-50 py-1"><div class="rounded-card border border-border bg-surface p-3 shadow-2">
+  <div x-cloak x-show="abierto" x-anchor.bottom-start="$refs.entrada" @keydown.escape.prevent.stop="cerrar(true)" @click.outside="cerrar(false)" role="dialog" aria-labelledby="{{ f.id }}_etiqueta" class="calendario-popover z-50 py-1"><div class="rounded-card border border-border bg-surface p-3 shadow-2">
     <calendar-date class="calendario" locale="es-AR" first-day-of-week="1"{% if f.min %} min="{{ f.min }}"{% endif %}{% if f.max %} max="{{ f.max }}"{% endif %} x-ref="calendario" @change="elegir($event.target.value)">
       {% include "ui/_calendario_flechas.html" %}
       <calendar-month></calendar-month>

@@ -68,9 +68,17 @@ export async function enviarAdmin(
   }
   const generales = (problema.errores ?? []).filter((e) => !e.campo).map((e) => e.mensaje);
   if (problema.existente) generales.unshift(problema.detail ?? "");
+  // [005] AC-4.2: los errores por campo se muestran junto a su campo aunque la respuesta no traiga
+  // el formulario completo (p. ej. el motivo de Observado, En revisión o Corregir).
+  const porCampo: Record<string, string[]> = {};
+  for (const e of problema.errores ?? []) {
+    if (e.campo) (porCampo[e.campo] ??= []).push(e.mensaje);
+  }
+  const conCampos = Boolean(problema.formulario) || Object.keys(porCampo).length > 0;
   return {
-    generales: generales.length ? generales : problema.formulario ? [] : [problema.detail ?? ""],
+    generales: generales.length ? generales : conCampos ? [] : [problema.detail ?? ""],
     formulario: problema.formulario,
+    porCampo,
     existente: problema.existente,
   };
 }

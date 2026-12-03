@@ -8,15 +8,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { llamarApi } from "@/api/servidor";
-import { BackLink } from "@/components/back-link";
 import { BotonEnviar } from "@/components/boton-enviar";
 import { Callout } from "@/components/callout";
 import { Icono } from "@/components/icono";
 import { ResumenLote, type PublicacionLote } from "@/components/resumen-lote";
-import { RutaNavegacion } from "@/components/ruta-navegacion";
-import { boton } from "@/components/ui/variantes";
+import { PageHeader } from "@/components/page-header";
+import { accionesFormulario, boton } from "@/components/ui/variantes";
 import { nuevaClaveIdempotencia } from "@/lib/acciones";
-import { msg } from "@/lib/mensajes";
+import { msg, msgCantidad } from "@/lib/mensajes";
 import { verificarRespuesta } from "@/lib/sesion";
 import { cn } from "@/lib/utils";
 
@@ -43,17 +42,16 @@ export default async function Publicacion({ params, searchParams }: Props) {
 
   return (
     <>
-      <RutaNavegacion
+      {/* [005] T111 (ui/patrones.md § 3.2): PageHeader y pie común, como publicacion_lote.html. */}
+      <PageHeader
         niveles={[
           { texto: msg("adm.titulo"), href: "/administracion/" },
           { texto: msg("adm.opcion_sorteos"), href: lote.volver },
           { texto: msg("lote.publicar_filtrados") },
         ]}
       />
-      <BackLink href={lote.volver} texto={msg("listado.volver")} />
-      <h1>{msg("lote.publicar_filtrados")}</h1>
       {lote.filtros.resumen_texto && (
-        <p className="text-muted-foreground" data-resumen-filtros="">
+        <p className="m-0 text-muted-foreground" data-resumen-filtros="">
           {lote.filtros.resumen_texto}
         </p>
       )}
@@ -63,13 +61,10 @@ export default async function Publicacion({ params, searchParams }: Props) {
           {lote.sin_filtros && (
             <Callout
               variante="warning"
-              className="my-3"
               texto={msg("lote.sin_filtros", { n: lote.conteos.sorteos })}
             />
           )}
-          <div className="my-4">
-            <ResumenLote lote={lote} />
-          </div>
+          <ResumenLote lote={lote} />
           {lote.conteos.bloques > 0 ? (
             <form action={confirmarLote.bind(null, lote.id)} className="flex flex-col gap-3">
               <input type="hidden" name="clave_idempotencia" value={nuevaClaveIdempotencia()} />
@@ -88,7 +83,7 @@ export default async function Publicacion({ params, searchParams }: Props) {
                     {msg("lote.confirmo_advertencias")}
                   </label>
                   <p className="ayuda text-sm text-muted-foreground" id="lote-advertencias-ayuda">
-                    {msg("lote.sin_confirmar_ayuda", { n: lote.publicables_sin_advertencias })}
+                    {msgCantidad("lote.sin_confirmar_ayuda", lote.publicables_sin_advertencias)}
                   </p>
                 </div>
               )}
@@ -113,11 +108,19 @@ export default async function Publicacion({ params, searchParams }: Props) {
                   </p>
                 )}
               </div>
-              <div className="my-3 flex flex-wrap items-center gap-3">
+              {/* [005] RN-02: "Cancelar" secundario, a la izquierda de la acción. */}
+              <div className={accionesFormulario()}>
+                <Link
+                  href={lote.volver}
+                  data-variante="secundario"
+                  data-cancelar=""
+                  className={boton({ variante: "secundario" })}
+                >
+                  {msg("rot.cancelar")}
+                </Link>
                 <BotonEnviar textoTrabajando={msg("form.trabajando_publicar")}>
-                  {msg("lote.publicar_n", { n: lote.conteos.bloques })}
+                  {msgCantidad("lote.publicar_n", lote.conteos.bloques)}
                 </BotonEnviar>
-                <Link href={lote.volver}>{msg("rot.cancelar")}</Link>
               </div>
             </form>
           ) : (
@@ -147,7 +150,7 @@ export default async function Publicacion({ params, searchParams }: Props) {
               <span>{lote.estado_texto}</span>
             </p>
             <p id="avance-lote-texto" className="m-0">
-              {msg("lote.avance", {
+              {msgCantidad("lote.avance", lote.avance.total, {
                 procesados: lote.avance.procesados,
                 total: lote.avance.total,
               })}
@@ -171,11 +174,6 @@ export default async function Publicacion({ params, searchParams }: Props) {
             )}
           </div>
           {lote.estado === "TERMINADA" && <ResumenLote lote={lote} />}
-          <p className="mt-4">
-            <Link className={boton({ variante: "secundario" })} href={lote.volver}>
-              {msg("listado.volver")}
-            </Link>
-          </p>
         </div>
       )}
     </>

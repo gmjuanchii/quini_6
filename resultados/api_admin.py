@@ -11,7 +11,7 @@ la validación la repite siempre Django (NFR-009).
 from __future__ import annotations
 
 from datetime import date
-from typing import Any
+from typing import Any, Literal
 
 from django import forms
 from django.contrib import messages
@@ -21,7 +21,13 @@ from ninja import Router, Schema, Status
 from dominio.mensajes import mensaje
 from dominio.tipos import EstadoBloque, Modalidad, nombre_categoria
 from quini6 import idempotencia
-from quini6.api_base import FechaHora, ProblemaAPI, nivel
+from quini6.api_base import (
+    FechaHora,
+    FiltroAplicadoDTO,
+    ProblemaAPI,
+    a_filtros_aplicados_dto,
+    nivel,
+)
 from resultados import consultas, servicios
 from resultados.forms import (
     ConcursoForm,
@@ -153,6 +159,9 @@ class BloqueAdmin(Schema):
     acciones: list[str]
     origen: OrigenBloqueDTO | None = None  # [004] FR-018
     comparacion: list[ComparacionDatoDTO] | None = None  # [004] FR-019
+    # [005] AC-6.2, contracts/api.md § 2.5: la versión en trabajo se puede publicar ahora (la misma
+    # evaluación por bloque que la publicación, [004] RN-22); falso en las filas del listado.
+    listo_para_avanzar: bool = False
 
 
 class ModalidadAdmin(Schema):
@@ -207,7 +216,8 @@ class FiltrosSorteosDTO(Schema):
     estado: str | None = None
     revision: str | None = None
     aplicados: int = 0
-    resumen_texto: str = ""
+    resumen_texto: str = ""  # [005] se conserva por compatibilidad; las pantallas no lo dibujan
+    aplicados_lista: list[FiltroAplicadoDTO] = []  # [005] contracts/api.md § 2.2
 
 
 class OpcionesFiltrosDTO(Schema):
@@ -216,11 +226,20 @@ class OpcionesFiltrosDTO(Schema):
     revisiones: list[Opcion]
 
 
+class ResumenModalidadesDTO(Schema):
+    """[005] contracts/api.md § 2.1: resumen de una línea de la columna "Modalidad"."""
+
+    texto: str
+    tono: Literal["neutral", "warning"]
+
+
 class SorteoListadoDTO(SorteoAdmin):
-    """[004] § 5.2: ``SorteoAdmin`` + situación de revisión y acciones del menú ⋮."""
+    """[004] § 5.2: ``SorteoAdmin`` + situación de revisión y acciones del menú ⋮; [005] AC-5.5:
+    + ``resumen_modalidades`` (``filas`` se sigue entregando por compatibilidad)."""
 
     revision: RevisionSorteoDTO
     acciones: list[str]
+    resumen_modalidades: ResumenModalidadesDTO
 
 
 class PaginaSorteosAdmin(Schema):
@@ -610,12 +629,22 @@ def _bloque(mc, bloque: str) -> dict:
 
 def _filas(concurso: Concurso) -> list[dict]:
     filas = []
+    pendientes = []  # (bloque del DTO, versión en trabajo)
     for mc in consultas._modalidades(concurso):
         m = mc.modalidad_enum
         bloques = ([_bloque(mc, NUMEROS)] if m.tiene_extraccion_propia else []) + [
             _bloque(mc, PREMIOS)
         ]
+        for b in bloques:
+            trabajo = consultas.version_en_trabajo(mc, b["bloque"])
+            if trabajo is not None:
+                pendientes.append((b, trabajo))
         filas.append({"modalidad": _modalidad(m), "bloques": bloques})
+    # [005] AC-6.2, T115 (contracts/api.md § 2.5): la misma evaluación por bloque que la vista HTML
+    # del panel (views_admin._filas, T105), la publicación individual y el lote ([004] RN-22).
+    evaluaciones = servicios.evaluar_versiones([t for _, t in pendientes])
+    for b, trabajo in pendientes:
+        b["listo_para_avanzar"] = evaluaciones[consultas.clave_version(trabajo)].listo_para_avanzar
     return filas
 
 
@@ -675,7 +704,7 @@ def _filas_listado(resumen) -> list[dict]:
     return filas
 
 
-def _filtros_dto(filtros) -> dict:
+def _filtros_dto(filtros, aplicados_lista: list | None = None) -> dict:
     parametros = filtros.a_parametros()
     return {
         "anio": filtros.anio,
@@ -687,7 +716,19 @@ def _filtros_dto(filtros) -> dict:
         "revision": parametros.get("revision"),
         "aplicados": filtros.aplicados,
         "resumen_texto": consultas.texto_resumen_filtros(filtros),
+        "aplicados_lista": a_filtros_aplicados_dto(
+            aplicados_lista
+            if aplicados_lista is not None
+            else consultas.filtros_aplicados_sorteos(filtros, parametros, ())
+        ),
     }
+
+
+def _resumen_modalidades_dto(resumen) -> dict:
+    from dominio.resumen_modalidades import texto_resumen
+
+    datos = resumen.resumen_modalidades
+    return {"texto": texto_resumen(datos), "tono": datos.tono}
 
 
 def _opciones_filtros(anios: list[int]) -> dict:
@@ -768,6 +809,9 @@ def listado(
         "revision": revision,
     }
     filtros = leer_filtros(parametros, anios)
+    # [005] RN-04: los filtros válidos con su enlace para quitarlos (también con un 422).
+    vigentes = {c: v for c, v in parametros.items() if v}
+    aplicados = consultas.filtros_aplicados_sorteos(filtros, vigentes, anios)
     if isinstance(filtros, ErroresFiltros):
         raise ProblemaAPI(
             422,
@@ -775,6 +819,7 @@ def listado(
             tipo="validacion",
             errores=[error_de_campo(c, clave) for c, clave in filtros.por_campo.items()],
             opciones=_opciones_filtros(anios),
+            aplicados_lista=a_filtros_aplicados_dto(aplicados),
         )
     resultado = consultas.listado_admin(filtros, pagina)
     desde = (resultado.pagina - 1) * consultas.TAMANO_PAGINA_SORTEOS + 1 if resultado.total else 0
@@ -786,6 +831,7 @@ def listado(
             "filas": _filas_listado(s.resumen),
             "revision": revision_dto(s.revision),
             "acciones": ["ver", "eliminar"],  # [004] AC-9.1
+            "resumen_modalidades": _resumen_modalidades_dto(s.resumen),
         }
         for s in resultado.elementos
     ]
@@ -794,7 +840,7 @@ def listado(
 
     en_curso = lotes.lote_en_curso()
     return {
-        "filtros": _filtros_dto(filtros),
+        "filtros": _filtros_dto(filtros, aplicados),
         "opciones": _opciones_filtros(anios),
         "lote_en_curso": None
         if en_curso is None
@@ -970,7 +1016,7 @@ def crear(request, datos: DatosFormulario):
         for m in error.mensajes:
             form.add_error("modalidades", m)
         raise _invalido(form) from None
-    messages.success(request, f"Se creó el sorteo N.º {concurso.numero}.")
+    messages.success(request, f"Se creó el sorteo N.º {concurso.numero}.")
     if clave is not None:
         idempotencia.registrar(request, clave, "sorteo.crear", str(concurso.numero))
     return Status(201, panel_dto(_concurso(concurso.numero)))
@@ -1225,7 +1271,13 @@ def _trabajo(mc, bloque: str):
 def _motivo(datos: DatosFormulario, falta: str) -> str:
     form = MotivoForm(_datos(datos))
     if not form.is_valid():
-        raise _error_general([falta])
+        # [005] AC-4.2: el error va junto al campo del motivo (Problem Details por campo).
+        raise ProblemaAPI(
+            422,
+            "api.detalle_validacion",
+            tipo="validacion",
+            errores=[{"campo": "motivo", "codigo": "api.dato_invalido", "mensaje": falta}],
+        )
     return form.cleaned_data["motivo"]
 
 

@@ -5,8 +5,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { BackLink } from "@/components/back-link";
 import { Callout } from "@/components/callout";
+import { Icono } from "@/components/icono";
+import { ListaDatos } from "@/components/lista-datos";
+import { PageHeader } from "@/components/page-header";
+import { SeccionDetalle } from "@/components/seccion-detalle";
+import { Insignia, insigniaDeClase } from "@/components/status-badge";
 import { boton } from "@/components/ui/variantes";
 import { dosDigitos, fecha, pesos } from "@/lib/formato";
 import { msg } from "@/lib/mensajes";
@@ -29,25 +33,56 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function DetalleJugada({ params }: Props) {
   const j = await obtenerJugada((await params).id);
   if (!j) return <JugadaNoDisponible />;
+  const titulo = msg("rot.jugada_del_sorteo", { numero: j.sorteo.numero });
+  const accion = "w-full md:w-auto";
+  // [005] T108, AC-6.1, AC-6.7 (ui/patrones.md § 3.2), como templates/jugadas/detalle.html.
   return (
     <>
-      <BackLink href="/mis-jugadas/" texto={msg("nav.volver_jugadas")} />
-      <h1>{msg("rot.jugada_del_sorteo", { numero: j.sorteo.numero })}</h1>
-      <section className="my-4 rounded-card border border-border bg-surface p-4 shadow-1 sm:p-6">
-        <dl className="datos">
-          <dt>{msg("rot.sorteo")}</dt>
-          <dd>
-            <a href={`/resultados/${j.sorteo.numero}/`}>
-              {msg("rot.numero_sorteo", { numero: j.sorteo.numero })}
-            </a>
-          </dd>
-          <dt>{msg("rot.fecha_del_sorteo")}</dt>
-          <dd>{fecha(j.sorteo.fecha)}</dd>
-          <dt>{msg("rot.costo")}</dt>
-          <dd>{pesos(j.costo)}</dd>
-          <dt>{msg("rot.participa_en_rotulo")}</dt>
-          <dd>{j.modalidades.join(", ")}</dd>
-        </dl>
+      <PageHeader
+        conRuta={false}
+        niveles={[{ texto: msg("rot.mis_jugadas"), href: "/mis-jugadas/" }, { texto: titulo }]}
+        insignia={<Insignia {...insigniaDeClase(j.resumen.texto, j.resumen.clase)} />}
+        acciones={
+          j.modificable ? (
+            <>
+              <Link
+                data-variante="secundario"
+                className={cn(boton({ variante: "secundario" }), accion)}
+                href={`/mis-jugadas/${j.id}/editar/`}
+              >
+                <span>{msg("rot.editar")}</span>
+              </Link>
+              <Link
+                data-variante="secundario"
+                className={cn(boton({ variante: "secundario" }), accion)}
+                href={`/mis-jugadas/${j.id}/eliminar/`}
+              >
+                <Icono nombre="trash-2" />
+                <span>{msg("ext.eliminar")}</span>
+              </Link>
+            </>
+          ) : undefined
+        }
+      />
+      <section
+        className="flex flex-col gap-4 rounded-card border border-border bg-surface p-4 sm:p-6"
+        aria-label={titulo}
+      >
+        <ListaDatos
+          datos={[
+            {
+              rotulo: msg("rot.sorteo"),
+              valor: (
+                <a href={`/resultados/${j.sorteo.numero}/`}>
+                  {msg("rot.numero_sorteo", { numero: j.sorteo.numero })}
+                </a>
+              ),
+            },
+            { rotulo: msg("rot.fecha_del_sorteo"), valor: fecha(j.sorteo.fecha) },
+            { rotulo: msg("rot.costo"), valor: pesos(j.costo) },
+            { rotulo: msg("rot.participa_en_rotulo"), valor: j.modalidades.join(", ") },
+          ]}
+        />
         <ul className="numeros" aria-label={msg("rot.numeros_jugada")}>
           {j.numeros.map((n) => (
             <li key={n} className="bolilla">
@@ -55,35 +90,13 @@ export default async function DetalleJugada({ params }: Props) {
             </li>
           ))}
         </ul>
-        {j.modificable ? (
-          <div className="my-3 flex flex-wrap items-center gap-2">
-            <Link
-              className={boton({ variante: "secundario" })}
-              href={`/mis-jugadas/${j.id}/editar/`}
-            >
-              {msg("rot.editar")}
-            </Link>
-            <Link
-              className={boton({ variante: "secundario" })}
-              href={`/mis-jugadas/${j.id}/eliminar/`}
-            >
-              {msg("ext.eliminar")}
-            </Link>
-          </div>
-        ) : (
-          <Callout variante="info" texto={msg("jugada.fija")} />
-        )}
+        {j.modificable ? null : <Callout variante="info" texto={msg("jugada.fija")} />}
       </section>
-      <p>
-        {msg("rot.estado_dos_puntos")}{" "}
-        <span className={cn("estado resumen", j.resumen.clase)}>{j.resumen.texto}</span>
-      </p>
-      {j.comparacion.length > 0 && (
-        <>
-          <h2>{msg("rot.comparacion_titulo")}</h2>
+      {j.comparacion.length > 0 ? (
+        <SeccionDetalle id="comparacion-titulo" titulo={msg("rot.comparacion_titulo")}>
           <ComparacionJugada numeros={j.numeros} comparacion={j.comparacion} />
-        </>
-      )}
+        </SeccionDetalle>
+      ) : null}
     </>
   );
 }

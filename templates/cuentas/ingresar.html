@@ -4,8 +4,8 @@
 {% block contenido %}
 {# [003] HU-06: tarjeta centrada (AC-6.1), autocompletado (AC-6.5), validación previa (AC-6.4), "Ingresando…" (AC-6.6). #}
 <div class="mx-auto w-full max-w-[28rem]" data-tarjeta-cuenta>
-  <h1 class="mb-6 text-center text-3xl font-semibold">Ingresar</h1>
-  <form method="post" action="{% accion_formulario "/ingresar/" %}" class="flex flex-col gap-5 rounded-card border border-border bg-surface p-6 shadow-1" novalidate data-validar-formulario data-trabajando>
+  <h1 class="mb-6 text-center">Ingresar</h1>
+  <form method="post" action="{% accion_formulario "/ingresar/" %}" class="flex flex-col gap-5 rounded-card border border-border bg-surface p-6" novalidate data-validar-formulario data-trabajando>
     {% if aviso_sesion %}{% include "ui/_aviso.html" with variante="warning" rol="status" texto=aviso_sesion %}{% endif %}
     {% if error %}{% include "ui/_aviso.html" with variante="danger" rol="alert" texto=error %}{% endif %}
     {% csrf_token %}

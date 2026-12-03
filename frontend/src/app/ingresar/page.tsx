@@ -28,7 +28,7 @@ export default async function Ingresar({
   const csrf = (await cookies()).get("csrftoken")?.value ?? "";
   return (
     <div className="mx-auto w-full max-w-[28rem]" data-tarjeta-cuenta="">
-      <h1 className="mb-6 text-center text-3xl font-semibold">{msg("rot.ingresar")}</h1>
+      <h1 className="mb-6 text-center">{msg("rot.ingresar")}</h1>
       <FormularioCuenta accion={ingresar} siguiente={seguro || undefined} csrf={csrf} />
       <Alternativa
         texto={msg("cuenta.ir_a_registro")}

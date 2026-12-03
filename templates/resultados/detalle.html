@@ -1,20 +1,18 @@
 {% extends "base.html" %}
 {% load formato_ar ui %}
-{% block titulo %}Sorteo N.º {{ concurso.numero }}{% endblock %}
+{% comment %}
+Detalle público de un sorteo ([001] US1; [005] HU-06, T107, AC-6.1, AC-6.5, ui/patrones.md § 3.2):
+PageHeader sin ruta ("← Resultados"), la completitud como insignia junto al título, la fecha como
+dato y "Registrar una jugada" como única acción principal; cada modalidad es una SeccionDetalle.
+Mismo marcado que frontend/src/app/resultados/[numero]/page.tsx.
+{% endcomment %}
+{% block titulo %}{% msg "rot.sorteo_numero" numero=concurso.numero %}{% endblock %}
 {% block contenido %}
-{% msg "nav.volver_sorteos" as t %}{% include "ui/_volver.html" with href="/resultados/" texto=t %}
-<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-  <h1>Sorteo N.º {{ concurso.numero }}</h1>
-  <span class="estado {% if vista.completitud == 'COMPLETO' %}estado--con-premio{% else %}estado--pendiente{% endif %}">{{ vista.texto_completitud }}</span>
-</div>
-<p>Sorteo del {{ concurso.fecha_sorteo|fecha_ar }}</p>
-{% if admite_jugadas %}
-  <p><a class="{% clases 'boton' variante='principal' %}" href="/mis-jugadas/nueva/?concurso={{ concurso.numero }}">Registrar una jugada</a></p>
-{% endif %}
-
+{% msg "rot.sorteo_numero" numero=concurso.numero as t_sorteo %}{% msg "rot.fecha_del_sorteo" as t_fecha %}
+{% encabezado_pagina "nav.resultados" "/resultados/" t_sorteo insignia=insignia datos=datos con_ruta=False acciones=acciones %}
 {% for m in vista.modalidades %}
   {% include "resultados/_modalidad.html" %}
 {% empty %}
-  <div class="rounded-card bg-surface px-6 py-8 text-center text-muted-foreground shadow-1"><p>Este sorteo no tiene modalidades aplicables.</p></div>
+  {% msg "rot.sin_modalidades" as t_vacio %}{% include "ui/_estado_vacio.html" with variante="sin_datos" icono="circle-dashed" titulo=t_vacio nivel=2 %}
 {% endfor %}
 {% endblock %}

@@ -177,6 +177,9 @@ class PaginaCambiosPermiso(Schema):
     total: int
     tiene_anterior: bool
     tiene_siguiente: bool
+    # [005] contracts/api.md § 2.6 (T099): posición del primero y del último (0 sin elementos).
+    desde: int = 0
+    hasta: int = 0
 
 
 class PermisosDTO(Schema):
@@ -237,6 +240,8 @@ def ver_permisos(request, pagina: str = "1"):
             "pagina": historial.pagina,
             "paginas": historial.paginas,
             "total": historial.total,
+            "desde": historial.desde,
+            "hasta": historial.hasta,
             "tiene_anterior": historial.tiene_anterior,
             "tiene_siguiente": historial.tiene_siguiente,
         },

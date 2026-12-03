@@ -17,7 +17,7 @@ import type { components } from "@/api/esquema";
 import { Icono } from "@/components/icono";
 import { StatusBadge } from "@/components/status-badge";
 import { mostrarAviso, type TipoAviso } from "@/components/toaster";
-import { msg } from "@/lib/mensajes";
+import { msg, msgCantidad } from "@/lib/mensajes";
 import { cn } from "@/lib/utils";
 
 export type Avance = components["schemas"]["AvanceDatos"];
@@ -97,7 +97,10 @@ export function ProgressPanel({
         ) : (
           <>
             <p id="avance-texto">
-              {msg("ext.avance", { n: avance.procesados, m: avance.total ?? 0 })}
+              {msgCantidad("ext.avance", avance.total ?? 0, {
+                n: avance.procesados,
+                m: avance.total ?? 0,
+              })}
             </p>
             {avance.total ? (
               <progress

@@ -1,17 +1,18 @@
 {% load formato_ar ui %}{% comment %}
-Listado de sorteos ([001] AC-1.3; [003] HU-09): tabla apilable con los nombres de RN-05 y fila entera
-clicable (AC-9.3 a AC-9.5).
-{% endcomment %}<div class="overflow-x-auto rounded-card border border-border bg-surface shadow-1 max-md:overflow-visible max-md:border-0 max-md:bg-transparent max-md:shadow-none">
+Listado de sorteos ([001] AC-1.3; [003] HU-09; [005] T122, AC-5.6, AC-6.6, RN-06): DataTable con el
+primer dato (el sorteo) como enlace al detalle, sin "Ver detalle →", y la completitud como insignia.
+A 360 px, una tarjeta por sorteo. Mismo marcado que ListadoSorteos de
+frontend/src/app/resultados/_componentes/resultados.tsx.
+{% endcomment %}<div class="overflow-x-auto rounded-card border border-border bg-surface max-md:overflow-visible max-md:border-0 max-md:bg-transparent">
 <table class="apilable">
-  <caption class="visualmente-oculto">Sorteos, del más reciente al más antiguo</caption>
-  <thead><tr><th scope="col" class="px-3 py-2 text-left">Sorteo</th><th scope="col" class="px-3 py-2 text-left">Fecha del sorteo</th><th scope="col" class="px-3 py-2 text-left">Estado</th><th scope="col" class="px-3 py-2"><span class="visualmente-oculto">Acciones</span></th></tr></thead>
+  <caption class="visualmente-oculto">{% msg "rot.caption_sorteos" %}</caption>
+  <thead><tr><th scope="col" class="{% clases 'columna' 'numero' %}">{% msg "rot.sorteo" %}</th><th scope="col" class="{% clases 'columna' 'fecha' %}">{% msg "rot.fecha_del_sorteo" %}</th><th scope="col" class="{% clases 'columna' 'estado' %}">{% msg "rot.estado" %}</th></tr></thead>
   <tbody>
     {% for item in concursos %}
-      <tr class="fila-enlace">
-        <td data-rotulo="Sorteo" class="cifras whitespace-nowrap font-semibold">N.º {{ item.concurso.numero }}</td>
-        <td data-rotulo="Fecha del sorteo" class="cifras whitespace-nowrap">{{ item.concurso.fecha_sorteo|fecha_ar }}</td>
-        <td data-rotulo="Estado"><span class="estado {% if item.completitud == 'Completo' %}estado--con-premio{% else %}estado--pendiente{% endif %}">{{ item.completitud }}</span></td>
-        <td class="whitespace-nowrap md:text-right"><a href="/resultados/{{ item.concurso.numero }}/" data-enlace-fila class="ver-detalle text-sm font-medium text-primary no-underline hover:underline">{% msg "ext.ver_detalle" %}</a></td>
+      <tr>
+        <td data-tipo="numero" data-rotulo="{% msg 'rot.sorteo' %}" class="{% clases 'columna' 'numero' extra='font-semibold' %}"><a href="/resultados/{{ item.concurso.numero }}/">{% msg "rot.numero_sorteo" numero=item.concurso.numero %}</a></td>
+        <td data-tipo="fecha" data-rotulo="{% msg 'rot.fecha_del_sorteo' %}" class="{% clases 'columna' 'fecha' %}">{{ item.concurso.fecha_sorteo|fecha_ar }}</td>
+        <td data-tipo="estado" data-rotulo="{% msg 'rot.estado' %}" class="{% clases 'columna' 'estado' %}">{% include "ui/_insignia.html" with i=item.insignia %}</td>
       </tr>
     {% endfor %}
   </tbody>

@@ -4,9 +4,9 @@
 {% block contenido %}
 {# [003] HU-06: tarjeta centrada (AC-6.1), contraseña nueva sugerida por el gestor (AC-6.5). #}
 <div class="mx-auto w-full max-w-[28rem]" data-tarjeta-cuenta>
-  <h1 class="mb-2 text-center text-3xl font-semibold">Crear cuenta</h1>
+  <h1 class="mb-2 text-center">Crear cuenta</h1>
   <p class="mb-6 text-center text-muted-foreground">Solo se pide un correo electrónico y una contraseña.</p>
-  <form method="post" action="{% accion_formulario "/registrarse/" %}" class="flex flex-col gap-5 rounded-card border border-border bg-surface p-6 shadow-1" novalidate data-validar-formulario data-trabajando>
+  <form method="post" action="{% accion_formulario "/registrarse/" %}" class="flex flex-col gap-5 rounded-card border border-border bg-surface p-6" novalidate data-validar-formulario data-trabajando>
     {% if error %}<div class="{% clases 'aviso' variante='danger' %}" role="alert">{% icono "circle-x" %}<p class="min-w-0 flex-1">{{ error }} <a href="/ingresar/{% if next %}?next={{ next_codificado }}{% endif %}">Ingresar</a></p></div>{% endif %}
     {% csrf_token %}{% campo_idempotencia %}
     {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}

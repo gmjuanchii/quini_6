@@ -1,21 +1,27 @@
-{% load ui %}<details>
-  <summary>{{ titulo }}</summary>
-  <form method="post" action="{% accion_formulario accion %}" class="grid max-w-xl gap-4" novalidate data-validar-formulario data-trabajando>
+{% load ui %}{% comment %}
+Motivo de una acción del panel ([001] US2; [005] HU-04, T080, AC-4.2, R-22; ui/patrones.md § 3.3):
+el disparador (<summary>) se ve como botón secundario de 44 px; el motivo es un campo con su error
+con icono junto a él (aria-describedby) y el formulario desplegado usa el pie común. Mismo marcado
+que el motivoForm de frontend/src/app/administracion/concursos/[numero]/page.tsx. Parámetros:
+titulo, rotulo y boton (claves del catálogo), accion, id y con_fuente.
+{% endcomment %}{% msg titulo as t_titulo %}{% msg rotulo as t_rotulo %}<details>
+  <summary data-motivo data-variante="secundario" class="{% clases 'boton' variante='secundario' %}">{{ t_titulo }}</summary>
+  <form method="post" action="{% accion_formulario accion %}" class="my-4 grid max-w-xl gap-4" novalidate data-validar-formulario data-trabajando>
     {% csrf_token %}
-    <div class="campo">
-      <label for="{{ id }}-motivo">{{ rotulo }}</label>
+    <div class="campo flex flex-col gap-1.5" data-campo="motivo">
+      <label for="{{ id }}-motivo" class="font-medium">{{ t_rotulo }}</label>
       <textarea id="{{ id }}-motivo" name="motivo" rows="2" required data-validar="{% reglas_de 'resultados.forms.MotivoForm' 'motivo' %}" aria-describedby="{{ id }}-motivo_error"></textarea>
-      <p class="error" id="{{ id }}-motivo_error" hidden><span data-texto-error></span></p>
+      <p class="error flex items-start gap-1.5 text-sm font-medium text-danger-text" id="{{ id }}-motivo_error" hidden>{% icono "circle-x" clase="mt-0.5 size-4 shrink-0" %}<span data-texto-error></span></p>
     </div>
     {% if con_fuente %}
-      <div class="campo">
-        <label for="{{ id }}-fuente">Fuente de la corrección (descripción)</label>
-        <input type="text" id="{{ id }}-fuente" name="fuente_descripcion" required data-validar="{% reglas_de 'resultados.forms.CorreccionForm' 'fuente_descripcion' %}" aria-describedby="{{ id }}-fuente_error">
-        <p class="error" id="{{ id }}-fuente_error" hidden><span data-texto-error></span></p>
+      <div class="campo flex flex-col gap-1.5" data-campo="fuente_descripcion">
+        <label for="{{ id }}-fuente" class="font-medium">{% msg "rot.adm_fuente_correccion" %}</label>
+        <input type="text" id="{{ id }}-fuente" name="fuente_descripcion" autocomplete="off" required data-validar="{% reglas_de 'resultados.forms.CorreccionForm' 'fuente_descripcion' %}" aria-describedby="{{ id }}-fuente_error">
+        <p class="error flex items-start gap-1.5 text-sm font-medium text-danger-text" id="{{ id }}-fuente_error" hidden>{% icono "circle-x" clase="mt-0.5 size-4 shrink-0" %}<span data-texto-error></span></p>
       </div>
       {# [003] FR-010: el mismo campo de fecha que en el resto de la aplicación. #}
-      {% campo_fecha nombre="fuente_fecha_consulta" id=id|add:"-fecha" etiqueta="Fecha de consulta de la fuente" %}
+      {% msg "rot.adm_fecha_fuente" as t_fecha %}{% campo_fecha nombre="fuente_fecha_consulta" id=id|add:"-fecha" etiqueta=t_fecha %}
     {% endif %}
-    <div class="my-3 flex flex-wrap items-center gap-2"><button type="submit" class="{% clases 'boton' variante='secundario' %}" data-texto-trabajando="{% msg 'form.trabajando_guardar' %}">{{ boton }}</button></div>
+    {% include "ui/_acciones_formulario.html" with texto=boton variante="secundario" trabajando="form.trabajando_guardar" %}
   </form>
 </details>

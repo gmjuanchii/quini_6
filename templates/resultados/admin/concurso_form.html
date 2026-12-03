@@ -1,32 +1,36 @@
 {% extends "base.html" %}
-{% load ui %}
-{% block titulo %}{% if modificar %}Modificar sorteo{% else %}{% msg "admin.crear" %}{% endif %}{% endblock %}
+{% load static ui %}
+{% comment %}
+Cargar a mano y Modificar sorteo ([001] US2; [005] HU-04, T078, AC-4.4, AC-4.7; ui/patrones.md
+§ 3.3 y § 4.6): PageHeader (el h1 es el último nivel de la ruta: "Cargar a mano" o "Modificar
+sorteo"), una columna de 28 rem en tarjeta, el pie común y el aviso de cambios sin guardar. Mismo
+marcado que frontend/src/app/administracion/concursos/nuevo/page.tsx y [numero]/modificar/page.tsx.
+{% endcomment %}
+{% block titulo %}{% if modificar %}{% msg "rot.adm_modificar_sorteo" %}{% else %}{% msg "carga.titulo_manual" %}{% endif %}{% endblock %}
 {% block contenido %}
-{% if modificar %}{% msg "rot.sorteo_numero" numero=concurso.numero as t_sorteo %}{% with n=concurso.numero|stringformat:"s" %}{% with u_sorteo="/administracion/concursos/"|add:n|add:"/" %}{% ruta_navegacion "adm.titulo" "/administracion/" "adm.opcion_sorteos" "/administracion/concursos/" t_sorteo u_sorteo "rot.adm_modificar_sorteo" %}{% endwith %}{% endwith %}{% else %}{% ruta_navegacion "adm.titulo" "/administracion/" "adm.opcion_sorteos" "/administracion/concursos/" "carga.titulo" "/administracion/cargas/" "carga.manual" %}{% endif %}
-{% msg "nav.volver_sorteos" as t %}{% include "ui/_volver.html" with href="/administracion/concursos/" texto=t %}
-<h1>{% if modificar %}Modificar el sorteo N.º {{ concurso.numero }}{% else %}{% msg "admin.crear" %}{% endif %}</h1>
+{% if modificar %}{% msg "rot.sorteo_numero" numero=concurso.numero as t_sorteo %}{% with n=concurso.numero|stringformat:"s" %}{% with u_sorteo="/administracion/concursos/"|add:n|add:"/" %}
+{% encabezado_pagina "adm.titulo" "/administracion/" "adm.opcion_sorteos" "/administracion/concursos/" t_sorteo u_sorteo "rot.adm_modificar_sorteo" %}
+{% endwith %}{% endwith %}{% else %}
+{% encabezado_pagina "adm.titulo" "/administracion/" "adm.opcion_sorteos" "/administracion/concursos/" "carga.titulo" "/administracion/cargas/" "carga.titulo_manual" %}
+{% endif %}
 {% if duplicado %}
-  <div class="{% clases 'aviso' variante='danger' %}" role="alert">{% icono "circle-x" %}<p class="m-0 min-w-0 flex-1">El sorteo N.º {{ duplicado }} ya existe. <a href="/administracion/concursos/{{ duplicado }}/">Ir al sorteo existente</a></p></div>
+  <div class="{% clases 'aviso' variante='danger' %}" role="alert">{% icono "circle-x" %}<p class="m-0 min-w-0 flex-1">{% msg "rot.adm_duplicado" numero=duplicado %} <a href="/administracion/concursos/{{ duplicado }}/">{% msg "rot.adm_ir_existente" %}</a></p></div>
 {% endif %}
 {% include "resultados/admin/_errores_form.html" %}
-{% if modificar %}
-  <p class="ayuda">{% msg "admin.ayuda_modalidades" %}</p>
-{% endif %}
-<form method="post" action="{% accion_formulario %}" class="grid max-w-xl gap-4 my-4 rounded-card border border-border bg-surface p-4 shadow-1 sm:p-6" novalidate data-validar-formulario data-trabajando>
+{% if modificar %}<p class="ayuda m-0">{% msg "admin.ayuda_modalidades" %}</p>{% endif %}
+<form method="post" action="{% accion_formulario %}" class="my-4 grid w-full max-w-formulario gap-4 rounded-card border border-border bg-surface p-4 sm:p-6" novalidate data-validar-formulario data-trabajando data-aviso-cambios>
   {% csrf_token %}{% campo_idempotencia %}
   {% if form.numero %}{% include "_campo.html" with campo=form.numero %}{% endif %}
   {% include "_campo.html" with campo=form.fecha_sorteo %}
   <fieldset class="campo{% if form.modalidades.errors %} campo--error{% endif %}"{% if form.modalidades.errors %} aria-describedby="modalidades_error"{% endif %}>
-    <legend>Modalidades aplicables</legend>
-    <p class="ayuda">Premio Extra requiere Primer Sorteo, La Segunda y Revancha.</p>
+    <legend>{% msg "rot.adm_modalidades_aplicables" %}</legend>
+    <p class="ayuda">{% msg "rot.adm_premio_extra_requiere" %}</p>
     {% for opcion in form.modalidades %}
       <label class="casilla">{{ opcion.tag }} {{ opcion.choice_label }}</label>
     {% endfor %}
-    {% if form.modalidades.errors %}<p class="error" id="modalidades_error">{{ form.modalidades.errors|join:" " }}</p>{% endif %}
+    {% if form.modalidades.errors %}<p class="error flex items-start gap-1.5 text-sm font-medium text-danger-text" id="modalidades_error">{% icono "circle-x" clase="mt-0.5 size-4 shrink-0" %}<span>{{ form.modalidades.errors|join:" " }}</span></p>{% endif %}
   </fieldset>
-  <div class="my-3 flex flex-wrap items-center gap-2">
-    <button type="submit" class="{% clases 'boton' variante='principal' %}" data-texto-trabajando="{% msg 'form.trabajando_guardar' %}">{% if modificar %}Guardar cambios{% else %}{% msg "admin.crear" %}{% endif %}</button>
-    <a href="/administracion/concursos/{% if modificar %}{{ concurso.numero }}/{% endif %}">Cancelar</a>
-  </div>
+  {% if modificar %}{% with n=concurso.numero|stringformat:"s" %}{% include "ui/_acciones_formulario.html" with cancelar="/administracion/concursos/"|add:n|add:"/" texto="rot.guardar_cambios" %}{% endwith %}{% else %}{% include "ui/_acciones_formulario.html" with cancelar="/administracion/cargas/" texto="admin.crear" %}{% endif %}
 </form>
 {% endblock %}
+{% block scripts %}<script src="{% static 'js/aviso-cambios.js' %}" defer></script>{% endblock %}

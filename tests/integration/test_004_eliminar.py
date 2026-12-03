@@ -68,7 +68,7 @@ def test_borrador_sin_jugadas_confirmacion_simple(cliente_admin, escenario):
     """AC-9.2, AC-9.4: sin campo de número; vuelve a ``volver`` con el aviso."""
     numero = escenario["borrador_sin_jugadas"]
     html = cliente_admin.get(_url(numero)).content.decode()
-    assert f"¿Eliminar el sorteo N.º {numero}?" in html
+    assert f"¿Eliminar el sorteo N.º {numero}?" in html
     assert "No tiene jugadas de usuarios." in html
     assert "Esta acción no se puede deshacer." in html
     assert 'name="numero_confirmado"' not in html
@@ -77,7 +77,7 @@ def test_borrador_sin_jugadas_confirmacion_simple(cliente_admin, escenario):
     assert respuesta.status_code == 302 and respuesta["Location"] == volver
     assert not Concurso.objects.filter(numero=numero).exists()
     listado = cliente_admin.get(URL, follow=True).content.decode()
-    assert f"Se eliminó el sorteo N.º {numero}." in listado
+    assert f"Se eliminó el sorteo N.º {numero}." in listado
 
 
 def test_publicado_con_jugadas_exige_el_numero(cliente_admin, escenario):

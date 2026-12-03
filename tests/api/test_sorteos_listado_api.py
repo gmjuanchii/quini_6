@@ -97,3 +97,46 @@ def test_acceso(client, escenario):
     assert client.get(API).status_code == 401
     client.force_login(crear_usuario("comun@listado.local"))
     assert client.get(API).status_code == 403
+
+
+# -- [005] HU-10 (T138): GET /sorteos/ pagina de a 20 (contracts/api.md § 2.3) --------------------
+
+
+PUBLICO = "/api/v1/sorteos/"
+
+
+def test_005_listado_publico_en_paginas_de_20(client, escenario_105):
+    primera = client.get(PUBLICO)
+    assert primera.status_code == 200 and "no-cache" in primera["Cache-Control"]
+    datos = primera.json()
+    assert (datos["pagina"], datos["paginas"], datos["total"]) == (1, 6, 105)
+    assert (
+        len(datos["elementos"]) == 20 and not datos["tiene_anterior"] and datos["tiene_siguiente"]
+    )
+    segunda = client.get(f"{PUBLICO}?pagina=2").json()
+    assert (segunda["desde"], segunda["hasta"], segunda["tiene_anterior"]) == (21, 40, True)
+    ultima = client.get(f"{PUBLICO}?pagina=6").json()
+    assert len(ultima["elementos"]) == 5 and not ultima["tiene_siguiente"]
+    for invalida in ("0", "abc"):
+        assert client.get(f"{PUBLICO}?pagina={invalida}").json()["pagina"] == 1
+    assert client.get(f"{PUBLICO}?pagina=99").json()["pagina"] == 6
+    # Más recientes primero, sin repetir entre páginas.
+    numeros = [
+        s["numero"]
+        for p in range(1, 7)
+        for s in client.get(f"{PUBLICO}?pagina={p}").json()["elementos"]
+    ]
+    assert len(set(numeros)) == 105
+
+
+@pytest.mark.parametrize("cantidad", [0, 1])
+def test_005_listado_publico_con_0_y_1_sorteo(client, cantidad):
+    if cantidad:
+        crear_escenario_listado(cantidad=1, especiales=False)
+    datos = client.get(PUBLICO).json()
+    assert (datos["pagina"], datos["paginas"], datos["total"]) == (1, 1, cantidad)
+
+
+@pytest.fixture
+def escenario_105(db):
+    return crear_escenario_listado(cantidad=105, especiales=False)

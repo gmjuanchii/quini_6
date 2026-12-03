@@ -1,36 +1,51 @@
 {% extends "base.html" %}
 {% load formato_ar cambios ui %}
-{% block titulo %}Historial del sorteo N.º {{ concurso.numero }}{% endblock %}
+{% comment %}
+Historial de cambios de un sorteo ([001] US7; [004] AC-5.1, AC-5.2; [005] HU-06, T111, AC-6.9,
+ui/patrones.md § 3.2 y § 4.6): PageHeader (la ruta, "Volver" y el título nombran el mismo destino)
+→ tabla con los tipos de columna → o el estado vacío común (circle-dashed). Mismo marcado que
+frontend/src/app/administracion/concursos/[numero]/historial/page.tsx.
+{% endcomment %}
+{% block titulo %}{% msg "rot.adm_historial_titulo" numero=concurso.numero %}{% endblock %}
 {% block contenido %}
-{% msg "rot.sorteo_numero" numero=concurso.numero as t_sorteo %}{% with n=concurso.numero|stringformat:"s" %}{% with u_sorteo="/administracion/concursos/"|add:n|add:"/" %}{% ruta_navegacion "adm.titulo" "/administracion/" "adm.opcion_sorteos" "/administracion/concursos/" t_sorteo u_sorteo "rot.adm_ver_historial" %}{% endwith %}{% endwith %}
-{# [003] D-04: "Sorteo" en los textos visibles. #}{% url "admin_panel" concurso.numero as href %}{% with n=concurso.numero|stringformat:"s" %}{% include "ui/_volver.html" with href=href texto="Sorteo N.º "|add:n %}{% endwith %}
-<h1>Historial de cambios del sorteo N.º {{ concurso.numero }}</h1>
+{% msg "rot.sorteo_numero" numero=concurso.numero as t_sorteo %}{% msg "rot.adm_historial_titulo" numero=concurso.numero as t_titulo %}
+{% with n=concurso.numero|stringformat:"s" %}{% with u_sorteo="/administracion/concursos/"|add:n|add:"/" %}
+{% encabezado_pagina "adm.titulo" "/administracion/" "adm.opcion_sorteos" "/administracion/concursos/" t_sorteo u_sorteo t_titulo %}
+{% endwith %}{% endwith %}
 {% if cambios %}
+  <div class="overflow-x-auto rounded-card border border-border bg-surface max-md:overflow-visible max-md:border-0 max-md:bg-transparent">
   <table class="apilable">
-    <caption>Cambios, del más reciente al más antiguo</caption>
+    <caption class="visualmente-oculto">{% msg "rot.adm_historial_caption" %}</caption>
     <thead>
       <tr>
-        <th scope="col">Fecha y hora</th><th scope="col">Acción</th><th scope="col">Modalidad y bloque</th>
-        <th scope="col">Valor anterior</th><th scope="col">Valor nuevo</th><th scope="col">Autor</th>
-        <th scope="col">Motivo</th><th scope="col">Fuente</th>
+        <th scope="col" class="{% clases 'columna' 'fecha' %}">{% msg "rot.fecha_y_hora" %}</th>
+        <th scope="col" class="{% clases 'columna' 'texto' %}">{% msg "rot.adm_accion" %}</th>
+        <th scope="col" class="{% clases 'columna' 'texto' %}">{% msg "rot.adm_modalidad_bloque" %}</th>
+        <th scope="col" class="{% clases 'columna' 'texto' %}">{% msg "rot.adm_valor_anterior" %}</th>
+        <th scope="col" class="{% clases 'columna' 'texto' %}">{% msg "rot.adm_valor_nuevo" %}</th>
+        <th scope="col" class="{% clases 'columna' 'texto' %}">{% msg "rot.adm_autor" %}</th>
+        <th scope="col" class="{% clases 'columna' 'texto' %}">{% msg "rot.adm_motivo" %}</th>
+        <th scope="col" class="{% clases 'columna' 'texto' %}">{% msg "rot.fuente" %}</th>
       </tr>
     </thead>
     <tbody>
       {% for c in cambios %}
         <tr>
-          <td data-rotulo="Fecha y hora">{{ c.fecha_hora|fecha_hora_ar }}</td>
-          <td data-rotulo="Acción">{% if c.accion == "CARGAR_DESDE_ARCHIVO" %}{% msg "admin.accion_cargar_archivo" %}{% else %}{{ c.get_accion_display }}{% endif %}{% if c.origen.archivo %}<p class="m-0 text-sm text-muted-foreground" data-origen-cambio>{% msg "carga.origen_archivo" %}: <span class="break-all">{{ c.origen.archivo }}</span> · {% msg "carga.origen_version" %}: {{ c.origen.version_contrato }}</p>{% endif %}{% if c.origen.publicacion_lote %}<p class="m-0 text-sm text-muted-foreground" data-publicacion-lote>{% msg "historial.publicacion_lote" %}</p>{% endif %}</td>
-          <td data-rotulo="Modalidad y bloque">{% if c.modalidad %}{{ c.get_modalidad_display }} · {% endif %}{{ c.get_bloque_display }}</td>
-          <td data-rotulo="Valor anterior">{{ c.valor_anterior|valor_cambio }}</td>
-          <td data-rotulo="Valor nuevo">{{ c.valor_nuevo|valor_cambio }}</td>
-          <td data-rotulo="Autor">{{ c.autor.email }}</td>
-          <td data-rotulo="Motivo">{{ c.motivo|default:"—" }}</td>
-          <td data-rotulo="Fuente">{{ c.fuente|default:"—" }}</td>
+          <td data-rotulo="{% msg 'rot.fecha_y_hora' %}" class="{% clases 'columna' 'fecha' %}">{{ c.fecha_hora|fecha_hora_ar }}</td>
+          <td data-rotulo="{% msg 'rot.adm_accion' %}" class="{% clases 'columna' 'texto' %}">{% if c.accion == "CARGAR_DESDE_ARCHIVO" %}{% msg "admin.accion_cargar_archivo" %}{% else %}{{ c.get_accion_display }}{% endif %}{% if c.origen.archivo %}<p class="m-0 text-sm text-muted-foreground" data-origen-cambio>{% msg "carga.origen_archivo" %}: <span class="contenido-usuario">{{ c.origen.archivo }}</span> · {% msg "carga.origen_version" %}: {{ c.origen.version_contrato }}</p>{% endif %}{% if c.origen.publicacion_lote %}<p class="m-0 text-sm text-muted-foreground" data-publicacion-lote>{% msg "historial.publicacion_lote" %}</p>{% endif %}</td>
+          <td data-rotulo="{% msg 'rot.adm_modalidad_bloque' %}" class="{% clases 'columna' 'texto' %}">{% if c.modalidad %}{{ c.get_modalidad_display }} · {% endif %}{{ c.get_bloque_display }}</td>
+          <td data-rotulo="{% msg 'rot.adm_valor_anterior' %}" class="{% clases 'columna' 'texto' %}">{{ c.valor_anterior|valor_cambio }}</td>
+          <td data-rotulo="{% msg 'rot.adm_valor_nuevo' %}" class="{% clases 'columna' 'texto' %}">{{ c.valor_nuevo|valor_cambio }}</td>
+          <td data-rotulo="{% msg 'rot.adm_autor' %}" class="{% clases 'columna' 'texto' %}"><span class="contenido-usuario">{{ c.autor.email }}</span></td>
+          <td data-rotulo="{% msg 'rot.adm_motivo' %}" class="{% clases 'columna' 'texto' %}"><span class="contenido-usuario">{{ c.motivo|default:"—" }}</span></td>
+          <td data-rotulo="{% msg 'rot.fuente' %}" class="{% clases 'columna' 'texto' %}">{{ c.fuente|default:"—" }}</td>
         </tr>
       {% endfor %}
     </tbody>
   </table>
+  </div>
 {% else %}
-  <div class="rounded-card bg-surface px-6 py-8 text-center text-muted-foreground shadow-1"><p>Todavía no hay cambios registrados.</p></div>
+  {# [005] AC-6.9: el estado vacío común. #}
+  {% msg "rot.adm_sin_cambios" as t_vacio %}{% include "ui/_estado_vacio.html" with variante="sin_datos" icono="circle-dashed" titulo=t_vacio nivel=2 %}
 {% endif %}
 {% endblock %}

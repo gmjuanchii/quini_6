@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Menú móvil del NavBar ([003] AC-5.4): por debajo de 768 px, botón "Menú" con `aria-expanded` que
+ * Menú móvil del NavBar ([003] AC-5.4, [005] R-13): por debajo de 1024 px, botón "Menú" con `aria-expanded` que
  * despliega las secciones; Escape lo cierra y devuelve el foco al botón. Sin scripts, la lista
  * queda siempre visible y el botón no se muestra (NFR-007, componentes.md § 4).
  */
@@ -37,10 +37,11 @@ export function NavegacionMovil({
     >
       {logotipo}
       <button
+        data-variante="secundario"
         ref={botonRef}
         type="button"
         data-boton-menu=""
-        className={cn("solo-con-scripts", boton({ variante: "secundario" }), "ml-auto md:hidden")}
+        className={cn("solo-con-scripts", boton({ variante: "secundario" }), "ml-auto lg:hidden")}
         aria-controls="nav-principal"
         aria-expanded={abierto}
         onClick={() => setAbierto((a) => !a)}
@@ -51,7 +52,7 @@ export function NavegacionMovil({
       <nav
         id="nav-principal"
         aria-label={etiquetaNavegacion}
-        className="nav-q w-full md:flex md:w-auto md:flex-1 md:items-center md:gap-6"
+        className="nav-q w-full lg:flex lg:w-auto lg:flex-1 lg:flex-wrap lg:items-center lg:gap-6"
         data-abierta={abierto ? "" : undefined}
       >
         {children}

@@ -8,37 +8,48 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { apiServidor } from "@/api/servidor";
+import { BarraResultados } from "@/components/barra-resultados";
 import { EmptyState } from "@/components/empty-state";
+import { Pagination } from "@/components/pagination";
+import { Insignia, insigniaDeClase } from "@/components/status-badge";
 import { boton } from "@/components/ui/variantes";
 import { fecha } from "@/lib/formato";
-import { msg } from "@/lib/mensajes";
+import { msg, msgCantidad } from "@/lib/mensajes";
 import { obtenerSesion } from "@/lib/sesion";
 import { cn } from "@/lib/utils";
 
 import {
   Bolillas,
   BusquedaForm,
-  claseCompletitud,
+  insigniaCompletitud,
   ListadoSorteos,
 } from "./_componentes/resultados";
 
 export const metadata: Metadata = { title: msg("rot.res_titulo") };
 
-export default async function Resultados() {
+export default async function Resultados({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const sp = await searchParams;
+  const pedida = (Array.isArray(sp.pagina) ? sp.pagina[0] : sp.pagina) ?? "1";
   const api = await apiServidor();
   const [ultimo, listado, sesion] = await Promise.all([
     api.GET("/api/v1/sorteos/ultimo/"),
-    api.GET("/api/v1/sorteos/"),
+    // [005] HU-10, T143: la página pedida; fuera de rango se ve como la devuelve la API.
+    api.GET("/api/v1/sorteos/", { params: { query: { pagina: pedida } } }),
     obtenerSesion(),
   ]);
   if (!ultimo.data || !listado.data) throw new Error("La API de resultados no respondió");
   const { ultimo: u, pendiente } = ultimo.data;
-  const sorteos = listado.data.elementos;
+  const p = listado.data;
+  const sorteos = p.elementos;
 
   if (!u && !pendiente && sorteos.length === 0) {
     return (
       <>
-        <h1>{msg("rot.res_titulo")}</h1>
+        <h1 className="m-0 mb-6">{msg("rot.res_titulo")}</h1>
         {sesion.es_administrador ? (
           <EmptyState
             icono="list-ordered"
@@ -65,77 +76,106 @@ export default async function Resultados() {
     );
   }
 
+  // [005] HU-07, T124 (ui/patrones.md § 5.1), como templates/resultados/index.html.
   return (
     <>
-      <h1>{msg("rot.res_titulo")}</h1>
-      {pendiente && (
-        <section
-          className="my-4 rounded-card border border-border bg-surface p-4 shadow-1 sm:p-6"
-          id="concurso-actual"
-          aria-labelledby="titulo-actual"
-        >
-          <h2 id="titulo-actual">
-            {msg("rot.res_sorteo_del", { numero: pendiente.numero, fecha: fecha(pendiente.fecha) })}
-          </h2>
-          <p>
-            <span className="estado estado--pendiente">{msg("rot.res_pendientes")}</span>
-          </p>
-          <p>
-            <Link href={`/resultados/${pendiente.numero}/`}>{msg("rot.ver_sorteo")}</Link>
-          </p>
-        </section>
-      )}
+      <h1 className="m-0 mb-6">{msg("rot.res_titulo")}</h1>
       {u ? (
         <section
-          className="my-4 rounded-card border border-border bg-surface p-4 shadow-1 sm:p-6"
+          className="flex flex-col gap-4 rounded-card border border-border bg-surface p-4 sm:p-6"
           id="ultimos-resultados"
           aria-labelledby="titulo-ultimos"
         >
-          <h2 id="titulo-ultimos">
-            {msg("rot.res_ultimos", { numero: u.numero, fecha: fecha(u.fecha) })}
-          </h2>
-          <p>
-            {msg("rot.res_estado_sorteo")}{" "}
-            <span className={cn("estado", claseCompletitud(u.completitud.codigo))}>
-              {u.completitud.texto}
-            </span>
-          </p>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <h2 id="titulo-ultimos" className="m-0">
+              {msg("rot.res_ultimos", { numero: u.numero, fecha: fecha(u.fecha) })}
+            </h2>
+            <Insignia {...insigniaCompletitud(u.completitud)} />
+          </div>
           {u.modalidades.map((m) => (
-            <div key={m.slug}>
-              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                <h3>{m.nombre}</h3>
-                {m.es_premio_extra ? (
-                  m.conjunto ? (
-                    <span>{msg("rot.res_numeros_distintos", { n: m.conjunto.length })}</span>
-                  ) : (
-                    <span className="estado estado--pendiente">{m.estado_numeros.texto}</span>
-                  )
-                ) : m.numeros ? (
-                  <Bolillas numeros={m.numeros} rotulo={msg("rot.numeros_ganadores")} />
+            <div key={m.slug} className="flex flex-col gap-2" data-modalidad-ultimos="">
+              <h3 className="m-0 text-lg" translate="no">
+                {m.nombre}
+              </h3>
+              {m.es_premio_extra ? (
+                m.conjunto ? (
+                  <p className="m-0">
+                    {msg("rot.res_numeros_distintos", { n: m.conjunto.length })}
+                  </p>
                 ) : (
-                  <span className="estado estado--pendiente">{m.estado_numeros.texto}</span>
-                )}
-              </div>
-              {m.revision_numeros && (
-                <p>
-                  <span className="estado estado--revision">{msg("rot.en_revision")}</span>
+                  <p className="m-0">
+                    <Insignia {...insigniaDeClase(m.estado_numeros.texto, "estado--neutral")} />
+                  </p>
+                )
+              ) : m.numeros ? (
+                <Bolillas numeros={m.numeros} rotulo={msg("rot.numeros_ganadores")} grande />
+              ) : (
+                <p className="m-0">
+                  <Insignia {...insigniaDeClase(m.estado_numeros.texto, "estado--neutral")} />
                 </p>
               )}
+              {m.revision_numeros ? (
+                <p className="m-0">
+                  <Insignia {...insigniaDeClase(msg("rot.en_revision"), "estado--warning")} />
+                </p>
+              ) : null}
             </div>
           ))}
-          <p>
-            <Link className={boton({ variante: "principal" })} href={`/resultados/${u.numero}/`}>
-              {msg("rot.ver_premios")}
+          <p className="m-0">
+            <Link
+              data-variante="secundario"
+              className={cn(boton({ variante: "secundario" }), "w-full md:w-auto")}
+              href={`/resultados/${u.numero}/`}
+            >
+              <span>{msg("rot.ver_premios")}</span>
             </Link>
           </p>
         </section>
       ) : (
-        <p className="text-muted-foreground">{msg("vacio.resultados.titulo")}</p>
+        <p className="m-0 text-muted-foreground">{msg("vacio.resultados.titulo")}</p>
       )}
+      {/* [001] AC-1.2, [005] AC-7.6: el próximo sorteo, aparte y después del último publicado. */}
+      {pendiente ? (
+        <section
+          className="mt-6 flex flex-col gap-3 rounded-card border border-border bg-surface p-4 sm:p-6"
+          id="concurso-actual"
+          aria-labelledby="titulo-actual"
+        >
+          <h2 id="titulo-actual" className="m-0">
+            {msg("rot.res_sorteo_del", { numero: pendiente.numero, fecha: fecha(pendiente.fecha) })}
+          </h2>
+          <p className="m-0">
+            <Insignia {...insigniaDeClase(msg("rot.res_pendientes"), "estado--neutral")} />
+          </p>
+          <p className="m-0">
+            <Link href={`/resultados/${pendiente.numero}/`}>{msg("rot.ver_sorteo")}</Link>
+          </p>
+        </section>
+      ) : null}
       <BusquedaForm />
-      <section aria-labelledby="titulo-listado">
-        <h2 id="titulo-listado">{msg("rot.todos_los_sorteos")}</h2>
-        {sorteos.length > 0 && <ListadoSorteos sorteos={sorteos} />}
+      {/* [005] HU-10, AC-10.1: la página vuelve al título del listado (ancla + tabIndex -1). */}
+      <section className="seccion-detalle" aria-labelledby="todos-los-sorteos" data-seccion="">
+        <h2 id="todos-los-sorteos" tabIndex={-1} className="m-0 scroll-mt-4">
+          {msg("rot.todos_los_sorteos")}
+        </h2>
+        {sorteos.length > 0 ? (
+          <>
+            <BarraResultados
+              rango={msgCantidad("res.rango", p.total, {
+                desde: p.desde ?? 0,
+                hasta: p.hasta ?? 0,
+                total: p.total,
+              })}
+            />
+            <ListadoSorteos sorteos={sorteos} />
+            <Pagination
+              pagina={p.pagina}
+              paginas={p.paginas}
+              parametros={{ pagina: pedida }}
+              ancla="todos-los-sorteos"
+            />
+          </>
+        ) : null}
       </section>
     </>
   );

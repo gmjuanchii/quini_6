@@ -1,0 +1,11 @@
+{% load ui %}{% comment %}
+BarraResultados ([005] RN-04, AC-5.3, AC-5.4, contracts/componentes.md § 1): arriba del listado, el
+total (role="status"), los filtros aplicados que se quitan de a uno (<ul> "Filtros aplicados"),
+"Quitar filtros" y, a la derecha, la acción masiva (el contenido de {% componente %}). Mismo marcado
+que barra-resultados.tsx. Parámetros: rango (texto del total), aplicados ([{texto, quitar}]),
+quitar_todos (dirección sin filtros).
+{% endcomment %}<div class="barra-resultados flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center" data-barra-resultados>
+  <p class="m-0 font-medium" role="status">{{ rango }}</p>
+  {% if aplicados %}<ul class="m-0 flex list-none flex-wrap gap-2 p-0" aria-label="{% msg 'filtro.lista' %}">{% for f in aplicados %}<li>{% include "ui/_filtro_aplicado.html" %}</li>{% endfor %}</ul>{% if quitar_todos %}{% msg "listado.quitar" as t_quitar %}{% include "ui/_boton.html" with href=quitar_todos texto=t_quitar variante="fantasma" icono="filter-x" only %}{% endif %}{% endif %}
+  {% if contenido %}<div class="flex flex-col md:ml-auto md:flex-row">{{ contenido }}</div>{% endif %}
+</div>

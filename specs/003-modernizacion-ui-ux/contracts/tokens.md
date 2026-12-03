@@ -4,6 +4,8 @@
 
 Fuente de diseño: Figma (P-02). Transcripción en código: `ui/tokens.css`, único lugar donde se definen estos valores, importado por Django (Etapa 1) y Next.js (Etapa 2). Los componentes usan **solo los tokens semánticos** de esta tabla. Cambiar un valor exige actualizar este contrato y volver a medir su contraste.
 
+**Enmendado por [005] RN-11 (02/12/2026)**: valores nuevos de la renovación visual (claro cálido, oscuro grafito, `shadow-1` como borde, `--radius-badge`, tipografía Atkinson Hyperlegible Next) con su contraste medido en [specs/005-…/contracts/tokens.md](../../005-sistema-diseno-patrones/contracts/tokens.md) ([spec 005](../../005-sistema-diseno-patrones/spec.md)); la fuente de verdad sigue siendo `ui/tokens.css`.
+
 ## 1. Colores base (RN-12)
 
 | Token | Valor | Uso permitido |

@@ -13,7 +13,7 @@ from datetime import date
 from decimal import Decimal
 from enum import Enum
 
-from dominio.mensajes import MENSAJES
+from dominio.mensajes import MENSAJES, mensaje_cantidad
 from dominio.numeros import conjunto_premio_extra
 from dominio.tipos import (
     FECHA_VIGENCIA_REGLAS,
@@ -100,7 +100,7 @@ class ResultadoModalidad:
         if self.resultado_premio is ResultadoPremio.CON_PREMIO:
             return f"Con premio — {self.categoria}"
         if self.resultado_premio is ResultadoPremio.SIN_PREMIO:
-            return f"{self.aciertos} aciertos — Sin premio"
+            return mensaje_cantidad("comp.aciertos_sin_premio", self.aciertos)  # [005] AC-1.4
         if self.resultado_premio is ResultadoPremio.PENDIENTE_DETERMINACION:
             return ResultadoPremio.PENDIENTE_DETERMINACION.value
         return None

@@ -20,7 +20,19 @@ def test_msg_sin_variables():
 
 
 def test_msg_con_variables():
-    assert _render('{% msg "pag.pagina" n=1 m=15 %}') == "Página 1 de 15"
+    assert _render('{% msg "pag.pagina" n=1 m=15 %}') == "Página 1 de 15"  # [005] T134
+
+
+def test_msg_cantidad_singular_y_plural():
+    """[005] R-03, T021: {% msg_cantidad %} elige la gemela _uno solo con 1."""
+    assert (
+        _render('{% msg_cantidad "eliminar.jugadas" n %}', n=1) == "Se elimina 1 jugada de usuarios"
+    )
+    assert (
+        _render('{% msg_cantidad "eliminar.jugadas" n %}', n=0)
+        == "Se eliminan 0 jugadas de usuarios"
+    )
+    assert _render('{% msg_cantidad "ext.avance" 1 n=0 m=1 %}') == "0 de 1 sorteo procesado"
 
 
 def test_msg_con_clave_en_variable():

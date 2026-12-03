@@ -1,6 +1,6 @@
 // [003] R-24: mide con Lighthouse CI las pantallas de la línea base (públicas y privadas).
 // Requiere Django corriendo con los datos de preparar_e2e (por ejemplo, la base E2E en el puerto 8001).
-// Uso: node scripts/lhci.mjs [--base http://127.0.0.1:8001] [--ingreso http://127.0.0.1:8001]
+// Uso: node scripts/lhci.mjs [--base http://127.0.0.1:8001] [--ingreso http://127.0.0.1:8001] [--rutas "/a/,/b/"]
 // Detrás del enrutador (Etapa 2), /ingresar/ lo atiende Next.js: --ingreso indica el Django directo
 // donde se obtiene la sesión, que sirve igual en el enrutador porque es la misma sesión de Django (R-19).
 import { execFileSync } from "node:child_process";
@@ -12,7 +12,11 @@ const argumento = (nombre, porDefecto) =>
   process.argv.includes(nombre) ? process.argv[process.argv.indexOf(nombre) + 1] : porDefecto;
 const base = argumento("--base", "http://127.0.0.1:8001");
 const ingreso = argumento("--ingreso", base);
-const rutas = ["/resultados/", "/estadisticas/", "/mis-jugadas/", "/administracion/extracciones/"];
+// [005] T084, T100: --rutas "/a/,/b/" mide otras pantallas (p. ej. los formularios con AvisoCambios).
+const rutas = argumento(
+  "--rutas",
+  "/resultados/,/estadisticas/,/mis-jugadas/,/administracion/extracciones/",
+).split(",");
 
 function cookies(respuesta) {
   return Object.fromEntries(

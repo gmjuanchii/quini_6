@@ -1,29 +1,24 @@
 {% extends "base.html" %}
 {% load formato_ar ui %}
-{% block titulo %}Jugada del sorteo N.º {{ jugada.concurso.numero }}{% endblock %}
+{% comment %}
+Detalle de una jugada ([001] US5; [005] HU-06, T108, AC-6.1, AC-6.7, ui/patrones.md § 3.2):
+PageHeader sin ruta ("← Mis jugadas", h1 "Jugada del sorteo N.º ‹N›", el resultado como insignia y
+"Editar" y "Eliminar" como acciones de la página) → la jugada en una tarjeta (una entidad, RN-07)
+con sus datos en ListaDatos y sus números → la comparación como sección. Mismo marcado que
+frontend/src/app/mis-jugadas/[id]/page.tsx.
+{% endcomment %}
+{% block titulo %}{% msg "rot.jugada_del_sorteo" numero=jugada.concurso.numero %}{% endblock %}
 {% block contenido %}
-{% msg "nav.volver_jugadas" as t %}{% include "ui/_volver.html" with href="/mis-jugadas/" texto=t %}
-<h1>Jugada del sorteo N.º {{ jugada.concurso.numero }}</h1>
-<section class="my-4 rounded-card border border-border bg-surface p-4 shadow-1 sm:p-6">
-  <dl class="datos">
-    <dt>Sorteo</dt><dd><a href="/resultados/{{ jugada.concurso.numero }}/">N.º {{ jugada.concurso.numero }}</a></dd>
-    <dt>Fecha del sorteo</dt><dd>{{ jugada.concurso.fecha_sorteo|fecha_ar }}</dd>
-    <dt>Costo</dt><dd>{{ jugada.costo|pesos }}</dd>
-    <dt>Participa en</dt><dd>{{ modalidades|join:", " }}</dd>
-  </dl>
-  {% include "resultados/_bolillas.html" with numeros=jugada.numeros_ordenados rotulo="Números de la jugada" %}
-  {% if modificable %}
-    <div class="my-3 flex flex-wrap items-center gap-2">
-      <a class="{% clases 'boton' variante='secundario' %}" href="/mis-jugadas/{{ jugada.pk }}/editar/">Editar</a>
-      <a class="{% clases 'boton' variante='secundario' %}" href="/mis-jugadas/{{ jugada.pk }}/eliminar/">Eliminar</a>
-    </div>
-  {% else %}
-    <div class="{% clases 'aviso' variante='info' %}">{% icono "info" %}<p class="m-0 min-w-0 flex-1">{{ fija }}</p></div>
-  {% endif %}
+{% msg "rot.jugada_del_sorteo" numero=jugada.concurso.numero as t_titulo %}
+{% encabezado_pagina "rot.mis_jugadas" "/mis-jugadas/" t_titulo con_ruta=False insignia=insignia acciones=acciones %}
+<section class="flex flex-col gap-4 rounded-card border border-border bg-surface p-4 sm:p-6" aria-label="{{ t_titulo }}">
+  {% include "ui/_lista_datos.html" with datos=datos %}
+  {% msg "rot.numeros_jugada" as t_num %}{% include "resultados/_bolillas.html" with numeros=jugada.numeros_ordenados rotulo=t_num %}
+  {% if not modificable %}{% include "ui/_aviso.html" with variante="info" texto=fija only %}{% endif %}
 </section>
-{% if resumen %}<p>Estado: <span class="estado resumen {{ resumen.clase }}">{{ resumen.texto }}</span></p>{% endif %}
 {% if comparacion %}
-  <h2>Comparación con los resultados oficiales</h2>
-  {% include "jugadas/_comparacion.html" %}
+  {% msg "rot.comparacion_titulo" as t_comp %}{% componente "ui/_seccion.html" id="comparacion-titulo" titulo=t_comp nivel=2 %}
+    {% include "jugadas/_comparacion.html" %}
+  {% endcomponente %}
 {% endif %}
 {% endblock %}

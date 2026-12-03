@@ -13,6 +13,8 @@ from urllib.parse import urlencode
 
 from django.core.paginator import Paginator
 
+from dominio.mensajes import mensaje
+
 
 def _pares(parametros) -> list[tuple[str, str]]:
     if hasattr(parametros, "lists"):  # QueryDict: conserva los valores repetidos
@@ -92,6 +94,8 @@ class Pagina:
     filtro: object = None
     tiene_anterior: bool = False
     tiene_siguiente: bool = False
+    desde: int = 0  # [005] posición del primer elemento de la página (0 sin elementos)
+    hasta: int = 0  # [005] posición del último
 
 
 TAMANO_PAGINA = 20  # RN-07
@@ -114,9 +118,42 @@ def paginar(elementos, numero, orden: str = "", filtro=None, tamano: int = TAMAN
         filtro=filtro,
         tiene_anterior=pagina.has_previous(),
         tiene_siguiente=pagina.has_next(),
+        desde=pagina.start_index(),
+        hasta=pagina.end_index() if paginador.count else 0,
     )
 
 
 def parametros_de(valores: Mapping[str, object]) -> dict[str, str]:
     """Diccionario de parámetros sin los vacíos (para armar los enlaces de una consulta válida)."""
     return {k: str(v) for k, v in valores.items() if v not in (None, "")}
+
+
+@dataclass(frozen=True)
+class FiltroAplicado:
+    """[005] RN-04, R-05, data-model.md § 3: un filtro aplicado que se quita con un enlace."""
+
+    campo: str
+    texto: str  # "‹Rótulo›: ‹valor visible›"
+    quitar: str  # consulta sin ese filtro ni ``pagina``; "" si no queda ningún parámetro
+
+
+def filtros_aplicados(
+    parametros, rotulos: Mapping[str, str], valores_texto: Mapping[str, str]
+) -> list[FiltroAplicado]:
+    """Un ``FiltroAplicado`` por filtro **válido** con valor, en el orden de ``rotulos`` (el del
+    formulario). ``valores_texto`` trae el valor visible (formato es-AR) solo de los filtros
+    válidos: un filtro inválido no aparece (su error se ve junto al campo, [004] AC-6.8)."""
+    resultado = []
+    for campo, rotulo in rotulos.items():
+        valor = valores_texto.get(campo)
+        if valor in (None, ""):
+            continue
+        quitar = con_parametros(parametros, **{campo: None, "pagina": None})
+        resultado.append(
+            FiltroAplicado(
+                campo=campo,
+                texto=mensaje("filtro.aplicado", rotulo=rotulo, valor=valor),
+                quitar="" if quitar == "?" else quitar,
+            )
+        )
+    return resultado

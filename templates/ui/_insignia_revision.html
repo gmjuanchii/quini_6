@@ -1,6 +1,6 @@
 {% load ui %}{% comment %}
-InsigniaRevision ([004] FR-033, AC-7.1 a AC-7.4, contracts/componentes.md § 4.1). Recibe "r" (el
+InsigniaRevision ([005] T053: la insignia genérica ui/_insignia.html; [004] FR-033, AC-7.1 a AC-7.4, contracts/componentes.md § 4.1). Recibe "r" (el
 diccionario de resultados.consultas.vista_revision): texto completo (situación y, si corresponde,
 la cantidad de bloques), variante de ui/variantes.json e icono decorativo. Nunca solo color: el
 texto es el nombre accesible y el icono lleva aria-hidden.
-{% endcomment %}<span class="{% clases 'insignia' variante=r.clase %}" data-revision="{{ r.situacion }}">{% icono r.icono clase="size-4 shrink-0" %}<span>{{ r.texto }}</span></span>
+{% endcomment %}{% include "ui/_insignia.html" with i=r %}

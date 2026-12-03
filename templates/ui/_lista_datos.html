@@ -1,0 +1,8 @@
+{% comment %}
+ListaDatos ([005] RN-08, AC-6.1, AC-6.4, contracts/componentes.md § 1): <dl> con un par por dato;
+rótulo de 14 px en muted-foreground. "en_linea": los pares en una línea separados por un "·" que
+pone el CSS (sin leerse). "usuario" en un dato marca contenido escrito por personas. Mismo marcado
+que frontend/src/components/lista-datos.tsx. Parámetros: datos ({rotulo, valor, usuario?, insignia?}:
+[005] AC-6.6, "insignia" ({texto, variante, icono}) dibuja el valor como insignia; T108, "href"
+dibuja el valor como enlace), en_linea.
+{% endcomment %}<dl class="lista-datos{% if en_linea %} lista-datos--en-linea{% endif %}" data-lista-datos>{% for d in datos %}<div class="lista-datos__par"><dt>{{ d.rotulo }}</dt><dd{% if d.usuario %} class="contenido-usuario"{% endif %}>{% if d.insignia %}{% include "ui/_insignia.html" with i=d.insignia %}{% elif d.href %}<a href="{{ d.href }}">{{ d.valor }}</a>{% else %}{{ d.valor }}{% endif %}</dd></div>{% endfor %}</dl>

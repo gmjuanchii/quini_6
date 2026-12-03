@@ -36,7 +36,7 @@ def _borrador_numeros(admin, concurso, modalidad=PS, numeros=SEIS, fuente=True):
         admin,
         _mc(concurso, modalidad),
         numeros,
-        fuente_descripcion="Extracto oficial N.º 3215" if fuente else "",
+        fuente_descripcion="Extracto oficial N.º 3215" if fuente else "",
         fuente_fecha_consulta=HOY if fuente else None,
     )
 
@@ -213,7 +213,7 @@ class TestPublicar:
         with pytest.raises(servicios.ErrorResultados) as error:
             self._publicar(admin, v, cotejo=False)
         assert error.value.mensajes == [
-            "Confirmá que cotejaste esta información con la fuente oficial."
+            "Falta confirmar que la información se cotejó con la fuente oficial."  # [005] § 9
         ]
 
     def test_publica_y_registra(self, admin):
@@ -225,7 +225,7 @@ class TestPublicar:
         assert v.publicada_por == admin and v.publicada_en is not None
         registro = RegistroCambio.objects.get(accion=Accion.PUBLICAR)
         assert registro.valor_nuevo == {"numeros": [1, 2, 3, 4, 5, 6]}
-        assert "Extracto oficial N.º 3215" in registro.fuente
+        assert "Extracto oficial N.º 3215" in registro.fuente
         assert registro.autor == admin and registro.fecha_hora is not None
 
     def test_rn18_numeros_no_publica_premios(self, admin):

@@ -10,9 +10,10 @@
 import { useState, type KeyboardEvent } from "react";
 
 import { useHidratado } from "@/lib/hidratado";
+import { Icono } from "@/components/icono";
 import { boton } from "@/components/ui/variantes";
 import { dosDigitos } from "@/lib/formato";
-import { msg } from "@/lib/mensajes";
+import { msg, msgCantidad } from "@/lib/mensajes";
 import { cn } from "@/lib/utils";
 
 export const MAXIMO = 6;
@@ -74,63 +75,72 @@ export function SelectorNumeros({
       <p className="ayuda" id="contador-numeros" aria-live="polite">
         {hidratado
           ? faltan > 0
-            ? msg("jugada.faltan", { n: faltan })
+            ? msgCantidad("jugada.faltan", faltan)
             : msg("rot.seis_elegidos")
           : ""}
       </p>
       {errores.length > 0 && (
-        <div className="error" id="numeros_error">
+        <div id="numeros_error">
           {errores.map((e) => (
-            <p key={e} className="error">
-              {e}
+            <p
+              key={e}
+              className="error flex items-start gap-1.5 text-sm font-medium text-danger-text"
+            >
+              <Icono nombre="circle-x" className="mt-0.5 size-4 shrink-0" />
+              <span>{e}</span>
             </p>
           ))}
         </div>
       )}
-      <div className="grilla-numeros">
-        {OPCIONES.map((n) => (
-          <label key={n} htmlFor={`id_numeros_${Number(n)}`}>
-            <input
-              type="checkbox"
-              name="numeros"
-              value={n}
-              id={`id_numeros_${Number(n)}`}
-              checked={marcados.includes(n)}
-              onChange={(e) => alternar(n, e.currentTarget.checked)}
-            />
-            <span>{n}</span>
-          </label>
-        ))}
-      </div>
-      <div className="mt-3 flex flex-wrap items-end gap-3">
-        <div className="campo">
-          <label htmlFor="id_numero_escrito">{msg("jugada.escribir_numero")}</label>
-          <input
-            type="text"
-            id="id_numero_escrito"
-            name="numero_escrito"
-            inputMode="numeric"
-            autoComplete="off"
-            maxLength={4}
-            value={escrito}
-            onChange={(e) => setEscrito(e.currentTarget.value)}
-            onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                agregar();
-              }
-            }}
-          />
+      {/* [005] AC-1.11, UX-FOR-06: la grilla y "Número / Agregar" separados con el gap del
+          formulario (gap-4), como templates/jugadas/formulario.html. */}
+      <div className="flex flex-col gap-4">
+        <div className="grilla-numeros">
+          {OPCIONES.map((n) => (
+            <label key={n} htmlFor={`id_numeros_${Number(n)}`}>
+              <input
+                type="checkbox"
+                name="numeros"
+                value={n}
+                id={`id_numeros_${Number(n)}`}
+                checked={marcados.includes(n)}
+                onChange={(e) => alternar(n, e.currentTarget.checked)}
+              />
+              <span>{n}</span>
+            </label>
+          ))}
         </div>
-        <button
-          type="button"
-          className={boton({ variante: "secundario" })}
-          id="agregar-numero"
-          hidden={!hidratado}
-          onClick={agregar}
-        >
-          {msg("rot.agregar")}
-        </button>
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="campo">
+            <label htmlFor="id_numero_escrito">{msg("jugada.escribir_numero")}</label>
+            <input
+              type="text"
+              id="id_numero_escrito"
+              name="numero_escrito"
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={4}
+              value={escrito}
+              onChange={(e) => setEscrito(e.currentTarget.value)}
+              onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  agregar();
+                }
+              }}
+            />
+          </div>
+          <button
+            data-variante="secundario"
+            type="button"
+            className={boton({ variante: "secundario" })}
+            id="agregar-numero"
+            hidden={!hidratado}
+            onClick={agregar}
+          >
+            {msg("rot.agregar")}
+          </button>
+        </div>
       </div>
       <p
         className="error"

@@ -3,15 +3,49 @@
  * Foco visible, movimiento reducido, transiciones entre pantallas y cifras tabulares.
  */
 
+/* [005] AC-9.9, R-17, T168 (prueba-tipografia.md, elegida el 02/12/2026): un único archivo
+   variable (subconjunto latino, 34 kB, licencia OFL en ui/fuentes/OFL.txt) para todos los pesos,
+   con font-display: swap. La reserva usa Arial con las métricas medidas de la fuente (ascendente
+   98 %, descendente 32 %, ancho 99,8 %), para que el cambio al cargarla no mueva el texto. */
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("/static/fuentes/atkinson-hyperlegible-next-latin.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Next reserva";
+  src: local("Arial"), local("ArialMT");
+  size-adjust: 99.8%;
+  ascent-override: 98.2%;
+  descent-override: 32.1%;
+  line-gap-override: 0%;
+}
+
 @layer base {
+  /* [005] UX-SIS-03, T130: lo que solo muestran los scripts (Alpine x-show) queda oculto hasta que
+     Alpine lo controla, y sin scripts; reemplaza los style="display: none" de las plantillas. */
+  [x-cloak] {
+    display: none !important;
+  }
+
   html {
     background-color: var(--q-background);
     color: var(--q-foreground);
     -webkit-text-size-adjust: 100%;
+    /* [005] UX-A11Y-06: sin la demora del doble toque; el foco visible ya marca el estado. */
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
 
+  /* [005] FR-011, AC-2.4 (UX-SIS-04): columna flexible; el contenido principal crece y el pie queda
+     al final de la ventana en las páginas cortas. */
   body {
+    display: flex;
+    flex-direction: column;
     min-height: 100vh;
+    min-height: 100dvh;
     background-color: var(--q-background);
     color: var(--q-foreground);
     font-size: 1rem;

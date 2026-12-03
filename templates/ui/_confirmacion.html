@@ -1,0 +1,22 @@
+{% load ui %}{% comment %}
+Confirmacion ([005] RN-09, R-11, contracts/componentes.md § 1; ui/patrones.md § 3.5): tarjeta
+centrada de 32 rem con el título en forma de pregunta (h1 en la página; en el diálogo lo usa
+ConfirmDialog), los datos de la entidad, el aviso de consecuencias (danger si es irreversible, info
+si no), el contenido propio (campo de confirmación, campos ocultos y csrf: el cuerpo de
+{% componente %}) y el pie: "Cancelar" (secundario, primero en el DOM, con el foco inicial) y la
+acción (destructiva con icono, o principal). A 360 px la acción arriba y "Cancelar" debajo, a todo
+el ancho. Mismo marcado que confirmacion.tsx. Parámetros: titulo, datos, consecuencia
+({variante, texto, detalle?, lista?}), accion ({texto, variante, icono, trabajando}), cancelar (href), accion_url (ruta de Django; lleva la marca
+?_interfaz=django de {% accion_formulario %}, [003] FR-044).
+{% endcomment %}<div class="confirmacion mx-auto w-full max-w-confirmacion rounded-card border border-border bg-surface p-4 sm:p-6" data-confirmacion>
+  <form method="post" action="{% accion_formulario accion_url %}" class="flex flex-col gap-4" novalidate data-validar-formulario data-trabajando>
+    <h1 class="m-0 text-2xl" id="confirmacion-titulo">{{ titulo }}</h1>
+    {% if datos %}{% include "ui/_lista_datos.html" with datos=datos en_linea=False only %}{% endif %}
+    {% if consecuencia %}{% include "ui/_aviso.html" with variante=consecuencia.variante texto=consecuencia.texto detalle=consecuencia.detalle lista=consecuencia.lista only %}{% endif %}
+    {{ contenido }}
+    <div class="{% clases 'acciones_formulario' %}">
+      {% msg "rot.cancelar" as t_cancelar %}<a href="{{ cancelar }}" data-variante="secundario" data-cancelar class="{% clases 'boton' variante='secundario' %}" autofocus>{{ t_cancelar }}</a>
+      {% include "ui/_boton.html" with texto=accion.texto variante=accion.variante|default:"principal" icono=accion.icono texto_trabajando=accion.trabajando|default:accion.texto only %}
+    </div>
+  </form>
+</div>

@@ -27,11 +27,11 @@ from dominio.extraccion.tipos import (
     nombre_categoria,
     nombre_modalidad,
 )
-from dominio.mensajes import mensaje
+from dominio.mensajes import mensaje, mensaje_cantidad
 from dominio.tipos import ORDEN_MODALIDADES
 from extracciones.models import Extraccion, SorteoExtraido
 from extracciones.serializacion import observaciones_de_json, sorteo_de_json
-from quini6.tablas import Pagina, paginar
+from quini6.tablas import FiltroAplicado, Pagina, filtros_aplicados, paginar
 
 _CLASE_ESTADO_SORTEO = {
     EstadoSorteo.RECUPERADO.value: "estado--con-premio",
@@ -206,6 +206,13 @@ def listado_extracciones(
     return resultado
 
 
+def filtros_aplicados_extracciones(filtro, parametros) -> list[FiltroAplicado]:
+    """[005] HU-05, AC-5.7, RN-04: el filtro de estado aplicado, con su enlace para quitarlo.
+    La usan la vista y la API (``PaginaExtracciones.aplicados_lista``)."""
+    valores = {"estado": mensaje(filtro.clave_texto)} if filtro else {}
+    return filtros_aplicados(parametros, {"estado": mensaje("ext.filtro_estado")}, valores)
+
+
 def obtener_extraccion(id_extraccion: int) -> Extraccion:
     return get_object_or_404(Extraccion, pk=id_extraccion)
 
@@ -225,10 +232,10 @@ def _aviso_final(extraccion: Extraccion, etiqueta: EtiquetaEstado) -> dict | Non
     clave, tipo = _AVISO_FINAL[etiqueta]
     por_estado = (extraccion.resumen or {}).get("por_estado", {})
     if etiqueta is EtiquetaEstado.CON_ERROR:
-        texto = mensaje(clave, n=por_estado.get(EstadoSorteo.NO_RECUPERADO.value, 0))
+        texto = mensaje_cantidad(clave, por_estado.get(EstadoSorteo.NO_RECUPERADO.value, 0))
     elif etiqueta is EtiquetaEstado.CON_ADVERTENCIAS:
         a_revisar = sum(n for e, n in por_estado.items() if e != EstadoSorteo.RECUPERADO.value)
-        texto = mensaje(clave, n=a_revisar)
+        texto = mensaje_cantidad(clave, a_revisar)
     else:
         texto = mensaje(clave)
     enlace = f"/administracion/extracciones/{extraccion.pk}/"

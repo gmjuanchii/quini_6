@@ -1,10 +1,15 @@
 {% load static ui %}<!doctype html>
-<html lang="es-AR" data-cally="{% static 'vendor/cally.js' %}"{% if tema_actual != "dispositivo" %} data-theme="{{ tema_actual }}"{% endif %}>
+<html lang="es-AR" data-cally="{% static 'vendor/cally.js' %}" data-color-claro="{{ color_tema.claro }}" data-color-oscuro="{{ color_tema.oscuro }}"{% if tema_actual != "dispositivo" %} data-theme="{{ tema_actual }}"{% endif %}>
 <head>
   <meta charset="utf-8">
+  {# [005] AC-2.7, R-16: la barra del navegador toma el fondo del tema (dos con media si sigue al dispositivo). #}
+  {% if tema_actual == "dispositivo" %}<meta name="theme-color" media="(prefers-color-scheme: light)" content="{{ color_tema.claro }}" data-color-tema>
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="{{ color_tema.oscuro }}" data-color-tema>{% else %}<meta name="theme-color" content="{% if tema_actual == "oscuro" %}{{ color_tema.oscuro }}{% else %}{{ color_tema.claro }}{% endif %}" data-color-tema>{% endif %}
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block titulo %}Resultados del Quini 6{% endblock %} · QUINI_6</title>
   <link rel="icon" href="{% static 'marca/favicon.svg' %}" type="image/svg+xml">
+  {# [005] T168: solo el archivo de la fuente (uno para todos los pesos), nunca next/font. #}
+  <link rel="preload" href="{% static 'fuentes/atkinson-hyperlegible-next-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
   {# [003] Con scripts, los menús empiezan cerrados sin saltos de diseño (sin scripts, todo visible). #}
   <script>document.documentElement.classList.add("js");</script>
@@ -18,13 +23,14 @@
 <body>
   <a class="saltar" href="#contenido">{% msg "nav.saltar" %}</a>
   {# [003] NavBar (contracts/componentes.md; AC-5.1 a AC-5.5, AC-5.7, FR-014 a FR-018). #}
-  <header class="encabezado-q border-b border-border bg-surface">
+  <header class="encabezado-q border-b border-border bg-background">
     <div class="contenedor flex min-h-16 flex-wrap items-center gap-x-6 gap-y-2 py-2" x-data="navegacion" @keydown.escape="cerrar(true)">
-      <a href="/" aria-label="{% msg 'nav.logotipo' %}" class="flex min-h-control items-center rounded-control text-primary no-underline">{% marca "logotipo" clase="h-8 w-auto" %}</a>
-      <button type="button" data-boton-menu class="nav-q__boton {% clases 'boton' variante='secundario' extra='ml-auto md:hidden' %}" aria-controls="nav-principal" aria-expanded="false" :aria-expanded="abierto ? 'true' : 'false'" x-ref="boton" @click="alternar()"><span x-show="!abierto">{% icono "menu" %}</span><span x-show="abierto" style="display: none">{% icono "x" %}</span><span>{% msg "nav.menu" %}</span></button>
-      <nav id="nav-principal" aria-label="{% msg 'nav.principal' %}" class="nav-q w-full md:flex md:w-auto md:flex-1 md:items-center md:gap-6" :class="{ 'abierta': abierto }">
-        <ul data-secciones class="flex flex-col gap-1 py-2 md:flex-row md:py-0" role="list">
-          {% with clase_enlace="flex min-h-control min-w-control items-center rounded-control px-3 font-medium text-foreground no-underline transition-colors hover:bg-muted active:bg-border aria-[current=page]:bg-info-soft aria-[current=page]:text-info-on-soft aria-[current=page]:shadow-[inset_0_-3px_0_var(--color-primary)]" %}
+      {# [005] AC-1.9, FR-007: el nombre del enlace es el texto visible ("QUINI_6"); el isotipo "Q6" queda oculto para los lectores y la marca no se traduce. #}
+      <a href="/" translate="no" class="flex min-h-control items-center rounded-control text-primary no-underline">{% msg "nav.logotipo" as t_logotipo %}{% marca "logotipo" clase="h-8 w-auto" nombre_accesible=t_logotipo %}</a>
+      <button data-variante="secundario" type="button" data-boton-menu class="nav-q__boton {% clases 'boton' variante='secundario' extra='ml-auto lg:hidden' %}" aria-controls="nav-principal" aria-expanded="false" :aria-expanded="abierto ? 'true' : 'false'" x-ref="boton" @click="alternar()"><span x-show="!abierto">{% icono "menu" %}</span><span x-show="abierto" x-cloak>{% icono "x" %}</span><span>{% msg "nav.menu" %}</span></button>
+      <nav id="nav-principal" aria-label="{% msg 'nav.principal' %}" class="nav-q w-full lg:flex lg:w-auto lg:flex-1 lg:flex-wrap lg:items-center lg:gap-6" :class="{ 'abierta': abierto }">
+        <ul data-secciones class="flex flex-col gap-1 py-2 lg:flex-row lg:flex-wrap lg:py-0" role="list">
+          {% with clase_enlace="flex min-h-control min-w-control items-center rounded-full border border-transparent px-3 font-medium whitespace-nowrap text-foreground no-underline transition-colors hover:bg-muted active:bg-border aria-[current=page]:border-border-input aria-[current=page]:bg-muted" %}
           <li><a href="/resultados/" class="{{ clase_enlace }}"{% if seccion_activa == "resultados" %} aria-current="page"{% endif %}>{% msg "nav.resultados" %}</a></li>
           <li><a href="/estadisticas/" class="{{ clase_enlace }}"{% if seccion_activa == "estadisticas" %} aria-current="page"{% endif %}>{% msg "nav.estadisticas" %}</a></li>
           {% if user.is_authenticated %}
@@ -33,7 +39,7 @@
           {% endif %}
           {% endwith %}
         </ul>
-        <div class="flex flex-col gap-2 border-t border-border py-2 md:ml-auto md:flex-row md:items-center md:border-0 md:py-0">
+        <div class="flex flex-col gap-2 border-t border-border py-2 lg:ml-auto lg:flex-row lg:items-center lg:border-0 lg:py-0">
           {% if user.is_authenticated %}
             {% include "ui/_menu_cuenta.html" %}
           {% else %}
@@ -45,7 +51,7 @@
     </div>
   </header>
 
-  <div class="cargando" id="cargando" role="status" aria-live="polite" hidden>Cargando…</div>
+  <div class="cargando" id="cargando" role="status" aria-live="polite" hidden>{% msg "gral.cargando" %}</div>
 
   <main id="contenido" class="contenedor principal" tabindex="-1">
     {% comment %}[003] RN-09, AC-10.3: cada tipo con el mismo icono, color, forma y ubicación (al
@@ -59,8 +65,9 @@
   {% include "ui/_avisos.html" %}
   {# [003] FR-033: resumen de la validación previa al enviar un formulario con errores. #}
   {# [003] FR-031: sin conexión, el formulario no se envía y "Reintentar" lo reenvía con la misma clave. #}
-  <template id="plantilla-sin-conexion"><div class="{% clases 'aviso' variante='danger' extra='flex-wrap' %}" role="alert" data-sin-conexion>{% icono "wifi-off" %}<p class="m-0 min-w-0 flex-1">{% msg "gral.sin_conexion" %}</p><button type="button" class="{% clases 'boton' variante='secundario' tamano='sm' %}" data-reintentar>{% icono "rotate-cw" clase="size-4 shrink-0" %}<span>{% msg "gral.reintentar" %}</span></button></div></template>
+  <template id="plantilla-sin-conexion"><div class="{% clases 'aviso' variante='danger' extra='flex-wrap' %}" role="alert" data-sin-conexion>{% icono "wifi-off" %}<p class="m-0 min-w-0 flex-1">{% msg "gral.sin_conexion" %}</p><button data-variante="secundario" type="button" class="{% clases 'boton' variante='secundario' tamano='sm' %}" data-reintentar>{% icono "rotate-cw" clase="size-4 shrink-0" %}<span>{% msg "gral.reintentar" %}</span></button></div></template>
   <template id="plantilla-no-avanza">{% msg "form.no_avanza" n="{n}" as texto_no_avanza %}{% include "ui/_aviso.html" with variante="danger" rol="alert" texto=texto_no_avanza %}</template>
+  {# [005] AC-1.4: con un solo campo con error, el texto en singular. #}<template id="plantilla-no-avanza-uno">{% msg "form.no_avanza_uno" as texto_no_avanza_uno %}{% include "ui/_aviso.html" with variante="danger" rol="alert" texto=texto_no_avanza_uno %}</template>
 
   {# [003] AC-10.2: pie legal con contraste ≥ 4,5:1 y 14 px (texto secundario), en ambos temas. #}
   <footer class="mt-12 border-t border-border bg-surface">

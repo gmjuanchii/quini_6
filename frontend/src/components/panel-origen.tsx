@@ -16,7 +16,7 @@ function Item({ rotulo, children }: { rotulo: string; children: React.ReactNode 
   return (
     <div>
       <dt className="text-sm text-muted-foreground">{rotulo}</dt>
-      <dd className="m-0 break-all">{children}</dd>
+      <dd className="contenido-usuario m-0">{children}</dd>
     </div>
   );
 }

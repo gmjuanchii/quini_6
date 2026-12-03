@@ -1,60 +1,66 @@
-{% load formato_ar ui %}
-<div class="comparacion">
+{% load formato_ar ui %}{% comment %}
+Comparación de una jugada con los resultados oficiales ([001] US5; [005] HU-06, T108, AC-6.7, RN-05):
+una subsección por modalidad (h3 con el nombre, translate="no"); los estados con la insignia común
+(ui/patrones.md § 4.5) y la cantidad de aciertos **una sola vez**: si el resultado ya la dice
+("2 aciertos — Sin premio"), no se repite. Mismo marcado que
+frontend/src/app/mis-jugadas/_componentes/comparacion.tsx.
+{% endcomment %}<div class="comparacion">
   {% for item in comparacion %}{% with r=item.r %}
     <section class="comparacion__bloque" id="comparacion-{{ r.modalidad.slug }}" aria-labelledby="comp-titulo-{{ r.modalidad.slug }}">
-      <h3 id="comp-titulo-{{ r.modalidad.slug }}">{{ r.modalidad.nombre }}</h3>
+      <h3 id="comp-titulo-{{ r.modalidad.slug }}" class="m-0" translate="no">{{ r.modalidad.nombre }}</h3>
 
       {% if not r.publicado %}
-        <p class="comparacion__dato"><span class="estado estado--pendiente">{{ r.estado_validacion.texto }}</span></p>
+        <p class="comparacion__dato">{% include "ui/_insignia.html" with i=r.estado_validacion.texto|insignia:"estado--neutral" %}</p>
       {% else %}
         {% if r.estado_validacion.name == "EN_REVISION" %}
-          <p class="comparacion__dato"><span class="estado estado--revision">Publicado · Información en revisión</span></p>
+          {% msg "rot.publicado_en_revision" as t_rev %}<p class="comparacion__dato">{% include "ui/_insignia.html" with i=t_rev|insignia:"estado--warning" %}</p>
         {% else %}
-          <p class="comparacion__dato text-sm text-muted-foreground">Resultado publicado</p>
+          <p class="comparacion__dato text-sm text-muted-foreground">{% msg "rot.resultado_publicado" %}</p>
         {% endif %}
 
         {% if r.conjunto %}
           <p class="comparacion__dato">{% msg "comp.numeros_resaltados" n=r.conjunto|length %}</p>
-          <ul class="numeros" aria-label="Conjunto de números del Premio Extra">
+          <ul class="numeros" aria-label="{% msg 'rot.conjunto_premio_extra' %}">
             {% for n in r.conjunto|ordenados %}
-              {% if n in r.numeros_acertados %}<li class="bolilla bolilla--acertada">{{ n|dos_digitos }}<span class="visualmente-oculto"> (acertado)</span></li>{% else %}<li class="bolilla">{{ n|dos_digitos }}</li>{% endif %}
+              {% if n in r.numeros_acertados %}<li class="bolilla bolilla--grande bolilla--acertada">{{ n|dos_digitos }}<span class="visualmente-oculto"> {% msg "rot.acertado" %}</span></li>{% else %}<li class="bolilla bolilla--grande">{{ n|dos_digitos }}</li>{% endif %}
             {% endfor %}
           </ul>
         {% else %}
           <p class="comparacion__dato">{% msg "comp.tu_jugada" %}</p>
-          <ul class="numeros" aria-label="Números de la jugada">
+          <ul class="numeros" aria-label="{% msg 'rot.numeros_jugada' %}">
             {% for n in jugada.numeros_ordenados %}
-              {% if n in r.numeros_acertados %}<li class="bolilla bolilla--acertada">{{ n|dos_digitos }}<span class="visualmente-oculto"> (acertado)</span></li>{% else %}<li class="bolilla">{{ n|dos_digitos }}</li>{% endif %}
+              {% if n in r.numeros_acertados %}<li class="bolilla bolilla--grande bolilla--acertada">{{ n|dos_digitos }}<span class="visualmente-oculto"> {% msg "rot.acertado" %}</span></li>{% else %}<li class="bolilla bolilla--grande">{{ n|dos_digitos }}</li>{% endif %}
             {% endfor %}
           </ul>
-          <p class="comparacion__dato text-sm text-muted-foreground">Números oficiales: {% for n in r.numeros_oficiales|ordenados %}{{ n|dos_digitos }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+          <p class="comparacion__dato text-sm text-muted-foreground">{% msg "rot.numeros_oficiales" numeros=item.oficiales %}</p>
         {% endif %}
 
-        <p class="comparacion__dato"><strong>{{ r.aciertos }} aciertos</strong>{% if r.conjunto %} en el conjunto{% endif %}</p>
+        {# [005] AC-6.7: los aciertos una sola vez; "Sin premio" ya los dice. #}
+        {% if r.resultado_premio.name != "SIN_PREMIO" %}<p class="comparacion__dato"><strong>{% if r.conjunto %}{% msg_cantidad "rot.n_aciertos_conjunto" r.aciertos %}{% else %}{% msg_cantidad "rot.n_aciertos" r.aciertos %}{% endif %}</strong></p>{% endif %}
 
         {% if r.elegibilidad %}
           {% if r.elegibilidad.name == "EXCLUIDA" %}
-            <p class="comparacion__dato"><span class="estado estado--sin-premio">Excluida del Premio Extra: obtuvo 6 aciertos en {{ r.excluida_por.nombre }}</span></p>
+            {% msg "comp.excluida" sorteo=r.excluida_por.nombre as t_excl %}<p class="comparacion__dato">{% include "ui/_insignia.html" with i=t_excl|insignia:"estado--neutral" %}</p>
           {% else %}
-            <p class="comparacion__dato">Elegibilidad: <span class="estado estado--con-premio">Participa</span></p>
+            {% msg "comp.participa" as t_part %}<p class="comparacion__dato">{% msg "rot.elegibilidad" %} {% include "ui/_insignia.html" with i=t_part|insignia:"estado--success" %}</p>
           {% endif %}
         {% endif %}
 
         {% if r.texto_resultado %}
-          <p class="comparacion__dato"><span class="estado {% if r.resultado_premio.name == 'CON_PREMIO' %}estado--con-premio{% elif r.resultado_premio.name == 'SIN_PREMIO' %}estado--sin-premio{% else %}estado--pendiente{% endif %}">{{ r.texto_resultado }}</span></p>
+          <p class="comparacion__dato">{% include "ui/_insignia.html" with i=r.texto_resultado|insignia:item.clase_resultado %}</p>
         {% endif %}
 
         {% if r.resultado_premio.name == "CON_PREMIO" %}
-          <p class="comparacion__dato">Importe: {% if r.importe_pendiente %}Información de premios pendiente de publicación{% else %}<strong>{{ r.importe|pesos }}</strong>{% endif %}</p>
+          <p class="comparacion__dato">{% msg "rot.importe" %} {% if r.importe_pendiente %}{% msg "rot.premios_pendientes" %}{% else %}<strong>{{ r.importe|pesos }}</strong>{% endif %}</p>
         {% endif %}
 
         {% for aviso in r.textos_avisos %}
-          <div class="{% clases 'aviso' variante='warning' %}">{% icono "triangle-alert" %}<p class="m-0 min-w-0 flex-1">{{ aviso }}</p></div>
+          {% include "ui/_aviso.html" with variante="warning" texto=aviso only %}
         {% endfor %}
       {% endif %}
 
       {% if item.actualizado %}
-        <p class="comparacion__dato"><span class="estado estado--corregido">Actualizado por corrección del resultado oficial el {{ item.actualizado|fecha_ar }}</span></p>
+        {% msg "comp.actualizado" fecha=item.actualizado|fecha_ar as t_act %}<p class="comparacion__dato">{% include "ui/_insignia.html" with i=t_act|insignia:"estado--info" %}</p>
       {% endif %}
     </section>
   {% endwith %}{% endfor %}

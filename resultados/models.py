@@ -62,7 +62,7 @@ class Concurso(models.Model):
         ordering = ["-fecha_sorteo", "-numero"]
 
     def __str__(self) -> str:
-        return f"Sorteo N.º {self.numero}"
+        return f"Sorteo N.º {self.numero}"
 
 
 class ModalidadConcurso(models.Model):

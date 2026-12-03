@@ -42,18 +42,35 @@ CREDENCIALES = Path(settings.BASE_DIR) / "e2e" / ".credenciales.json"
 DATOS_CARGAS = Path(settings.BASE_DIR) / "e2e" / "datos" / "cargas"
 #: [004] quickstart § 4.1: sorteo publicado a mano (números y premios).
 SORTEO_PUBLICADO = 3426
-#: [004] T132: sorteos de la ampliación (HU-06 a HU-09), del 3100 al 3219 (e2e/apoyo/datos.ts).
-SORTEOS_AMPLIACION = 120
-PRIMER_SORTEO_AMPLIACION = 3100
+#: [004] T132, [005] T011: sorteos de la ampliación (HU-06 a HU-09), del 3100 al 3210
+#: (e2e/apoyo/datos.ts): 105 con todos sus bloques publicados ([005] HU-10: "Administrar sorteos"
+#: supera los 50 por página) y, al final, los casos especiales. El caso "observado" de [004] lo
+#: reemplaza el sorteo ``SORTEOS_005["observado"]`` ([005] AC-5.5), para que en todo el conjunto
+#: haya exactamente 3 sorteos "Listo para publicar" y 2 "Con errores bloqueantes" ([005] HU-11).
 CASOS_AMPLIACION = (
-    "observado",
-    "sin_fuente",
-    "perdida",
-    "mismos_numeros",
-    "sin_corroborar",
-    "listo",
-    "borrador_sin_jugadas",
+    "sin_fuente",  # Con errores bloqueantes
+    "perdida",  # Requiere publicación individual
+    "mismos_numeros",  # Con advertencias
+    "sin_corroborar",  # Con advertencias
+    "listo",  # Listo para publicar
+    "borrador_sin_jugadas",  # Listo para publicar
 )
+PUBLICADOS_AMPLIACION = 105
+SORTEOS_AMPLIACION = PUBLICADOS_AMPLIACION + len(CASOS_AMPLIACION)
+PRIMER_SORTEO_AMPLIACION = 3100
+#: [005] T011: casos de la spec 005, cada uno con el ID que lo usa (e2e/apoyo/datos.ts, DATOS_005).
+SORTEOS_005 = {
+    "parcial": 3230,  # AC-5.5: 9 bloques, 7 publicados y 2 sin cargar (Sin pendientes)
+    "observado": 3231,  # AC-5.5, AC-1.4: 5 publicados, 3 sin cargar, 1 observado (Con errores)
+    "correccion": 3232,  # AC-1.6: bloque publicado con corrección en preparación (Listo)
+    "sin_modalidades": 3233,  # AC-6.9: sin modalidades aplicables (Sin pendientes)
+}
+#: [005] AC-1.4: período de Estadísticas (Siempre Sale) con exactamente 1 sorteo sin información:
+#: incluye "parcial" (números publicados) y "observado" (sin números de Siempre Sale).
+PERIODO_UN_HUECO = (date(2022, 6, 1), date(2022, 6, 10))
+#: [005] AC-1.3, AC-1.4: sorteo con exactamente 1 jugada de usuarios, la de "usuaria", con
+#: exactamente 1 acierto (y sin premio) en Primer Sorteo.
+SORTEO_UNA_JUGADA = 3319
 BASES = {"F1": "http://e2e.local/f1", "F2": "http://e2e.local/f2", "F3": "http://e2e.local/f3"}
 CUENTAS = {
     "admin": ("admin@e2e.local", True),
@@ -100,8 +117,18 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--vacio", action="store_true", help="Solo crea las cuentas (T097).")
+        parser.add_argument(
+            "--sorteos",
+            dest="total_sorteos",
+            type=int,
+            default=0,
+            help=(
+                "[005] NFR-007: completa hasta N sorteos con sus bloques publicados (para medir "
+                "la entrada de Administración); no cambia los listos ni los que tienen errores."
+            ),
+        )
 
-    def handle(self, *args, vacio: bool = False, **opciones):
+    def handle(self, *args, vacio: bool = False, total_sorteos: int = 0, **opciones):
         if not (settings.DEBUG and getattr(settings, "QUINI6_E2E", False)):
             raise CommandError(
                 "preparar_e2e solo funciona con QUINI6_DEBUG=1 y QUINI6_E2E=1: vacía la base."
@@ -117,6 +144,9 @@ class Command(BaseCommand):
             self._extracciones(cuentas["admin"][0], cuentas["admin2"][0])
             self._publicado_a_mano(cuentas["admin"][0])
             self._sorteos_ampliacion()
+            self._sorteos_005(cuentas["usuaria"][0])
+            if total_sorteos:
+                self._completar_sorteos(total_sorteos)
         self._archivos_de_carga()
         CREDENCIALES.parent.mkdir(parents=True, exist_ok=True)
         CREDENCIALES.write_text(
@@ -188,8 +218,23 @@ class Command(BaseCommand):
     def _jugadas(self, usuaria: Usuario, sorteos: list[Concurso], azar: random.Random) -> None:
         for concurso in sorteos[-3:]:
             jugada = Jugada(usuario=usuaria, concurso=concurso, costo=Decimal("1500.00"))
-            jugada.asignar_numeros(azar.sample(range(46), 6))
+            if concurso.numero == SORTEO_UNA_JUGADA:
+                jugada.asignar_numeros(self._un_acierto(concurso))
+            else:
+                jugada.asignar_numeros(azar.sample(range(46), 6))
             jugada.save()
+
+    def _un_acierto(self, concurso: Concurso) -> list[int]:
+        """[005] AC-1.4: un número de Primer Sorteo y cinco que no salieron en esa modalidad."""
+        sorteados = sorted(
+            VersionNumeros.objects.get(
+                modalidad_concurso__concurso=concurso,
+                modalidad_concurso__modalidad=ORDEN_MODALIDADES[0].value,
+                estado=EstadoVersion.PUBLICADA,
+            ).numeros
+        )
+        otros = [n for n in range(46) if n not in sorteados]
+        return [sorteados[0], *otros[:5]]
 
     def _extracciones(self, admin: Usuario, admin2: Usuario) -> None:
         fichas = obtener_fichas(BASES)
@@ -271,18 +316,66 @@ class Command(BaseCommand):
                 )
 
     def _sorteos_ampliacion(self) -> None:
-        """[004] T132, contracts/comandos.md § Ampliación: 120 sorteos de 2023 y 2024 para los
-        guiones ``004-hu06`` a ``004-hu09`` (quickstart § 7). Ninguno publica números (las
-        estadísticas de los guiones de [003] no cambian): todos tienen bloques pendientes."""
+        """[004] T132, contracts/comandos.md § Ampliación: sorteos de 2023 y 2024 para los guiones
+        ``004-hu06`` a ``004-hu09`` (quickstart § 7). [005] T011: los 105 comunes quedan con todos
+        sus bloques publicados (HU-10, SC-003) y solo los casos especiales tienen pendientes."""
         from tests.fabricas import crear_escenario_listado
 
         crear_escenario_listado(
             cantidad=SORTEOS_AMPLIACION,
             anios=(2023, 2024),
-            con_pendientes=SORTEOS_AMPLIACION,
+            con_pendientes=0,
             primer_numero=PRIMER_SORTEO_AMPLIACION,
             especiales=CASOS_AMPLIACION,
         )
+
+    def _sorteos_005(self, usuaria: Usuario) -> None:
+        """[005] T011: los casos de ``SORTEOS_005`` y una jugada editable (auditoría § 10)."""
+        from tests.fabricas import cargar_numeros, cargar_premios, crear_concurso
+
+        ps, ls, rv, ss, _pe = ORDEN_MODALIDADES
+        # AC-5.5: 7 de 9 bloques publicados · 2 sin cargar (premios de Siempre Sale y Premio Extra).
+        parcial = crear_concurso(SORTEOS_005["parcial"], date(2022, 6, 5))
+        for indice, modalidad in enumerate((ps, ls, rv, ss)):
+            cargar_numeros(parcial, modalidad, range(indice + 1, indice + 7))
+        for modalidad in (ps, ls, rv):
+            cargar_premios(parcial, modalidad)
+        # AC-5.5: 5 de 9 publicados · 3 sin cargar · 1 observado (premios de Revancha).
+        observado = crear_concurso(SORTEOS_005["observado"], date(2022, 6, 8))
+        for indice, modalidad in enumerate((ps, ls, rv)):
+            cargar_numeros(observado, modalidad, range(indice + 10, indice + 16))
+        for modalidad in (ps, ls):
+            cargar_premios(observado, modalidad)
+        cargar_premios(observado, rv, estado=EstadoVersion.OBSERVADO)
+        # AC-1.6: números de Primer Sorteo publicados con una corrección en preparación.
+        correccion = crear_concurso(SORTEOS_005["correccion"], date(2022, 6, 12), modalidades=(ps,))
+        cargar_numeros(correccion, ps, range(20, 26))
+        cargar_numeros(
+            correccion, ps, range(21, 27), estado=EstadoVersion.BORRADOR, es_correccion=True
+        )
+        # AC-6.9: un sorteo sin modalidades aplicables.
+        crear_concurso(SORTEOS_005["sin_modalidades"], date(2022, 6, 15), modalidades=())
+        # Auditoría § 10: una jugada en un sorteo sin resultados (el próximo), editable.
+        jugada = Jugada(
+            usuario=usuaria, concurso=Concurso.objects.get(numero=3320), costo=Decimal("1500.00")
+        )
+        jugada.asignar_numeros([2, 9, 17, 23, 31, 40])
+        jugada.save()
+
+    def _completar_sorteos(self, total: int) -> None:
+        """[005] NFR-007, quickstart 11.6: completa hasta ``total`` sorteos con todos sus bloques
+        publicados (de 2010 a 2021, desde el N.º 10000), sin pendientes nuevos."""
+        from tests.fabricas import crear_escenario_listado
+
+        faltan = total - Concurso.objects.count()
+        if faltan > 0:
+            crear_escenario_listado(
+                cantidad=faltan,
+                anios=(2010, 2021),
+                con_pendientes=0,
+                primer_numero=10000,
+                especiales=False,
+            )
 
     def _archivos_de_carga(self) -> None:
         """[004] T060: los archivos de quickstart § 1 en ``e2e/datos/cargas/``."""

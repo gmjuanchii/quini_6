@@ -18,6 +18,8 @@ const entornoDjango = {
 
 export default defineConfig({
   testDir: "./recorridos",
+  // [005] T001: el guion de capturas tiene su propia configuración (playwright.capturas.config.ts).
+  testIgnore: ["capturas.spec.ts"],
   fullyParallel: false,
   workers: 1,
   retries: process.env.CI ? 1 : 0,

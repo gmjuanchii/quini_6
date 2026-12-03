@@ -30,4 +30,4 @@ def test_caddyfile_limita_en_binario_y_sirve_la_pagina():
     assert "max_size 53MiB" in contenido
     assert "@subida_cargas path /administracion/cargas/ /api/v1/admin/cargas/" in contenido
     assert "rewrite * /lote-excedido.html" in contenido
-    assert "/administracion/cargas/*/archivos/*" in contenido
+    assert "/administracion/cargas/*/archivos/*/" in contenido

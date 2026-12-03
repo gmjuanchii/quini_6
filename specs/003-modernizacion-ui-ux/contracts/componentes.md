@@ -2,6 +2,8 @@
 
 **Plan**: [../plan.md](../plan.md) | **Tokens**: [tokens.md](tokens.md) | **Research**: R-04 a R-07, R-18, R-29
 
+**Enmendado por [005] (30/11/2026)**: componentes nuevos (`PageHeader`, `BarraResultados`, `FiltroAplicado`, `ListaDatos`, `Confirmacion`, `SeccionDetalle`, `Cargando`, `IndicadorNavegacion`, `AvisoCambios`) y consolidados (`StatusBadge`, `Filtros`, `Pagination`, `EmptyState`, `DataTable`, `ActionMenu`, `Button` con `data-variante`), y la regla de composición RN-01: ver [la enmienda de la spec 005](../../005-sistema-diseno-patrones/contracts/componentes.md) y [`ui/patrones.md`](../../../ui/patrones.md). Rige desde la Etapa 2 de la 005.
+
 Cada componente se diseña en Figma, se implementa **dos veces con el mismo nombre, estados y clases** (fragmento de Django en la Etapa 1, componente React en la Etapa 2) y toma sus clases de variante de `ui/variantes.json`. Los guiones E2E lo encuentran por su **rol y nombre accesible**, nunca por clases, así el mismo guion sirve para las dos implementaciones.
 
 ## 1. Catálogo

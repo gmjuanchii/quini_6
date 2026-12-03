@@ -6,8 +6,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { BackLink } from "@/components/back-link";
-import { RutaNavegacion } from "@/components/ruta-navegacion";
+import { PageHeader } from "@/components/page-header";
 import { nuevaClaveIdempotencia } from "@/lib/acciones";
 import { msg } from "@/lib/mensajes";
 import { rutaActual } from "@/lib/sesion";
@@ -17,23 +16,21 @@ import { API, BASE, leerAdmin, tokenCsrf } from "../_componentes/comunes";
 import type { Formulario } from "../_componentes/estado";
 import { FormularioDjango } from "../_componentes/formulario-django";
 
-export const metadata: Metadata = { title: msg("admin.crear") };
+export const metadata: Metadata = { title: msg("carga.titulo_manual") };
 
 export default async function NuevoSorteo() {
   const datos = await leerAdmin<{ formulario: Formulario }>("/nuevo/");
   if (!datos) notFound();
   return (
     <>
-      <RutaNavegacion
+      <PageHeader
         niveles={[
           { texto: msg("adm.titulo"), href: "/administracion/" },
           { texto: msg("adm.opcion_sorteos"), href: "/administracion/concursos/" },
           { texto: msg("carga.titulo"), href: "/administracion/cargas/" },
-          { texto: msg("carga.manual") },
+          { texto: msg("carga.titulo_manual") },
         ]}
       />
-      <BackLink href={`${BASE}/`} texto={msg("nav.volver_sorteos")} />
-      <h1>{msg("admin.crear")}</h1>
       <FormularioDjango
         accion={enviarAdmin.bind(null, {
           metodo: "POST",
@@ -44,10 +41,12 @@ export default async function NuevoSorteo() {
         formulario={datos.formulario}
         boton={msg("admin.crear")}
         trabajando={msg("form.trabajando_guardar")}
-        cancelar={`${BASE}/`}
+        cancelar="/administracion/cargas/"
         clave={nuevaClaveIdempotencia()}
         csrf={await tokenCsrf()}
         siguiente={await rutaActual()}
+        className="w-full max-w-formulario"
+        avisoCambios
       />
     </>
   );

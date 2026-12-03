@@ -30,6 +30,8 @@ export type Columna = {
   texto: string;
   ordenable?: boolean;
   alineacion?: "derecha";
+  /** [005] RN-06: tipo de la columna (alineación de encabezado y dato, cifras tabulares). */
+  tipo?: "texto" | "numero" | "fecha" | "cifra" | "estado" | "acciones";
 };
 
 export type Encabezado = Columna & { href?: string; sentido?: Sentido };
@@ -53,4 +55,24 @@ export function encabezados(
     }
     return { ...c, sentido, href: conParametros(parametros, { orden: siguiente, pagina: null }) };
   });
+}
+
+/** Una página visible de `Pagination`; `vecina` = actual ± 1 (se oculta por debajo de 768 px). */
+export type PaginaVisible = { n: number; vecina: boolean };
+
+/**
+ * [005] RN-10, R-07: la primera, la última y la actual ± 1; `null` marca un salto ("…"). Misma
+ * regla que el filtro `paginas_visibles` de quini6/templatetags/ui.py.
+ */
+export function paginasVisibles(pagina: number, paginas: number): (PaginaVisible | null)[] {
+  const visibles = new Set([1, paginas]);
+  for (let n = Math.max(1, pagina - 1); n <= Math.min(paginas, pagina + 1); n++) visibles.add(n);
+  const resultado: (PaginaVisible | null)[] = [];
+  let anterior = 0;
+  for (const n of [...visibles].sort((a, b) => a - b)) {
+    if (resultado.length && n - anterior > 1) resultado.push(null);
+    resultado.push({ n, vecina: Math.abs(n - pagina) === 1 && n !== 1 && n !== paginas });
+    anterior = n;
+  }
+  return resultado;
 }

@@ -71,8 +71,8 @@ def test_sc_004_y_ac_6_3_a_6_5_la_extraccion_no_toca_la_aplicacion(cliente_admin
 
     # AC-6.3: el 3426 sigue sin existir en la aplicación.
     inexistente = cliente_a.get("/resultados/buscar/?numero=3426").content.decode()
-    assert mensaje("resultados.concurso_inexistente", N=3426) in inexistente
-    assert "N.º 3426" not in pagina(cliente_admin, "/administracion/concursos/")
+    assert mensaje("busqueda.sin_sorteo", N=3426) in inexistente  # [005] AC-7.2
+    assert "N.º 3426" not in pagina(cliente_admin, "/administracion/concursos/")
     # AC-6.4: el 3425 publicado se muestra igual, sin corrección ni revisión.
     publico_despues = pagina(cliente_a, "/resultados/3425/")
     assert publico_despues == publico_antes

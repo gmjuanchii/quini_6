@@ -20,23 +20,23 @@ Encabezados para navegar por títulos y listas reales.
   </table>
   {% endif %}
   {% else %}
-  <h2 class="m-0 text-xl font-semibold">{% msg "lote.publicados" %}</h2>
+  <h2 class="m-0">{% msg "lote.publicados" %}</h2>
   {% if publicados %}<ul class="m-0 flex flex-col gap-1 pl-5">{% for g in publicados %}<li>{% msg "rot.sorteo_numero" numero=g.numero %}: {% for b in g.bloques %}{{ b.modalidad_texto }} ({{ b.bloque_texto|lower }}){% if not forloop.last %} · {% endif %}{% endfor %}</li>{% endfor %}</ul>{% else %}<p class="m-0">—</p>{% endif %}
   {% endif %}
 
   {% if fuera.elementos %}
-  <h2 class="m-0 text-xl font-semibold">{% if lote.estado == "TERMINADA" %}{% msg "lote.quedaron_fuera" %}{% else %}{% msg "lote.fuera" %}{% endif %}</h2>
+  <h2 class="m-0">{% if lote.estado == "TERMINADA" %}{% msg "lote.quedaron_fuera" %}{% else %}{% msg "lote.fuera" %}{% endif %}</h2>
   {% for g in fuera.elementos %}
-    <h3 class="m-0 text-base font-semibold">{% msg "rot.sorteo_numero" numero=g.numero %}</h3>
+    <h3 class="m-0">{% msg "rot.sorteo_numero" numero=g.numero %}</h3>
     <ul class="m-0 flex flex-col gap-1 pl-5">{% for b in g.bloques %}<li><span class="font-medium">{{ b.modalidad_texto }} · {{ b.bloque_texto }}</span>{% for m in b.motivos %}: {{ m }}{% endfor %}</li>{% endfor %}</ul>
   {% endfor %}
   {% include "ui/_paginacion.html" with pagina=fuera parametros=parametros_paginacion %}
   {% endif %}
 
   {% if advertencias and lote.estado == "PREPARADA" %}
-  <h2 class="m-0 text-xl font-semibold">{% msg "lote.advertencias" %}</h2>
+  <h2 class="m-0">{% msg "lote.advertencias" %}</h2>
   {% for a in advertencias %}
-    <h3 class="m-0 text-base font-semibold">{% msg "rot.sorteo_numero" numero=a.numero %} · {{ a.modalidad_texto }} · {{ a.bloque_texto }}</h3>
+    <h3 class="m-0">{% msg "rot.sorteo_numero" numero=a.numero %} · {{ a.modalidad_texto }} · {{ a.bloque_texto }}</h3>
     <ul class="m-0 flex flex-col gap-1 pl-5">{% for t in a.textos %}<li>{{ t }}</li>{% endfor %}</ul>
   {% endfor %}
   {% endif %}

@@ -35,3 +35,31 @@ export const SinResultados: Historia = {
     icono: undefined,
   },
 };
+
+// [005] T056, ui/patrones.md § 3.4: un estado vacío por icono acorde al contenido; nivel 3 dentro de
+// una sección con su h2.
+const ICONOS_VACIO = [
+  "ticket",
+  "list-ordered",
+  "chart-column",
+  "circle-dashed",
+  "upload",
+  "users",
+  "filter-x",
+] as const;
+export const IconosDelPatron: Historia = {
+  render: () => (
+    <div className="flex flex-col gap-4">
+      {ICONOS_VACIO.map((icono) => (
+        <EmptyState
+          key={icono}
+          icono={icono}
+          variante={icono === "filter-x" ? "sin_resultados" : "sin_datos"}
+          titulo={icono}
+          nivel={3}
+        />
+      ))}
+    </div>
+  ),
+  args: { titulo: "" },
+};

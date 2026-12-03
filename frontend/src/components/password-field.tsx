@@ -53,6 +53,7 @@ export function PasswordField({
           />
         </div>
         <button
+          data-variante="secundario"
           type="button"
           data-mostrar-contrasena=""
           className={cn("solo-con-scripts", boton({ variante: "secundario" }), "shrink-0 px-3")}

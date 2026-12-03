@@ -21,7 +21,7 @@ export function RutaNavegacion({ niveles }: { niveles: NivelRuta[] }) {
                 <>
                   <Link
                     href={nivel.href}
-                    className="break-words text-primary underline-offset-2 hover:underline focus-visible:underline"
+                    className="inline-flex min-h-6 items-center break-words text-primary underline-offset-2 hover:underline focus-visible:underline"
                   >
                     {nivel.texto}
                   </Link>

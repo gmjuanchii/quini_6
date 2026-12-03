@@ -6,7 +6,7 @@
 import type { Metadata } from "next";
 
 import { apiServidor } from "@/api/servidor";
-import { RutaNavegacion } from "@/components/ruta-navegacion";
+import { PageHeader } from "@/components/page-header";
 import { TarjetaOpcion } from "@/components/tarjeta-opcion";
 import { msg } from "@/lib/mensajes";
 import { verificarRespuesta } from "@/lib/sesion";
@@ -20,8 +20,8 @@ export default async function Administracion() {
   if (!respuesta.data) throw new Error("La API de Administración no respondió");
   return (
     <>
-      <RutaNavegacion niveles={[{ texto: msg("adm.titulo") }]} />
-      <h1>{msg("adm.titulo")}</h1>
+      {/* [005] T135 (RN-08): PageHeader; la entrada es el primer nivel (sin "Volver"). */}
+      <PageHeader niveles={[{ texto: msg("adm.titulo") }]} />
       <ul
         className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2"
         data-opciones-administracion=""

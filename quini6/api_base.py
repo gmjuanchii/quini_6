@@ -19,7 +19,7 @@ from django.conf import settings
 from django.http import Http404, HttpResponse
 from django.middleware.csrf import CsrfViewMiddleware
 from django.utils import timezone
-from ninja import NinjaAPI
+from ninja import NinjaAPI, Schema
 from ninja.decorators import decorate_view
 from ninja.errors import HttpError, ValidationError
 from pydantic import PlainSerializer
@@ -37,6 +37,20 @@ TIPO_BASE = "https://quini6.local/problemas/"
 NIVELES = {"P", "U", "A"}
 _METODOS_SEGUROS = {"GET", "HEAD", "OPTIONS", "TRACE"}
 _UBICACIONES = {"body", "query", "path", "form", "header", "cookie", "payload", "datos"}
+
+
+class FiltroAplicadoDTO(Schema):
+    """[005] RN-04, R-05, contracts/api.md § 2.2: un filtro aplicado que se quita con un enlace
+    (``quini6.tablas.FiltroAplicado``); común a "Administrar sorteos" y a la Extracción
+    histórica."""
+
+    campo: str
+    texto: str
+    quitar: str
+
+
+def a_filtros_aplicados_dto(aplicados) -> list[dict]:
+    return [{"campo": f.campo, "texto": f.texto, "quitar": f.quitar} for f in aplicados]
 
 
 def problema(

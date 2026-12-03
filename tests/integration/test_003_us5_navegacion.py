@@ -92,7 +92,9 @@ def test_ac_5_5_saltar_al_contenido_es_el_primer_enlace(client):
 
 def test_ac_5_7_logotipo_y_favicon(client):
     contenido = client.get("/resultados/").content.decode()
-    assert re.search(rf'<a\b[^>]*href="/"[^>]*aria-label="{MENSAJES["nav.logotipo"]}"', contenido)
+    # [005] AC-1.9: el enlace se nombra con el logotipo (imagen llamada como su texto visible).
+    enlace = re.search(r'<a\b[^>]*href="/"[^>]*>.*?</a>', contenido, re.S)
+    assert enlace and f'aria-label="{MENSAJES["nav.logotipo"]}"' in enlace.group(0)
     assert re.search(r'<link rel="icon" href="[^"]*marca/favicon\.svg"', contenido)
 
 
@@ -118,7 +120,8 @@ def _sin_flecha(clave: str, **valores) -> str:
 def test_ac_5_6_detalle_de_un_sorteo(client):
     crear_concurso(3420, date(2026, 11, 1))
     destino, texto = _volver(client.get("/resultados/3420/").content.decode())
-    assert (destino, texto) == ("/resultados/", _sin_flecha("nav.volver_sorteos"))
+    # [005] § 12 (T004): "← Resultados" (nav.volver_resultados).
+    assert (destino, texto) == ("/resultados/", _sin_flecha("nav.volver_resultados"))
 
 
 def test_ac_5_6_detalle_de_una_extraccion_y_de_un_sorteo_extraido(cliente_admin, monkeypatch):
@@ -160,7 +163,8 @@ def test_ac_5_6_detalle_de_una_jugada(cliente_a, usuario_a):
 def test_ac_5_6_sorteo_de_administracion(cliente_admin):
     crear_concurso(3420, date(2026, 11, 1))
     contenido = cliente_admin.get("/administracion/concursos/3420/").content.decode()
-    assert _volver(contenido) == ("/administracion/concursos/", _sin_flecha("nav.volver_sorteos"))
+    # [005] RN-08, RN-12: "Volver" nombra el nivel anterior de la ruta ("← Administrar sorteos").
+    assert _volver(contenido) == ("/administracion/concursos/", MENSAJES["adm.opcion_sorteos"])
 
 
 def test_ac_5_6_la_flecha_es_un_icono_decorativo(client):

@@ -9,6 +9,7 @@ la base en cada pedido, así una cuenta a la que se le quita deja de acceder en 
 from django.contrib import messages
 from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import render
+from django.utils.cache import patch_vary_headers
 from django.views.decorators.http import require_http_methods
 
 from cuentas import consultas, servicios
@@ -16,6 +17,7 @@ from cuentas.decoradores import administrador_requerido
 from cuentas.forms import OtorgarPermisoForm
 from cuentas.models import Usuario
 from dominio.mensajes import mensaje
+from quini6.confirmacion import confirmacion, datos
 from quini6.formulario_pendiente import con_pendiente, reanudable
 from quini6.idempotencia import con_idempotencia
 
@@ -24,6 +26,29 @@ INICIO = "/administracion/permisos/"
 
 class _RedireccionVerOtra(HttpResponseRedirect):
     status_code = 303
+
+
+def _confirmar_quita(cuenta: Usuario) -> dict:
+    """[005] HU-03, T067 (ui/patrones.md § 3.5, UX-NAV-04): ruta, "Volver" a "Administrar permisos"
+    y la Confirmacion; la quita se puede deshacer otorgando de nuevo el permiso: aviso ``info``."""
+    return {
+        "cuenta": cuenta,
+        "niveles": [
+            ("adm.titulo", "/administracion/"),
+            ("permisos.titulo", INICIO),
+            ("permisos.quitar", None),
+        ],
+        "confirmacion": confirmacion(
+            titulo=mensaje("permisos.confirmar_quitar", correo=cuenta.email),
+            datos=datos(("permisos.col_cuenta", cuenta.email, True)),
+            consecuencia=mensaje("permisos.confirmar_quitar_ayuda"),
+            severidad="info",
+            accion="permisos.quitar",
+            trabajando="form.trabajando_quitar",
+            cancelar=INICIO,
+            accion_url=f"{INICIO}{cuenta.pk}/quitar/",
+        ),
+    }
 
 
 def _opciones(cuenta: Usuario) -> list[dict]:
@@ -89,7 +114,12 @@ def quitar(request, id):
     permisos" con ``permisos.ultimo_admin`` y el permiso se conserva."""
     cuenta = _administradora(id)
     if request.method == "GET":
-        return render(request, "cuentas/permisos_quitar.html", {"cuenta": cuenta})
+        # [005] AC-3.5: con ``HX-Request`` (el diálogo del menú ⋮), solo la Confirmacion.
+        dialogo = request.headers.get("HX-Request") == "true"
+        plantilla = "cuentas/_quitar_contenido.html" if dialogo else "cuentas/permisos_quitar.html"
+        respuesta = render(request, plantilla, _confirmar_quita(cuenta))
+        patch_vary_headers(respuesta, ["HX-Request"])
+        return respuesta
     resultado = servicios.quitar_permiso(request.user, cuenta)
     if isinstance(resultado, servicios.ErrorPermiso):
         if resultado.codigo == "NO_ES_ADMIN":

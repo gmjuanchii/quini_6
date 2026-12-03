@@ -24,13 +24,14 @@ export function AccountMenu({ correo }: { correo: string }) {
         </>
       }
     >
-      <div className="flex flex-col gap-1 rounded-control border border-border bg-surface p-2 md:min-w-56 md:shadow-2">
+      <div className="flex flex-col gap-1 rounded-control border border-border bg-surface p-2 lg:min-w-56 lg:shadow-2">
         <p className="truncate px-3 py-2 text-sm text-muted-foreground" title={correo}>
           {correo}
         </p>
         <form method="post" action="/salir/" className="m-0">
           <CampoCsrf />
           <button
+            data-variante="fantasma"
             type="submit"
             className={cn(boton({ variante: "fantasma" }), "w-full justify-start px-3")}
           >

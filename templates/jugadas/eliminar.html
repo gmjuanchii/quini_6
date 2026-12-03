@@ -1,16 +1,12 @@
 {% extends "base.html" %}
-{% load formato_ar ui %}
-{% block titulo %}Eliminar jugada{% endblock %}
+{% load ui %}
+{% comment %}
+Eliminar jugada ([001] AC-4.11, RN-08; [005] HU-03, T070, ui/patrones.md § 3.5): "Volver" a la
+jugada (sin ruta: no es Administración) y la Confirmacion que arma la vista (quini6.confirmacion),
+con la pregunta como h1. Mismo marcado que frontend/src/app/mis-jugadas/[id]/eliminar/page.tsx.
+{% endcomment %}
+{% block titulo %}{% msg "rot.eliminar_jugada" %}{% endblock %}
 {% block contenido %}
-<h1>Eliminar jugada</h1>
-<section class="my-4 rounded-card border border-border bg-surface p-4 shadow-1 sm:p-6">
-  <p>Sorteo N.º {{ jugada.concurso.numero }} — sorteo del {{ jugada.concurso.fecha_sorteo|fecha_ar }} · {{ jugada.costo|pesos }}</p>
-  {% include "resultados/_bolillas.html" with numeros=jugada.numeros_ordenados rotulo="Números de la jugada" %}
-  <div class="{% clases 'aviso' variante='warning' %}">{% icono "triangle-alert" %}<p class="m-0 min-w-0 flex-1">{% msg "jugada.confirmar_eliminacion" %}</p></div>
-  <form method="post" action="{% accion_formulario %}" class="my-3 flex flex-wrap items-center gap-2" novalidate data-validar-formulario data-trabajando>
-    {% csrf_token %}{% campo_idempotencia %}
-    <button type="submit" class="{% clases 'boton' variante='destructivo' %}" data-texto-trabajando="{% msg 'form.trabajando_eliminar' %}">Eliminar</button>
-    <a class="{% clases 'boton' variante='secundario' %}" href="/mis-jugadas/{{ jugada.pk }}/">Cancelar</a>
-  </form>
-</section>
+{% encabezado_pagina niveles con_ruta=False con_titulo=False %}
+{% with c=confirmacion %}{% componente "ui/_confirmacion.html" titulo=c.titulo datos=c.datos consecuencia=c.consecuencia accion=c.accion cancelar=c.cancelar accion_url=c.accion_url %}{% csrf_token %}{% campo_idempotencia %}{% endcomponente %}{% endwith %}
 {% endblock %}

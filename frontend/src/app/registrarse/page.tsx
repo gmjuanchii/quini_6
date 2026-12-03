@@ -28,7 +28,7 @@ export default async function Registrarse({
   const csrf = (await cookies()).get("csrftoken")?.value ?? "";
   return (
     <div className="mx-auto w-full max-w-[28rem]" data-tarjeta-cuenta="">
-      <h1 className="mb-2 text-center text-3xl font-semibold">{msg("rot.crear_cuenta")}</h1>
+      <h1 className="mb-2 text-center">{msg("rot.crear_cuenta")}</h1>
       <p className="mb-6 text-center text-muted-foreground">{msg("rot.crear_cuenta_intro")}</p>
       <FormularioCuenta
         accion={crearCuenta}

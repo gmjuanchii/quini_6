@@ -90,3 +90,15 @@ def test_401_403_y_csrf(visitante, usuario, admin1):
     assert visitante.get(BASE).status_code == 401
     assert usuario.get(BASE).status_code == 403
     assert _post(admin1, BASE, {"correo": "x@api.local"}, csrf=False).status_code == 403
+
+
+def test_005_historial_con_desde_y_hasta(admin1):
+    """[005] contracts/api.md § 2.6 (T099): posición del primero y del último del historial."""
+    from cuentas.servicios import otorgar_permiso
+    from tests.fabricas import crear_usuario
+
+    crear_usuario("nueva-005@prueba.local")
+    otorgar_permiso(None, "nueva-005@prueba.local")
+    historial = admin1.get("/api/v1/admin/permisos/").json()["historial"]
+    assert historial["total"] >= 1
+    assert (historial["desde"], historial["hasta"]) == (1, len(historial["elementos"]))

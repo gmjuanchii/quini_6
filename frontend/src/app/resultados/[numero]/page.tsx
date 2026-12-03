@@ -8,13 +8,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { apiServidor } from "@/api/servidor";
-import { BackLink } from "@/components/back-link";
+import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
+import { Insignia } from "@/components/status-badge";
 import { boton } from "@/components/ui/variantes";
 import { fecha } from "@/lib/formato";
 import { msg } from "@/lib/mensajes";
-import { cn } from "@/lib/utils";
 
-import { claseCompletitud, SeccionModalidad } from "../_componentes/resultados";
+import { insigniaCompletitud, SeccionModalidad } from "../_componentes/resultados";
 
 type Props = { params: Promise<{ numero: string }> };
 
@@ -33,30 +34,37 @@ export default async function DetalleSorteo({ params }: Props) {
   if (!data) throw new Error("La API de resultados no respondió");
   return (
     <>
-      <BackLink href="/resultados/" texto={msg("nav.volver_sorteos")} />
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h1>{msg("rot.sorteo_numero", { numero: data.numero })}</h1>
-        <span className={cn("estado", claseCompletitud(data.completitud.codigo))}>
-          {data.completitud.texto}
-        </span>
-      </div>
-      <p>{msg("rot.sorteo_del", { fecha: fecha(data.fecha) })}</p>
-      {data.admite_jugadas && (
-        <p>
-          <Link
-            className={boton({ variante: "principal" })}
-            href={`/mis-jugadas/nueva/?concurso=${data.numero}`}
-          >
-            {msg("rot.registrar_jugada")}
-          </Link>
-        </p>
-      )}
+      {/* [005] T107, AC-6.1: PageHeader sin ruta ("← Resultados"), la completitud junto al título,
+          la fecha como dato y "Registrar una jugada" como única acción principal. */}
+      <PageHeader
+        conRuta={false}
+        niveles={[
+          { texto: msg("nav.resultados"), href: "/resultados/" },
+          { texto: msg("rot.sorteo_numero", { numero: data.numero }) },
+        ]}
+        insignia={<Insignia {...insigniaCompletitud(data.completitud)} />}
+        datos={[{ rotulo: msg("rot.fecha_del_sorteo"), valor: fecha(data.fecha) }]}
+        acciones={
+          data.admite_jugadas ? (
+            <Link
+              href={`/mis-jugadas/nueva/?concurso=${data.numero}`}
+              data-variante="principal"
+              className={boton({ variante: "principal", className: "w-full md:w-auto" })}
+            >
+              <span>{msg("rot.registrar_jugada")}</span>
+            </Link>
+          ) : undefined
+        }
+      />
       {data.modalidades.length > 0 ? (
         data.modalidades.map((m) => <SeccionModalidad key={m.slug} m={m} />)
       ) : (
-        <div className="rounded-card bg-surface px-6 py-8 text-center text-muted-foreground shadow-1">
-          <p>{msg("rot.sin_modalidades")}</p>
-        </div>
+        <EmptyState
+          variante="sin_datos"
+          icono="circle-dashed"
+          nivel={2}
+          titulo={msg("rot.sin_modalidades")}
+        />
       )}
     </>
   );

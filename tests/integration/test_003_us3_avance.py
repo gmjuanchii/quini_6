@@ -5,7 +5,7 @@ from datetime import date
 
 import pytest
 
-from dominio.mensajes import MENSAJES, mensaje
+from dominio.mensajes import MENSAJES, mensaje, mensaje_cantidad
 from extracciones.models import Extraccion
 from tests.extraccion_estados import crear_extraccion
 
@@ -62,7 +62,8 @@ def test_fragmento_final_sin_sondeo_y_con_aviso(cliente_admin, admin, etiqueta, 
     assert 'id="avance-extraccion"' in html
     assert "hx-trigger" not in html
     aviso = json.loads(respuesta["HX-Trigger"])["aviso"]
-    texto = mensaje(clave, n=n) if n is not None else MENSAJES[clave]
+    # [005] AC-1.4: con 1 sorteo, el texto en singular (gemela _uno).
+    texto = mensaje_cantidad(clave, n) if n is not None else MENSAJES[clave]
     assert aviso == {"tipo": tipo, "texto": texto, "enlace": f"{INICIO}{extraccion.pk}/"}
 
 

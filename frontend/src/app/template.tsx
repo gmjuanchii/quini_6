@@ -6,5 +6,5 @@
 import type { ReactNode } from "react";
 
 export default function Plantilla({ children }: { children: ReactNode }) {
-  return <div className="animate-in fade-in duration-200">{children}</div>;
+  return <div className="animate-in duration-200 fade-in">{children}</div>;
 }

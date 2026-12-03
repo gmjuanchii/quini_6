@@ -55,7 +55,7 @@ describe("ResumenLote", () => {
     expect(container.querySelector("dl")?.textContent).toContain(msg("lote.conteo_bloques"));
     expect(screen.getByRole("table", { name: msg("lote.por_modalidad") })).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: msg("lote.fuera") })).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 3, name: "Sorteo N.º 3420" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 3, name: "Sorteo N.º 3420" })).toBeTruthy();
     expect(container.textContent).toContain("Observado: x");
     expect(screen.getByRole("heading", { level: 2, name: msg("lote.advertencias") })).toBeTruthy();
   });

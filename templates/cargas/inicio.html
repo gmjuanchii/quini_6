@@ -7,35 +7,37 @@ formulario de subida (SelectorArchivos + "Revisar archivos" / "Revisando…"), "
 {% endcomment %}
 {% block titulo %}{% msg "carga.titulo" %}{% endblock %}
 {% block contenido %}
-{% ruta_navegacion "adm.titulo" "/administracion/" "adm.opcion_sorteos" "/administracion/concursos/" "carga.titulo" %}
-<h1>{% msg "carga.titulo" %}</h1>
-<form method="post" action="{% accion_formulario %}" enctype="multipart/form-data" class="my-4 grid max-w-2xl gap-4 rounded-card border border-border bg-surface p-4 shadow-1 sm:p-6" novalidate data-validar-formulario data-trabajando>
+{# [005] T081: PageHeader (ruta, "← Administrar sorteos" y h1) y el pie común del formulario. #}
+{% encabezado_pagina "adm.titulo" "/administracion/" "adm.opcion_sorteos" "/administracion/concursos/" "carga.titulo" %}
+<form method="post" action="{% accion_formulario %}" enctype="multipart/form-data" class="my-4 grid max-w-2xl gap-4 rounded-card border border-border bg-surface p-4 sm:p-6" novalidate data-validar-formulario data-trabajando>
   {% csrf_token %}{% campo_idempotencia %}
   {% include "ui/_selector_archivos.html" with campo=form.archivos limites=limites %}
-  <div>{% msg "carga.revisar" as texto %}{% msg "form.trabajando_revisar" as trabajando %}{% include "ui/_boton.html" with texto=texto texto_trabajando=trabajando %}</div>
+  {% include "ui/_acciones_formulario.html" with texto="carga.revisar" trabajando="form.trabajando_revisar" %}
 </form>
 
 <section class="my-6 flex flex-col gap-2" aria-labelledby="cargar-a-mano">
   <h2 id="cargar-a-mano" class="m-0">{% msg "carga.manual" %}</h2>
   <p class="m-0 text-muted-foreground">{% msg "carga.manual_ayuda" %}</p>
-  <p class="m-0"><a href="/administracion/concursos/nuevo/" class="{% clases 'boton' variante='secundario' %}">{% msg "carga.manual" %}</a></p>
+  <p class="m-0"><a data-variante="secundario" href="/administracion/concursos/nuevo/" class="{% clases 'boton' variante='secundario' %}">{% msg "carga.manual" %}</a></p>
 </section>
 
 <section class="my-6 flex flex-col gap-3" aria-labelledby="cargas-anteriores">
   <h2 id="cargas-anteriores" class="m-0">{% msg "carga.anteriores" %}</h2>
   {% if cargas.elementos %}
-    <div class="overflow-x-auto rounded-card border border-border bg-surface shadow-1 max-md:overflow-visible max-md:border-0 max-md:bg-transparent max-md:shadow-none">
+    {# [005] T099, RN-04: variante sin filtros del listado: la barra solo con el total. #}
+    {% msg_cantidad "carga.rango" cargas.total desde=cargas.desde hasta=cargas.hasta total=cargas.total as t_rango %}{% include "ui/_barra_resultados.html" with rango=t_rango only %}
+    <div class="overflow-x-auto rounded-card border border-border bg-surface max-md:overflow-visible max-md:border-0 max-md:bg-transparent max-md:shadow-none">
     <table class="apilable">
       <caption class="visualmente-oculto">{% msg "carga.anteriores" %}</caption>
-      <thead><tr><th scope="col" class="px-3 py-2 text-left">{% msg "rot.fecha_y_hora" %}</th><th scope="col" class="px-3 py-2 text-left">{% msg "rot.ejecutada_por" %}</th><th scope="col" class="px-3 py-2 text-left">{% msg "rot.resultado" %}</th></tr></thead>
+      {# [005] RN-06, T099: tipo de cada columna; la fecha (primer dato) es el enlace al detalle. #}<thead><tr><th scope="col" class="{% clases 'columna' 'fecha' %}">{% msg "rot.fecha_y_hora" %}</th><th scope="col" class="{% clases 'columna' 'texto' %}">{% msg "rot.ejecutada_por" %}</th><th scope="col" class="{% clases 'columna' 'texto' %}">{% msg "rot.resultado" %}</th></tr></thead>
       <tbody>
         {% for c in cargas.elementos %}
           <tr>
-            <td data-rotulo="{% msg 'rot.fecha_y_hora' %}" class="cifras whitespace-nowrap align-top"><a href="/administracion/cargas/{{ c.pk }}/" class="font-semibold text-primary">{{ c.creada_en|fecha_hora_ar }}</a></td>
-            <td data-rotulo="{% msg 'rot.ejecutada_por' %}" class="align-top break-all">{{ c.creada_por.email }}</td>
-            <td data-rotulo="{% msg 'rot.resultado' %}" class="align-top">
+            <td data-tipo="fecha" data-rotulo="{% msg 'rot.fecha_y_hora' %}" class="{% clases 'columna' 'fecha' extra='whitespace-nowrap align-top' %}"><a href="/administracion/cargas/{{ c.pk }}/" class="inline-flex min-h-6 items-center font-semibold text-primary">{{ c.creada_en|fecha_hora_ar }}</a></td>
+            <td data-rotulo="{% msg 'rot.ejecutada_por' %}" class="{% clases 'columna' 'texto' extra='align-top contenido-usuario' %}">{{ c.creada_por.email }}</td>
+            <td data-rotulo="{% msg 'rot.resultado' %}" class="{% clases 'columna' 'texto' extra='align-top' %}">
               <ul class="m-0 flex list-none flex-col gap-1 p-0">
-                {% for a in c.lista_archivos %}<li class="flex flex-wrap items-center gap-2"><span class="break-all">{{ a.nombre }}</span><span class="{% clases 'insignia' variante=a.insignia.variante %}">{% icono a.insignia.icono clase="size-4 shrink-0" %}<span>{{ a.insignia.texto }}</span></span></li>{% endfor %}
+                {% for a in c.lista_archivos %}<li class="flex flex-wrap items-center gap-2"><span class="contenido-usuario">{{ a.nombre }}</span><span class="{% clases 'insignia' variante=a.insignia.variante %}">{% icono a.insignia.icono clase="size-4 shrink-0" %}<span>{{ a.insignia.texto }}</span></span></li>{% endfor %}
               </ul>
             </td>
           </tr>
@@ -46,7 +48,8 @@ formulario de subida (SelectorArchivos + "Revisar archivos" / "Revisando…"), "
     {% include "ui/_paginacion.html" with pagina=cargas parametros=request.GET %}
   {% else %}
     {% msg "carga.sin_cargas" as titulo_vacio %}
-    {% include "ui/_estado_vacio.html" with variante="sin_datos" icono="list-ordered" titulo=titulo_vacio %}
+    {# [005] AC-6.9, T099: dentro de su sección (h3) y con el icono de la carga. #}
+    {% include "ui/_estado_vacio.html" with variante="sin_datos" icono="upload" titulo=titulo_vacio nivel=3 %}
   {% endif %}
 </section>
 {% endblock %}

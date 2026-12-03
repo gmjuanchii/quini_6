@@ -1,15 +1,25 @@
-{% load ui %}{% comment %}
-SelectorArchivos ([004] FR-006, AC-1.1, AC-1.11, AC-1.13, contracts/componentes.md § 1). El campo
-<input type="file" name="archivos" multiple accept=".csv,text/csv"> con su etiqueta, ayuda y error
-(ui/_campo vía _campo.html). Sin scripts, el control nativo del navegador. Con scripts
-(static/js/selector-archivos.js): la lista "Archivos elegidos" con nombre y tamaño en una región
-aria-live="polite" y la validación previa de los límites con los mismos textos que repite el
-servidor, sin subir nada. Mismo marcado que frontend/src/components/selector-archivos.tsx.
-Parámetros: campo (BoundField "archivos") y limites ({archivos, bytes_archivo, bytes_lote}).
-{% endcomment %}<div data-selector-archivos data-max-archivos="{{ limites.archivos }}" data-max-bytes-archivo="{{ limites.bytes_archivo }}" data-max-bytes-lote="{{ limites.bytes_lote }}" data-msg-archivo="{% msg 'carga.archivo_excedido' nombre='{nombre}' %}" data-msg-lote="{% msg 'carga.lote_excedido' %}" class="flex flex-col gap-3">
-  {% include "_campo.html" with campo=campo %}
+{% load formularios ui %}{% comment %}
+SelectorArchivos ([004] FR-006, AC-1.1, AC-1.11, AC-1.13, contracts/componentes.md § 1; [005] AC-4.3,
+UX-FOR-04, R-22, T081): el <label> envuelve rótulo, ayuda y el control nativo
+<input type="file" name="archivos" multiple accept=".csv,text/csv"> y dibuja un área con borde
+punteado; el botón del navegador ("Elegir archivos") tiene el aspecto del botón secundario
+(ui/dominio.css). El control se nombra con el rótulo (aria-labelledby) y se describe con la ayuda y el
+error. Sin scripts, el control nativo. Con scripts (static/js/selector-archivos.js): la lista
+"Archivos elegidos" con nombre y tamaño en una región aria-live="polite" y la validación previa de
+los límites con los mismos textos que repite el servidor, sin subir nada. Mismo marcado que
+frontend/src/components/selector-archivos.tsx. Parámetros: campo (BoundField "archivos") y limites
+({archivos, bytes_archivo, bytes_lote}).
+{% endcomment %}{% with id=campo.auto_id %}<div data-selector-archivos data-max-archivos="{{ limites.archivos }}" data-max-bytes-archivo="{{ limites.bytes_archivo }}" data-max-bytes-lote="{{ limites.bytes_lote }}" data-msg-archivo="{% msg 'carga.archivo_excedido' nombre='{nombre}' %}" data-msg-lote="{% msg 'carga.lote_excedido' %}" class="flex flex-col gap-3">
+  <div class="campo flex flex-col gap-1.5{% if campo.errors %} campo--error{% endif %}" data-campo="{{ campo.html_name }}">
+    <label for="{{ campo.id_for_label }}" class="selector-archivos">
+      <span class="font-medium" id="{{ id }}_rotulo">{{ campo.label }}</span>
+      {% if campo.help_text %}<span class="ayuda text-sm text-muted-foreground" id="{{ id }}_ayuda">{{ campo.help_text }}</span>{% endif %}
+      {% with rotulo=id|add:"_rotulo" %}{{ campo|widget_accesible:rotulo }}{% endwith %}
+    </label>
+    <p class="error flex items-start gap-1.5 text-sm font-medium text-danger-text" id="{{ id }}_error"{% if not campo.errors %} hidden{% endif %}>{% icono "circle-x" clase="mt-0.5 size-4 shrink-0" %}<span data-texto-error>{{ campo.errors|join:" " }}</span></p>
+  </div>
   <div data-archivos-elegidos aria-live="polite" class="text-sm">
     <p class="m-0 font-medium" hidden data-titulo-elegidos>{% msg "carga.elegidos" %}</p>
     <ul class="m-0 flex list-none flex-col gap-1 p-0" data-lista-elegidos></ul>
   </div>
-</div>
+</div>{% endwith %}

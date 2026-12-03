@@ -4,8 +4,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { BackLink } from "@/components/back-link";
-import { RutaNavegacion } from "@/components/ruta-navegacion";
+import { PageHeader } from "@/components/page-header";
 import { msg } from "@/lib/mensajes";
 import { rutaActual } from "@/lib/sesion";
 
@@ -22,7 +21,7 @@ export default async function ModificarSorteo({ params }: { params: Promise<{ nu
   if (!datos) notFound();
   return (
     <>
-      <RutaNavegacion
+      <PageHeader
         niveles={[
           { texto: msg("adm.titulo"), href: "/administracion/" },
           { texto: msg("adm.opcion_sorteos"), href: "/administracion/concursos/" },
@@ -30,9 +29,7 @@ export default async function ModificarSorteo({ params }: { params: Promise<{ nu
           { texto: msg("rot.adm_modificar_sorteo") },
         ]}
       />
-      <BackLink href={`${BASE}/`} texto={msg("nav.volver_sorteos")} />
-      <h1>{msg("rot.adm_modificar_titulo", { numero })}</h1>
-      <p className="ayuda">{msg("admin.ayuda_modalidades")}</p>
+      <p className="ayuda m-0">{msg("admin.ayuda_modalidades")}</p>
       <FormularioDjango
         accion={enviarAdmin.bind(null, {
           metodo: "PUT",
@@ -45,6 +42,8 @@ export default async function ModificarSorteo({ params }: { params: Promise<{ nu
         cancelar={`${BASE}/${numero}/`}
         csrf={await tokenCsrf()}
         siguiente={await rutaActual()}
+        className="w-full max-w-formulario"
+        avisoCambios
       />
     </>
   );

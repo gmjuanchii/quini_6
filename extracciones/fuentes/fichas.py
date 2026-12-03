@@ -120,4 +120,3 @@ def obtener_fichas(urls_base: dict[str, str | None] | None = None) -> dict[Fuent
         reemplazo = urls_base.get(fuente.value)
         fichas[fuente] = replace(ficha, url_base=reemplazo) if reemplazo else ficha
     return fichas
-

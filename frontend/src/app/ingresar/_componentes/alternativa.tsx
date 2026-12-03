@@ -20,7 +20,11 @@ export function Alternativa({ texto, href }: { texto: string; href: string }) {
       className="mt-6 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-muted-foreground"
     >
       {pregunta}{" "}
-      <Link href={href} className={boton({ variante: "secundario", tamano: "sm" })}>
+      <Link
+        data-variante="secundario"
+        href={href}
+        className={boton({ variante: "secundario", tamano: "sm" })}
+      >
         {accion}
       </Link>
     </p>

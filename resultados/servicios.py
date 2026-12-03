@@ -526,7 +526,7 @@ def publicar(
         if bloqueantes:
             raise ErrorResultados([b.texto for b in bloqueantes])
         if advertencias and not advertencias_confirmadas:
-            raise ErrorResultados("Confirmá expresamente las advertencias antes de publicar.")
+            raise ErrorResultados(MENSAJES["admin.confirmar_advertencias"])  # [005] § 9
         if not cotejo_confirmado:
             raise ErrorResultados(COTEJO_FALTANTE)
         ahora = timezone.now()

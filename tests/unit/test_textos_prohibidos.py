@@ -19,6 +19,11 @@ VOSEO = re.compile(
     re.I,
 )
 SEGUNDA_PERSONA = re.compile(r"\b(tus?|te)\b", re.I)
+#: [005] AC-8.4, P-09, T130 (contracts/mensajes.md § 9): formas que interpelan al usuario; la
+#: interfaz usa la forma neutra ("Un dato vacío se registra…", "es necesario confirmar…").
+FORMA_NO_NEUTRA = re.compile(
+    r"\b(publiques|guardes|Dejá|Confirmá|Puede elegir|Ingrese|Elija|Escriba|Revise|Vuelva)\b"
+)
 CONCURSO = re.compile(r"\bconcursos?\b", re.I)
 EXTRACCION = re.compile(r"\bextracci[oó]n(es)?\b", re.I)
 #: "extracción" permitida: el nombre de la sección y los textos de estado de [002].
@@ -26,7 +31,9 @@ EXTRACCION_PERMITIDA = re.compile(
     r"extracci[oó]n(es)? hist[oó]rica|extracci[oó]n finalizada|extracci[oó]n en curso|"
     r"(la|una|otra|cada|esta|esa|de la|del|iniciar|eliminar) extracci[oó]n|"
     r"(hay|las) extracciones|extracciones (anteriores|terminadas)|"
-    r"extracci[oó]n del \{fecha_hora\}|extracci[oó]n del \d",
+    r"extracci[oó]n del \{fecha_hora\}|extracci[oó]n del \d|"
+    # [005] contracts/mensajes.md § 4 (aprobado el 30/11/2026): total del listado de extracciones.
+    r"extracciones \{desde\} a \{hasta\}|\b1 extracci[oó]n\b",
     re.I,
 )
 
@@ -38,7 +45,9 @@ EXCEPCIONES_PENDIENTES = {"obs.premio_extra_no_coincide"}
 
 def prohibidas(texto: str) -> list[str]:
     encontradas = [
-        m.group(0) for p in (VOSEO, SEGUNDA_PERSONA, CONCURSO) for m in p.finditer(texto)
+        m.group(0)
+        for p in (VOSEO, SEGUNDA_PERSONA, CONCURSO, FORMA_NO_NEUTRA)
+        for m in p.finditer(texto)
     ]
     limpio = EXTRACCION_PERMITIDA.sub(" ", texto)
     encontradas += [m.group(0) for m in EXTRACCION.finditer(limpio)]
@@ -75,3 +84,14 @@ def test_ac_11_1_scripts_sin_formas_prohibidas():
         if encontradas:
             apariciones[ruta.name] = encontradas
     assert apariciones == {}
+
+
+def test_005_formas_no_neutras():
+    """[005] AC-8.4, T130: la forma neutra también en los textos de ``resultados/servicios.py``."""
+    from pathlib import Path
+
+    assert prohibidas("Ingrese un número de sorteo válido.") == ["Ingrese"]
+    assert prohibidas("Lo que se guarde queda en Borrador") == []
+    servicios = Path(__file__).resolve().parents[2] / "resultados" / "servicios.py"
+    cadenas = re.findall(r'"([^"\n]{12,})"', servicios.read_text(encoding="utf-8"))
+    assert [c for c in cadenas if FORMA_NO_NEUTRA.search(c)] == []

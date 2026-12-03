@@ -6,11 +6,15 @@
  * Con scripts: la lista "Archivos elegidos" (nombre y tamaño) en una región `aria-live="polite"` y la
  * validación previa de los límites con los textos del catálogo, sin subir nada; al enviar con un
  * límite excedido, el envío se corta y el foco vuelve al campo. Django repite todo (R-13).
+ * [005] AC-4.3, R-22, T081: el `<label>` envuelve rótulo, ayuda y control y dibuja un área con
+ * borde punteado (`.selector-archivos` de ui/dominio.css); el control se nombra con el rótulo.
  */
 import { useEffect, useRef, useState } from "react";
 
-import { Field } from "@/components/field";
+import { idsDe } from "@/components/field";
+import { Icono } from "@/components/icono";
 import { msg } from "@/lib/mensajes";
+import { cn } from "@/lib/utils";
 
 export type LimitesCarga = { archivos: number; bytes_archivo: number; bytes_lote: number };
 
@@ -37,6 +41,8 @@ export function validarArchivos(
   return grande ? msg("carga.archivo_excedido", { nombre: grande.name }) : "";
 }
 
+const AYUDA = msg("carga.archivos_ayuda");
+
 export function SelectorArchivos({
   id = "id_archivos",
   limites,
@@ -50,6 +56,7 @@ export function SelectorArchivos({
   const campo = useRef<HTMLInputElement>(null);
   const [elegidos, setElegidos] = useState<{ name: string; size: number }[]>([]);
   const [previo, setPrevio] = useState("");
+  const mensajeError = previo || error || "";
 
   useEffect(() => {
     const formulario = campo.current?.form;
@@ -75,26 +82,43 @@ export function SelectorArchivos({
       data-max-bytes-lote={limites.bytes_lote}
       className="flex flex-col gap-3"
     >
-      <Field
-        id={id}
-        etiqueta={msg("carga.archivos")}
-        ayuda={msg("carga.archivos_ayuda")}
-        error={previo || error}
+      <div
+        className={cn("campo flex flex-col gap-1.5", mensajeError && "campo--error")}
+        data-campo="archivos"
       >
-        <input
-          ref={campo}
-          type="file"
-          name="archivos"
-          multiple
-          accept=".csv,text/csv"
-          className="control"
-          onChange={(e) => {
-            const archivos = Array.from(e.currentTarget.files ?? []);
-            setElegidos(archivos.map((a) => ({ name: a.name, size: a.size })));
-            setPrevio(validarArchivos(archivos, limites));
-          }}
-        />
-      </Field>
+        <label htmlFor={id} className="selector-archivos">
+          <span className="font-medium" id={`${id}_rotulo`}>
+            {msg("carga.archivos")}
+          </span>
+          <span className="ayuda text-sm text-muted-foreground" id={`${id}_ayuda`}>
+            {AYUDA}
+          </span>
+          <input
+            ref={campo}
+            id={id}
+            type="file"
+            name="archivos"
+            multiple
+            accept=".csv,text/csv"
+            aria-labelledby={`${id}_rotulo`}
+            aria-describedby={idsDe(id, AYUDA, mensajeError || undefined)}
+            aria-invalid={mensajeError ? true : undefined}
+            onChange={(e) => {
+              const archivos = Array.from(e.currentTarget.files ?? []);
+              setElegidos(archivos.map((a) => ({ name: a.name, size: a.size })));
+              setPrevio(validarArchivos(archivos, limites));
+            }}
+          />
+        </label>
+        <p
+          id={`${id}_error`}
+          className="error flex items-start gap-1.5 text-sm font-medium text-danger-text"
+          hidden={!mensajeError}
+        >
+          <Icono nombre="circle-x" className="mt-0.5 size-4 shrink-0" />
+          <span data-texto-error="">{mensajeError}</span>
+        </p>
+      </div>
       <div data-archivos-elegidos="" aria-live="polite" className="text-sm">
         <p className="m-0 font-medium" hidden={elegidos.length === 0} data-titulo-elegidos="">
           {msg("carga.elegidos")}

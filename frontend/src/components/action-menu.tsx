@@ -117,6 +117,9 @@ export function ActionMenu({ nombre, opciones }: { nombre: string; opciones: Opc
     }
   };
 
+  // [005] AC-5.6: sin opciones no se dibuja el ⋮ (después de los hooks, que siempre corren).
+  if (opciones.length === 0) return null;
+
   return (
     <details
       ref={detalles}
@@ -131,12 +134,14 @@ export function ActionMenu({ nombre, opciones }: { nombre: string; opciones: Opc
       }}
     >
       <summary
+        data-variante="fantasma"
         ref={disparador}
         aria-label={nombre}
         title={nombre}
         className={cn(
           boton({ variante: "fantasma" }),
-          "min-w-control cursor-pointer list-none px-2 [&::-webkit-details-marker]:hidden",
+          // [005] SC-003: 36 px desde 768 px (ui/patrones.md § 1, `sm`); 44 px en el teléfono.
+          "min-w-control cursor-pointer list-none px-2 md:min-h-9 md:min-w-9 [&::-webkit-details-marker]:hidden",
         )}
       >
         <Icono nombre="ellipsis-vertical" />

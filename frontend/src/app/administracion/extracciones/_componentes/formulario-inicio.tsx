@@ -11,6 +11,7 @@
 import Link from "next/link";
 import { startTransition, useActionState, useState } from "react";
 
+import { AccionesFormulario } from "@/components/acciones-formulario";
 import { BotonEnviar } from "@/components/boton-enviar";
 import { Callout } from "@/components/callout";
 import { DateRangePicker, type AtajoPeriodo } from "@/components/date-range-picker";
@@ -18,7 +19,7 @@ import { SesionVencida } from "@/components/sesion-vencida";
 import { useSinConexion } from "@/components/sin-conexion";
 import { ESTADO_INICIAL } from "@/lib/acciones-estado";
 import { validarPeriodo, type ErroresPeriodo, type Periodo } from "@/lib/esquemas/periodo";
-import { msg } from "@/lib/mensajes";
+import { msg, msgCantidad } from "@/lib/mensajes";
 
 import { iniciarExtraccion } from "../acciones";
 
@@ -102,7 +103,11 @@ export function FormularioInicio({
         <input type="hidden" name="clave_idempotencia" value={clave} />
         {aviso}
         {conErrores > 0 && (
-          <Callout variante="danger" rol="alert" texto={msg("form.no_avanza", { n: conErrores })} />
+          <Callout
+            variante="danger"
+            rol="alert"
+            texto={msgCantidad("form.no_avanza", conErrores)}
+          />
         )}
         {general && (
           <Callout variante={estado.existente ? "warning" : "danger"} rol="alert" texto={general}>
@@ -135,11 +140,12 @@ export function FormularioInicio({
           hrefAtajo={(c) => hrefAtajo[c] ?? `?atajo=${c}`}
           alCompletar={() => setErrores(validarPeriodo(leer(), { max }))}
         />
-        <div>
+        {/* [005] T082, UX-ACC-03: pie común (la acción a todo el ancho a 360 px). */}
+        <AccionesFormulario>
           <BotonEnviar trabajando={enviando} textoTrabajando={msg("ext.boton_iniciar_trabajando")}>
             {msg("ext.boton_iniciar")}
           </BotonEnviar>
-        </div>
+        </AccionesFormulario>
       </form>
     </>
   );

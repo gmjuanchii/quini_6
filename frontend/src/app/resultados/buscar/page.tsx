@@ -7,9 +7,11 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { apiServidor } from "@/api/servidor";
-import { BackLink } from "@/components/back-link";
 import { Callout } from "@/components/callout";
 import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
+import { SeccionDetalle } from "@/components/seccion-detalle";
+import { fecha as formatoFecha } from "@/lib/formato";
 import { msg } from "@/lib/mensajes";
 
 import { BusquedaForm, ListadoSorteos } from "../_componentes/resultados";
@@ -39,30 +41,59 @@ export default async function Buscar({
   const errorCampo = problema.errores?.[0];
   // Como Django: el número inválido es un aviso general; la fecha, además, junto al campo.
   const general = errorCampo?.campo === "numero" ? errorCampo.mensaje : problema.detail;
+  // [005] AC-7.2, T124: el estado vacío nombra lo buscado (como views_publicas.buscar).
+  const sinCoincidencias = data?.mensaje
+    ? numero
+      ? {
+          titulo: msg("busqueda.sin_sorteo", { N: Number(numero) }),
+          explicacion: msg("busqueda.sin_sorteo_explicacion"),
+        }
+      : {
+          titulo: msg("busqueda.sin_fecha", { fecha: fechaVisible(fecha) }),
+          explicacion: msg("busqueda.sin_fecha_explicacion"),
+        }
+    : null;
+  // [005] HU-07, T124 (ui/patrones.md § 5.1), como templates/resultados/busqueda.html.
   return (
     <>
-      <BackLink href="/resultados/" texto={msg("nav.volver_sorteos")} />
-      <h1>{msg("rot.buscar_sorteos")}</h1>
-      {general && <Callout variante="danger" rol="alert" texto={general} />}
-      {data?.mensaje && (
-        <EmptyState
-          variante="sin_resultados"
-          titulo={msg("vacio.filtro.titulo")}
-          explicacion={data.mensaje}
-          limpiarHref="/resultados/"
-        />
-      )}
-      {data && data.elementos.length > 0 && (
-        <>
-          <h2>{msg("rot.sorteos_del", { fecha })}</h2>
-          <ListadoSorteos sorteos={data.elementos} />
-        </>
-      )}
+      <PageHeader
+        conRuta={false}
+        niveles={[
+          { texto: msg("nav.resultados"), href: "/resultados/" },
+          { texto: msg("rot.buscar_sorteos") },
+        ]}
+      />
+      {general ? <Callout variante="danger" rol="alert" texto={general} /> : null}
       <BusquedaForm
         numero={numero}
         fechaBuscada={fecha}
         errorFecha={errorCampo?.campo === "fecha" ? errorCampo.mensaje : undefined}
       />
+      {sinCoincidencias ? (
+        <div className="mt-6">
+          <EmptyState
+            variante="sin_resultados"
+            icono="list-ordered"
+            titulo={sinCoincidencias.titulo}
+            explicacion={sinCoincidencias.explicacion}
+            limpiarHref="/resultados/"
+            limpiarTexto={msg("busqueda.ver_todos")}
+          />
+        </div>
+      ) : null}
+      {data && data.elementos.length > 0 ? (
+        <SeccionDetalle
+          id="titulo-resultados-busqueda"
+          titulo={msg("rot.sorteos_del", { fecha: fechaVisible(fecha) })}
+        >
+          <ListadoSorteos sorteos={data.elementos} />
+        </SeccionDetalle>
+      ) : null}
     </>
   );
+}
+
+/** "AAAA-MM-DD" (el calendario sin scripts) o "dd/mm/aaaa", como dd/mm/aaaa. */
+function fechaVisible(valor: string): string {
+  return /^\d{4}-\d{2}-\d{2}$/.test(valor) ? formatoFecha(valor) : valor;
 }

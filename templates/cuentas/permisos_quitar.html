@@ -1,22 +1,13 @@
 {% extends "base.html" %}
 {% load ui %}
 {% comment %}
-[004] "Quitar permiso" (contracts/componentes.md § 3, AC-4.4): la pregunta con el correo afectado, su
-ayuda, "Quitar permiso" (peligro, "Quitando…") y "Cancelar" (vuelve a "Administrar permisos"), como
-la eliminación de extracciones de [002]. Funciona sin scripts.
+[004] "Quitar permiso" (contracts/componentes.md § 3, AC-4.4); [005] HU-03, T067 (ui/patrones.md
+§ 3.5): ruta, "Volver" a "Administrar permisos" (UX-NAV-04) y la Confirmacion con el correo afectado
+("Quitar permiso" destructivo con icono, "Quitando…"). Con scripts, el diálogo del menú ⋮ muestra
+solo la Confirmacion (_quitar_contenido). Funciona sin scripts.
 {% endcomment %}
 {% block titulo %}{% msg "permisos.quitar" %}{% endblock %}
 {% block contenido %}
-{% ruta_navegacion "adm.titulo" "/administracion/" "permisos.titulo" "/administracion/permisos/" "permisos.quitar" %}
-<section class="mx-auto mt-4 max-w-formulario rounded-card bg-surface p-6 shadow-1" role="alertdialog" aria-labelledby="dialogo-titulo" aria-describedby="dialogo-texto">
-  <div class="flex flex-col gap-4" data-confirmacion>
-    <h1 id="dialogo-titulo" class="text-2xl font-semibold">{% msg "permisos.confirmar_quitar" correo=cuenta.email %}</h1>
-    <p id="dialogo-texto">{% msg "permisos.confirmar_quitar_ayuda" %}</p>
-    <form method="post" action="{% accion_formulario "/administracion/permisos/" cuenta.pk "/quitar/" %}" class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end" novalidate data-validar-formulario data-trabajando>
-      {% csrf_token %}{% campo_idempotencia %}
-      <a href="/administracion/permisos/" data-cancelar autofocus class="{% clases 'boton' variante='secundario' %}">{% msg "ext.cancelar" %}</a>
-      {% msg "permisos.quitar" as texto %}{% msg "form.trabajando_quitar" as trabajando %}{% include "ui/_boton.html" with texto=texto variante="destructivo" texto_trabajando=trabajando %}
-    </form>
-  </div>
-</section>
+{% encabezado_pagina niveles con_titulo=False %}
+{% include "cuentas/_quitar_contenido.html" %}
 {% endblock %}

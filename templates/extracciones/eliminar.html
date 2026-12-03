@@ -1,10 +1,12 @@
 {% extends "base.html" %}
-{% load formato_ar ui %}
+{% load ui %}
+{% comment %}
+Eliminar extracción, página aparte ([002] AC-1.18; [003] AC-2.3; [005] HU-03, T066, ui/patrones.md
+§ 3.5): ruta hasta el detalle de la extracción, "Volver" a él y la Confirmacion (h1 con la pregunta,
+UX-NAV-03). Con scripts, el diálogo del listado muestra solo la Confirmacion (_eliminar_contenido).
+{% endcomment %}
 {% block titulo %}{% msg "ext.eliminar_titulo" %}{% endblock %}
 {% block contenido %}
-{% ruta_navegacion "adm.titulo" "/administracion/" "adm.opcion_sorteos" "/administracion/concursos/" "adm.extraer" "/administracion/extracciones/" "ext.eliminar_titulo" %}
-{% msg "nav.volver_extracciones" as t %}{% include "ui/_volver.html" with href="/administracion/extracciones/" texto=t %}
-<section class="mx-auto mt-4 max-w-formulario rounded-card bg-surface p-6 shadow-1" role="alertdialog" aria-labelledby="dialogo-titulo" aria-describedby="dialogo-texto">
-  {% include "extracciones/_eliminar_contenido.html" %}
-</section>
+{% encabezado_pagina niveles con_titulo=False %}
+{% include "extracciones/_eliminar_contenido.html" %}
 {% endblock %}

@@ -60,9 +60,12 @@ test("revisar, confirmar y ver el resumen final (AC-1.1 a AC-1.4, AC-1.8, AC-1.1
   await expect(resumen("encabezado-roto.csv").getByText(msg("carga.motivo_encabezado"))).toBeVisible();
   await accesible(page, info);
 
-  // AC-1.10: reenviar la confirmación no repite la carga.
+  // AC-1.10: al volver atrás no queda ninguna confirmación para repetir. (Django vuelve a la misma
+  // dirección; Next.js reemplaza esa entrada del historial y vuelve a la lista.)
   await page.goBack();
-  await expect(page).toHaveURL(url);
+  await expect(page).toHaveURL(/\/administracion\/cargas\/(\d+\/)?$/);
+  await page.goto(url);
+  await expect(page.getByRole("button", { name: msg("carga.confirmar") })).toHaveCount(0);
 });
 
 test("el botón muestra el estado de trabajo al hacer clic (NFR-004)", async ({ page }, info) => {

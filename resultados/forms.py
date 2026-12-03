@@ -125,7 +125,7 @@ class NumerosForm(_FuenteMixin):
         super().__init__(*args, **kwargs)
         for i in range(1, 7):
             self.fields[f"n{i}"] = forms.CharField(
-                label=f"Número {i}",
+                label=mensaje("adm.numero_posicion", n=i),  # [005] AC-4.1: "1" a "6"
                 required=False,
                 max_length=3,
                 widget=forms.TextInput(

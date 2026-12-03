@@ -69,10 +69,12 @@ test("ingresar y abrir el detalle de una extracción solo con el teclado (SC-005
   await page.keyboard.type(contrasena);
   await page.keyboard.press("Enter");
   await page.waitForURL(/\/administracion\/extracciones\/$/);
-  const enlace = page.locator("tbody tr[id^=fila-] [data-enlace-fila]").first();
+  // [005] AC-5.6: la fecha (primer dato) es el enlace al detalle.
+  const enlace = page.locator("tbody tr[id^=fila-] td:first-child a").first();
   await enlace.focus();
-  await expect(enlace).toBeVisible(); // "Ver detalle →" aparece al recibir el foco
+  await expect(enlace).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/administracion\/extracciones\/\d+\/$/);
-  await expect(page.getByRole("link", { name: msg("nav.volver_extracciones").replace("← ", "") })).toBeVisible();
+  // [005] RN-08: la ruta también enlaza el listado; "Volver" es el enlace con data-volver.
+  await expect(page.locator("main a[data-volver]")).toHaveText(msg("nav.volver_extracciones").replace("← ", ""));
 });

@@ -10,6 +10,8 @@
 import Link from "next/link";
 import { useActionState } from "react";
 
+import { AccionesFormulario } from "@/components/acciones-formulario";
+import { AvisoCambios } from "@/components/aviso-cambios";
 import { BotonEnviar } from "@/components/boton-enviar";
 import { Callout } from "@/components/callout";
 import { DateField } from "@/components/date-field";
@@ -51,9 +53,12 @@ function ErrorCampo({ id, errores }: { id: string; errores: string[] }) {
 export function CampoDjango({
   campo,
   prefijo = "id",
+  inputMode,
 }: {
   campo: CampoFormulario;
   prefijo?: string;
+  /** Teclado del teléfono (ui/patrones.md § 3.3): `numeric` en los números sorteados. */
+  inputMode?: "numeric" | "decimal";
 }) {
   const id = `${prefijo}_${campo.nombre}`;
   const errores = campo.errores ?? [];
@@ -102,11 +107,7 @@ export function CampoDjango({
             {o.texto}
           </label>
         ))}
-        {errores.length > 0 && (
-          <p className="error" id={`${campo.nombre}_error`}>
-            {errores.join(" ")}
-          </p>
-        )}
+        {errores.length > 0 && <ErrorCampo id={campo.nombre} errores={errores} />}
       </fieldset>
     );
   }
@@ -144,7 +145,7 @@ export function CampoDjango({
       ) : campo.tipo === "textarea" ? (
         <textarea rows={2} {...comunes} />
       ) : (
-        <input type="text" autoComplete="off" {...comunes} />
+        <input type="text" autoComplete="off" inputMode={inputMode} {...comunes} />
       )}
       <ErrorCampo id={id} errores={errores} />
     </div>
@@ -166,6 +167,7 @@ export function FormularioDjango({
   advertencias = [],
   ayudaFinal,
   prefijo = "id",
+  avisoCambios = false,
 }: {
   accion: Accion;
   formulario: Formulario;
@@ -185,11 +187,68 @@ export function FormularioDjango({
   ayudaFinal?: string;
   /** Prefijo de los `id` de los campos: único si hay varios formularios en la página. */
   prefijo?: string;
+  /** [005] AC-4.7: avisa de los cambios sin guardar (formularios que editan datos). */
+  avisoCambios?: boolean;
 }) {
   const [estado, enviar, enviando] = useActionState(accion, ESTADO_ADMIN_INICIAL);
   const { formulario: refFormulario, cortarSiSinConexion, aviso } = useSinConexion();
-  const actual = estado.formulario ?? formulario;
+  // [005] AC-4.2: sin el formulario de la respuesta, sus errores por campo van al mostrado.
+  const actual =
+    estado.formulario ??
+    (estado.porCampo && Object.keys(estado.porCampo).length > 0
+      ? {
+          ...formulario,
+          campos: formulario.campos.map((c) => ({
+            ...c,
+            errores: estado.porCampo?.[c.nombre] ?? c.errores,
+          })),
+        }
+      : formulario);
   const generales = [...(estado.formulario?.errores ?? []), ...estado.generales].filter(Boolean);
+  const formularioHtml = (
+    <form
+      ref={refFormulario}
+      action={enviar}
+      onSubmit={cortarSiSinConexion}
+      noValidate
+      className={cn(
+        "my-4 grid gap-4 rounded-card border border-border bg-surface p-4 sm:p-6",
+        // twMerge no reconoce los anchos propios (max-w-formulario): el de omisión, solo sin otro.
+        className ?? "max-w-xl",
+      )}
+    >
+      {clave && <input type="hidden" name="clave_idempotencia" value={clave} />}
+      {aviso}
+      {generales.length > 0 && (
+        <Callout variante="danger" rol="alert">
+          {estado.existente ? (
+            <p className="m-0">
+              {generales[0]} <Link href={estado.existente.url}>{msg("rot.adm_ir_existente")}</Link>
+            </p>
+          ) : (
+            <ul>
+              {generales.map((g) => (
+                <li key={g}>{g}</li>
+              ))}
+            </ul>
+          )}
+        </Callout>
+      )}
+      <Campos
+        formulario={actual}
+        disposicion={disposicion}
+        advertencias={advertencias}
+        prefijo={prefijo}
+      />
+      {/* [005] RN-01, RN-02, T075: pie común ("Cancelar" secundario a la izquierda). */}
+      <AccionesFormulario cancelar={cancelar}>
+        <BotonEnviar variante={variante} trabajando={enviando} textoTrabajando={trabajando}>
+          {boton}
+        </BotonEnviar>
+      </AccionesFormulario>
+      {ayudaFinal && <p className="ayuda">{ayudaFinal}</p>}
+    </form>
+  );
   return (
     <>
       {estado.sesionVencida && (
@@ -199,48 +258,11 @@ export function FormularioDjango({
           csrf={csrf}
         />
       )}
-      <form
-        ref={refFormulario}
-        action={enviar}
-        onSubmit={cortarSiSinConexion}
-        noValidate
-        className={cn(
-          "my-4 grid max-w-xl gap-4 rounded-card border border-border bg-surface p-4 shadow-1 sm:p-6",
-          className,
-        )}
-      >
-        {clave && <input type="hidden" name="clave_idempotencia" value={clave} />}
-        {aviso}
-        {generales.length > 0 && (
-          <Callout variante="danger" rol="alert">
-            {estado.existente ? (
-              <p className="m-0">
-                {generales[0]}{" "}
-                <Link href={estado.existente.url}>{msg("rot.adm_ir_existente")}</Link>
-              </p>
-            ) : (
-              <ul>
-                {generales.map((g) => (
-                  <li key={g}>{g}</li>
-                ))}
-              </ul>
-            )}
-          </Callout>
-        )}
-        <Campos
-          formulario={actual}
-          disposicion={disposicion}
-          advertencias={advertencias}
-          prefijo={prefijo}
-        />
-        <div className="my-3 flex flex-wrap items-center gap-2">
-          <BotonEnviar variante={variante} trabajando={enviando} textoTrabajando={trabajando}>
-            {boton}
-          </BotonEnviar>
-          {cancelar && <Link href={cancelar}>{msg("rot.cancelar")}</Link>}
-        </div>
-        {ayudaFinal && <p className="ayuda">{ayudaFinal}</p>}
-      </form>
+      {avisoCambios ? (
+        <AvisoCambios mensaje={msg("form.salir_sin_guardar")}>{formularioHtml}</AvisoCambios>
+      ) : (
+        formularioHtml
+      )}
     </>
   );
 }
@@ -262,13 +284,16 @@ function Campos({
     const resto = formulario.campos.filter((c) => !/^n[1-6]$/.test(c.nombre));
     return (
       <>
-        <fieldset>
-          <legend>{msg("rot.adm_seis_numeros")}</legend>
-          <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
+        {/* [005] AC-4.1, T076: "Números sorteados" con rótulos "1" a "6", 3 columnas iguales a
+            360 px y 6 desde 768 px (como numeros.html). */}
+        <fieldset className="campo">
+          <legend>{msg("adm.numeros_leyenda")}</legend>
+          <p className="ayuda" id="numeros_ayuda">
+            {msg("rot.adm_seis_numeros")}
+          </p>
+          <div className="grid grid-cols-3 gap-3 md:grid-cols-6">
             {numeros.map((c) => (
-              <div key={c.nombre} className="w-18">
-                <CampoDjango campo={c} prefijo={prefijo} />
-              </div>
+              <CampoDjango key={c.nombre} campo={c} prefijo={prefijo} inputMode="numeric" />
             ))}
           </div>
         </fieldset>
@@ -289,7 +314,9 @@ function Campos({
     return (
       <>
         {ganadora && <CampoDjango campo={ganadora} prefijo={prefijo} />}
-        <table className="apilable">
+        {/* [005] AC-1.1, FR-001: tabla de captura; el campo va en un envoltorio .campo dentro de su
+            celda (un <td> con display:grid deja de ser celda, UX-FOR-01). */}
+        <table className="apilable captura">
           <caption>{msg("rot.adm_caption_premios")}</caption>
           <thead>
             <tr>
@@ -310,22 +337,23 @@ function Campos({
                   if (!c) return <td key={nombre} />;
                   const errores = c.errores ?? [];
                   return (
-                    <td
-                      key={nombre}
-                      data-rotulo={c.etiqueta}
-                      className={cn("campo", errores.length > 0 && "campo--error")}
-                    >
-                      <label htmlFor={`id_${nombre}`} className="visualmente-oculto">
-                        {f.nombre}: {c.etiqueta}
-                      </label>
-                      <input
-                        type="text"
-                        id={`id_${nombre}`}
-                        name={nombre}
-                        defaultValue={texto(c.valor)}
-                        autoComplete="off"
-                      />
-                      {errores.length > 0 && <p className="error">{errores.join(" ")}</p>}
+                    <td key={nombre}>
+                      <div className={cn("campo", errores.length > 0 && "campo--error")}>
+                        <label htmlFor={`id_${nombre}`}>
+                          {f.nombre}: {c.etiqueta}
+                        </label>
+                        <input
+                          type="text"
+                          id={`id_${nombre}`}
+                          name={nombre}
+                          defaultValue={texto(c.valor)}
+                          autoComplete="off"
+                          inputMode="decimal"
+                          aria-describedby={errores.length ? `id_${nombre}_error` : undefined}
+                          aria-invalid={errores.length ? true : undefined}
+                        />
+                        {errores.length > 0 && <ErrorCampo id={`id_${nombre}`} errores={errores} />}
+                      </div>
                     </td>
                   );
                 })}

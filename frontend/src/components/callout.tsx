@@ -40,7 +40,7 @@ export function Callout({
   return (
     <div className={cn(aviso({ variante }), className)} role={rol} id={id} {...datos}>
       <Icono nombre={ICONO[variante]} />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 [&>:last-child]:mb-0">
         {titulo && <p className="font-semibold">{titulo}</p>}
         {texto && <p data-texto-aviso="">{texto}</p>}
         {children}

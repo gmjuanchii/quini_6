@@ -73,10 +73,12 @@ function Button({
     variant || size
       ? buttonVariants({ variant, size, className })
       : cn(boton({ variante, tamano }), className);
+  // [005] R-12: los guiones E2E cuentan los principales visibles por su variante (RN-01).
+  const dataVariante = variant ? DESDE_SHADCN[variant] : (variante ?? "principal");
 
   if (asChild) {
     return (
-      <Comp data-slot="button" className={clases} {...props}>
+      <Comp data-slot="button" data-variante={dataVariante} className={clases} {...props}>
         {children}
       </Comp>
     );
@@ -85,6 +87,7 @@ function Button({
   return (
     <Comp
       data-slot="button"
+      data-variante={dataVariante}
       className={clases}
       disabled={disabled || trabajando}
       aria-busy={trabajando || undefined}

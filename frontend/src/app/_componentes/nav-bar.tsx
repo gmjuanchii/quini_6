@@ -3,7 +3,7 @@
  * mismo encabezado que `templates/base.html` (textos, iconos, variantes y orden), con la sección
  * activa marcada con `aria-current="page"`. Las secciones dependen del perfil que informa Django.
  */
-import { Logotipo } from "@/components/marca";
+import { EnlaceInicio } from "@/components/marca";
 import { boton } from "@/components/ui/variantes";
 import type { ClaveMensaje } from "@/lib/mensajes";
 import { msg } from "@/lib/mensajes";
@@ -37,7 +37,7 @@ const ADMINISTRACION: Seccion[] = [
 
 /** Mismas clases que `clase_enlace` de templates/base.html. */
 export const CLASE_ENLACE =
-  "flex min-h-control min-w-control items-center rounded-control px-3 font-medium text-foreground no-underline transition-colors hover:bg-muted active:bg-border aria-[current=page]:bg-info-soft aria-[current=page]:text-info-on-soft aria-[current=page]:shadow-[inset_0_-3px_0_var(--color-primary)]";
+  "flex min-h-control min-w-control items-center rounded-full border border-transparent px-3 font-medium whitespace-nowrap text-foreground no-underline transition-colors hover:bg-muted active:bg-border aria-[current=page]:border-border-input aria-[current=page]:bg-muted";
 
 export function NavBar({ sesion, ruta }: { sesion: Sesion; ruta: string }) {
   const secciones = [
@@ -48,24 +48,17 @@ export function NavBar({ sesion, ruta }: { sesion: Sesion; ruta: string }) {
   const rutaSinConsulta = ruta.split("?")[0] ?? "/";
 
   return (
-    <header className="encabezado-q border-b border-border bg-surface">
+    <header className="encabezado-q border-b border-border bg-background">
       <NavegacionMovil
-        logotipo={
-          // Enlace común (no `Link`): la dirección puede atenderla Django o Next.js según las
-          // rutas conmutadas (R-20); se navega con una carga completa, como entre aplicaciones.
-          // eslint-disable-next-line @next/next/no-html-link-for-pages
-          <a
-            href="/"
-            aria-label={msg("nav.logotipo")}
-            className="flex min-h-control items-center rounded-control text-primary no-underline"
-          >
-            <Logotipo className="h-8 w-auto" />
-          </a>
-        }
+        logotipo={<EnlaceInicio />}
         textoMenu={msg("nav.menu")}
         etiquetaNavegacion={msg("nav.principal")}
       >
-        <ul data-secciones="" className="flex flex-col gap-1 py-2 md:flex-row md:py-0" role="list">
+        <ul
+          data-secciones=""
+          className="flex flex-col gap-1 py-2 lg:flex-row lg:flex-wrap lg:py-0"
+          role="list"
+        >
           {secciones.map((s) => (
             <li key={s.href}>
               <a
@@ -78,15 +71,23 @@ export function NavBar({ sesion, ruta }: { sesion: Sesion; ruta: string }) {
             </li>
           ))}
         </ul>
-        <div className="flex flex-col gap-2 border-t border-border py-2 md:ml-auto md:flex-row md:items-center md:border-0 md:py-0">
+        <div className="flex flex-col gap-2 border-t border-border py-2 lg:ml-auto lg:flex-row lg:items-center lg:border-0 lg:py-0">
           {sesion.correo ? (
             <AccountMenu correo={sesion.correo} />
           ) : (
             <>
-              <a href="/ingresar/" className={boton({ variante: "fantasma" })}>
+              <a
+                data-variante="fantasma"
+                href="/ingresar/"
+                className={boton({ variante: "fantasma" })}
+              >
                 <span>{msg("nav.ingresar")}</span>
               </a>
-              <a href="/registrarse/" className={boton({ variante: "principal" })}>
+              <a
+                data-variante="principal"
+                href="/registrarse/"
+                className={boton({ variante: "principal" })}
+              >
                 <span>{msg("nav.crear_cuenta")}</span>
               </a>
             </>

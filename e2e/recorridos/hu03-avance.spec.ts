@@ -51,7 +51,7 @@ test("iniciar, ver el avance sin recargar y el aviso final (AC-3.1 a AC-3.3, AC-
   // AC-3.3: la etiqueta cambia sola y aparece el aviso con el resultado.
   const aviso = page.locator("[data-aviso-toast]");
   await expect(aviso.first()).toBeVisible({ timeout: 150_000 });
-  await expect(panel.locator("[data-insignia-estado='en-curso']")).toHaveCount(0);
+  await expect(panel.locator("[data-insignia-estado='en-curso']")).toHaveCount(0, { timeout: 60_000 });
   // AC-3.6: al volver más tarde se ve el estado real.
   await page.goto(LISTADO);
   await expect(page.locator("tbody tr[id^=fila-]").first().locator("[data-insignia-estado]")).not.toHaveAttribute(

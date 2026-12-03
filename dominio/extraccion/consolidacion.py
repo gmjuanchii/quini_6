@@ -47,7 +47,7 @@ from dominio.extraccion.tipos import (
 )
 from dominio.tipos import FECHA_VIGENCIA_REGLAS, MODALIDADES_PREMIO_EXTRA, ORDEN_MODALIDADES
 
-OBS_NO_CORRELATIVO = "El número y la fecha no son correlativos con el sorteo N.º {N}"
+OBS_NO_CORRELATIVO = "El número y la fecha no son correlativos con el sorteo N.º {N}"
 
 #: [002] RN-30: una diferencia de importes menor al 1 % del valor prioritario se tolera.
 TOLERANCIA_IMPORTES = Decimal("0.01")

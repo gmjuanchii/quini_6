@@ -9,7 +9,7 @@ import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from dominio.mensajes import MENSAJES, mensaje
+from dominio.mensajes import MENSAJES, mensaje, mensaje_cantidad
 from dominio.tipos import Numeros
 
 MINIMO = 0
@@ -104,7 +104,7 @@ def conjunto_premio_extra(
 def mensaje_error(error: ErrorNumero) -> str:
     """Texto visible de cada error (contracts/mensajes.md, "Jugadas")."""
     if error.codigo == "FALTAN_N":
-        return mensaje("jugada.faltan", n=error.cantidad)
+        return mensaje_cantidad("jugada.faltan", error.cantidad)
     if error.codigo == "SOBRAN":
         return MENSAJES["jugada.exactamente_seis"]
     if error.codigo == "REPETIDO":

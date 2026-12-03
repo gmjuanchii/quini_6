@@ -1,20 +1,22 @@
 {% load ui %}{% comment %}
-Pagination ([003] contracts/componentes.md, AC-9.2, RN-07). Recibe "pagina" (quini6.tablas.Pagina) y
-"parametros" (filtro y orden actuales, que se conservan). Enlaces: funciona sin scripts. Solo se
-muestra si hay más de una página. Con "numeros" ([004] AC-6.1) muestra además los números de página,
-con la actual señalada con aria-current="page".
-{% endcomment %}{% if pagina.paginas > 1 %}<nav aria-label="Paginación" class="flex flex-wrap items-center justify-between gap-3">
-  {% with enlace="inline-flex min-h-control items-center gap-2 rounded-control border border-border bg-surface px-3 font-medium text-foreground no-underline hover:bg-muted" %}
-  {% if pagina.tiene_anterior %}<a href="{% url_con parametros pagina=pagina.pagina|add:-1 %}" class="{{ enlace }}" rel="prev">{% icono "arrow-left" %}<span>{% msg "pag.anterior" %}</span></a>{% else %}<a class="{{ enlace }} pointer-events-none opacity-50" aria-disabled="true">{% icono "arrow-left" %}<span>{% msg "pag.anterior" %}</span></a>{% endif %}
-  {% if numeros %}
+Pagination ([005] RN-10, R-07, contracts/componentes.md § 2; [003] AC-9.2, RN-07): una sola variante.
+Recibe "pagina" (quini6.tablas.Pagina), "parametros" (filtros y orden actuales, que se conservan) y,
+opcional, "ancla" (id de la sección del listado, HU-10). Números con la actual señalada
+(aria-current="page"), "Anterior", "Siguiente" y "Página N de M"; ventana: primera, última, actual
+± 1 y "…" (sin enlace, oculto a los lectores). Por debajo de 768 px solo la primera, la actual y la
+última. Enlaces comunes de 44 × 44 px: funciona sin scripts. Solo si hay más de una página. Mismo
+marcado que frontend/src/components/pagination.tsx.
+{% endcomment %}{% if pagina.paginas > 1 %}{% msg "pag.nav" as t_nav %}<nav aria-label="{{ t_nav }}" class="paginacion flex flex-wrap items-center justify-between gap-3" data-paginacion>
+  {% with enlace="inline-flex min-h-control min-w-control items-center justify-center gap-2 rounded-control border border-border bg-surface px-3 font-medium text-foreground no-underline hover:bg-muted" %}
+  <div class="flex flex-wrap items-center gap-1">
+  {% if pagina.tiene_anterior %}<a href="{% url_con parametros pagina=pagina.pagina|add:-1 %}{% if ancla %}#{{ ancla }}{% endif %}" class="{{ enlace }}" rel="prev">{% icono "arrow-left" %}<span>{% msg "pag.anterior" %}</span></a>{% else %}<a class="{{ enlace }} pointer-events-none opacity-50" aria-disabled="true">{% icono "arrow-left" %}<span>{% msg "pag.anterior" %}</span></a>{% endif %}
   <ol class="m-0 flex list-none flex-wrap items-center gap-1 p-0" data-numeros-pagina>
-    {% for n in pagina|paginas_visibles %}
-      {% if n %}<li>{% if n == pagina.pagina %}<a href="{% url_con parametros pagina=n %}" aria-current="page" class="{{ enlace }} min-w-control justify-center border-primary bg-primary text-primary-foreground hover:bg-primary">{{ n }}</a>{% else %}<a href="{% url_con parametros pagina=n %}" class="{{ enlace }} min-w-control justify-center">{{ n }}</a>{% endif %}</li>{% else %}<li aria-hidden="true" class="px-1 text-muted-foreground">…</li>{% endif %}
+    {% for v in pagina|paginas_visibles %}
+      {% if v %}<li{% if v.vecina %} class="max-md:hidden"{% endif %}><a href="{% url_con parametros pagina=v.n %}{% if ancla %}#{{ ancla }}{% endif %}" aria-label="{% msg 'pag.ir_a' n=v.n %}"{% if v.n == pagina.pagina %} aria-current="page" class="{{ enlace }} border-primary bg-primary text-primary-foreground hover:bg-primary"{% else %} class="{{ enlace }}"{% endif %}>{{ v.n }}</a></li>{% else %}<li aria-hidden="true" class="px-1 text-muted-foreground">…</li>{% endif %}
     {% endfor %}
   </ol>
-  {% else %}
+  {% if pagina.tiene_siguiente %}<a href="{% url_con parametros pagina=pagina.pagina|add:1 %}{% if ancla %}#{{ ancla }}{% endif %}" class="{{ enlace }}" rel="next"><span>{% msg "pag.siguiente" %}</span>{% icono "arrow-right" %}</a>{% else %}<a class="{{ enlace }} pointer-events-none opacity-50" aria-disabled="true"><span>{% msg "pag.siguiente" %}</span>{% icono "arrow-right" %}</a>{% endif %}
+  </div>
   <p class="m-0 text-sm text-muted-foreground">{% msg "pag.pagina" n=pagina.pagina m=pagina.paginas %}</p>
-  {% endif %}
-  {% if pagina.tiene_siguiente %}<a href="{% url_con parametros pagina=pagina.pagina|add:1 %}" class="{{ enlace }}" rel="next"><span>{% msg "pag.siguiente" %}</span>{% icono "arrow-right" %}</a>{% else %}<a class="{{ enlace }} pointer-events-none opacity-50" aria-disabled="true"><span>{% msg "pag.siguiente" %}</span>{% icono "arrow-right" %}</a>{% endif %}
   {% endwith %}
 </nav>{% endif %}

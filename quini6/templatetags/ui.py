@@ -24,12 +24,13 @@ from pathlib import Path
 
 from django import template
 from django.conf import settings
+from django.forms import Textarea
 from django.http import QueryDict
 from django.utils.html import format_html
 from django.utils.module_loading import import_string
 from django.utils.safestring import mark_safe
 
-from dominio.mensajes import MENSAJES, mensaje
+from dominio.mensajes import MENSAJES, mensaje, mensaje_cantidad
 from quini6.enrutamiento import MARCA_DJANGO, VALOR_MARCA_DJANGO
 from quini6.fechas import regla_fecha, valor_iso
 from quini6.idempotencia import nueva_clave
@@ -44,6 +45,13 @@ _RUTA_ICONOS = Path(settings.BASE_DIR) / "templates" / "ui" / "iconos"
 def msg(clave: str, **valores) -> str:
     """Texto visible por su clave; Django escapa el resultado (autoescape)."""
     return mensaje(clave, **valores)
+
+
+@register.simple_tag
+def msg_cantidad(clave_del_mensaje: str, cantidad_que_decide: int, **valores) -> str:
+    """[005] R-03: ``{% msg_cantidad "clave" n … %}``, singular si la cantidad vale 1 (los nombres
+    de los parámetros no coinciden con ninguna variable de los textos, como ``{cantidad}``)."""
+    return mensaje_cantidad(clave_del_mensaje, int(cantidad_que_decide or 0), **valores)
 
 
 @cache
@@ -101,15 +109,48 @@ def _svg_marca(nombre: str) -> str:
     if nombre not in {"logotipo", "isotipo"}:
         raise template.TemplateSyntaxError(f"Marca desconocida: {nombre}")
     svg = ruta.read_text(encoding="utf-8").strip()
-    # En línea es decorativa: el nombre accesible lo da el enlace (nav.logotipo).
+    # El nombre accesible lo agrega {% marca %} (nombre_accesible) o la marca queda decorativa.
     return re.sub(r'\s(role|aria-label)="[^"]*"', "", svg)
 
 
 @register.simple_tag
-def marca(nombre: str, clase: str = "") -> str:
-    """Logotipo o isotipo en línea, con ``currentColor`` del tema (RN-08, AC-12.4)."""
-    atributos = format_html(' class="{}" aria-hidden="true" focusable="false"', clase)
+def marca(nombre: str, clase: str = "", nombre_accesible: str = "") -> str:
+    """Logotipo o isotipo en línea, con ``currentColor`` del tema (RN-08, AC-12.4).
+
+    [005] AC-1.9: con ``nombre_accesible`` es una imagen con ese nombre (el del texto visible,
+    "QUINI_6"); el enlace que la contiene toma su nombre de ella. Sin él, es decorativa."""
+    if nombre_accesible:
+        atributos = format_html(
+            ' class="{}" role="img" aria-label="{}" focusable="false"', clase, nombre_accesible
+        )
+    else:
+        atributos = format_html(' class="{}" aria-hidden="true" focusable="false"', clase)
     return mark_safe(_svg_marca(nombre).replace("<svg", "<svg" + atributos, 1))  # noqa: S308
+
+
+# [005] RN-05, R-10, T108, T117 (ui/patrones.md § 4.5): la clase de estado que entregan las vistas y
+# la API (``clase``: "estado--success", y los sinónimos de [003]) → variante e icono de la insignia
+# común. Lo mismo que ``insigniaDeClase`` de frontend/src/components/status-badge.tsx.
+INSIGNIA_DE_CLASE = {
+    "estado--neutral": ("neutral", "circle-dashed"),
+    "estado--sin-premio": ("neutral", "circle-dashed"),
+    "estado--determinacion": ("neutral", "loader-circle"),
+    "estado--success": ("success", "circle-check"),
+    "estado--con-premio": ("success", "circle-check"),
+    "estado--warning": ("warning", "triangle-alert"),
+    "estado--pendiente": ("warning", "triangle-alert"),
+    "estado--danger": ("danger", "circle-x"),
+    "estado--revision": ("danger", "circle-x"),
+    "estado--info": ("info", "info"),
+    "estado--corregido": ("info", "info"),
+}
+
+
+@register.filter
+def insignia(texto, clase: str) -> dict:
+    """``{% include "ui/_insignia.html" with i=texto|insignia:clase %}``: datos de la insignia."""
+    variante, icono = INSIGNIA_DE_CLASE.get(clase, ("neutral", "circle-dashed"))
+    return {"texto": texto, "variante": variante, "icono": icono}
 
 
 @register.filter
@@ -149,16 +190,21 @@ def url_con(parametros, **cambios) -> str:
 
 
 @register.filter
-def paginas_visibles(pagina) -> list[int | None]:
-    """[004] AC-6.1: números de página para ``Pagination``: la primera, la última y dos a cada
-    lado de la actual; ``None`` marca un salto ("…")."""
+def paginas_visibles(pagina) -> list[dict | None]:
+    """[005] RN-10, R-07: números de página para ``Pagination``: la primera, la última y la actual
+    ± 1; ``None`` marca un salto ("…"). ``vecina`` marca las de ± 1, que por debajo de 768 px se
+    ocultan (quedan la primera, la actual y la última; "Anterior" y "Siguiente" cubren las vecinas).
+    Misma regla que ``paginasVisibles`` de frontend/src/lib/tablas.ts."""
     total, actual = pagina.paginas, pagina.pagina
-    visibles = sorted({1, total, *range(max(1, actual - 2), min(total, actual + 2) + 1)})
-    resultado: list[int | None] = []
+    visibles = sorted({1, total, *range(max(1, actual - 1), min(total, actual + 1) + 1)})
+    resultado: list[dict | None] = []
+    anterior = 0
     for numero in visibles:
-        if resultado and numero - (resultado[-1] or 0) > 1:
+        if resultado and numero - anterior > 1:
             resultado.append(None)
-        resultado.append(numero)
+        vecina = abs(numero - actual) == 1 and numero not in (1, total)
+        resultado.append({"n": numero, "vecina": vecina})
+        anterior = numero
     return resultado
 
 
@@ -189,7 +235,8 @@ def campo_idempotencia() -> str:
 
 
 #: Controles de una sola entrada a los que se les agrega "requerido" con el texto del formulario.
-_ENTRADAS_SIMPLES = {"text", "date", "email", "password", "number"}
+#: [005] AC-4.2: también el ``<textarea>`` (el motivo de Observado, En revisión y Corregir).
+_ENTRADAS_SIMPLES = {"text", "date", "email", "password", "number", "textarea"}
 
 
 def _reglas(campo) -> list[dict]:
@@ -198,7 +245,8 @@ def _reglas(campo) -> list[dict]:
     servidor ([003] FR-033, R-13). Ninguna regla existe solo en el navegador."""
     lista = [dict(r) for r in getattr(campo.field, "reglas_previas", None) or []]
     nombres = {r["regla"] for r in lista}
-    tipo = getattr(campo.field.widget, "input_type", "")
+    widget = campo.field.widget
+    tipo = getattr(widget, "input_type", "") or ("textarea" if isinstance(widget, Textarea) else "")
     if tipo == "date" and "fecha" not in nombres:
         lista.append(regla_fecha())
     texto_requerido = campo.field.error_messages.get("required")
@@ -297,3 +345,87 @@ def ruta_navegacion(*partes) -> dict:
         ]
     niveles = [{"texto": _texto_nivel(texto), "href": href or ""} for texto, href in pares]
     return {"niveles": niveles}
+
+
+def _niveles(partes) -> list[dict]:
+    """Niveles ``{texto, href}`` desde una lista de pares o desde pares sueltos (como la ruta)."""
+    return ruta_navegacion(*partes)["niveles"]
+
+
+@register.inclusion_tag("ui/_encabezado_pagina.html")
+def encabezado_pagina(
+    *partes,
+    insignia=None,
+    datos=None,
+    acciones=None,
+    con_ruta: bool = True,
+    con_titulo: bool = True,
+    volver: str = "",
+) -> dict:
+    """PageHeader ([005] RN-08, R-20, R-21, contracts/componentes.md § 1).
+
+    ``partes``: los niveles, como en ``{% ruta_navegacion %}`` (lista de pares o pares sueltos
+    ``"clave_o_texto" "/ruta/" … "último"``); el último es el ``h1`` y el penúltimo, el destino de
+    "Volver": la ruta y "Volver" salen de la **misma** lista y no pueden discrepar. ``con_ruta``
+    muestra la ruta (Administración); sin ella, las pantallas públicas conservan "Volver".
+    ``volver`` (opcional) reemplaza la dirección del penúltimo nivel (por ejemplo, el listado con
+    sus filtros, ``?volver=``). ``insignia``: ``{texto, variante, icono}``; ``datos``: lista de
+    ``{rotulo, valor}`` (``ListaDatos`` en línea); ``acciones``: lista de
+    ``{texto, href, variante, icono}``. ``con_titulo=False`` (las confirmaciones, ui/patrones.md
+    § 3.5) dibuja solo la ruta y "Volver": el ``h1`` es la pregunta de ``Confirmacion``.
+    """
+    niveles = _niveles(partes)
+    anterior = niveles[-2] if len(niveles) > 1 else None
+    if anterior and volver:
+        anterior = {**anterior, "href": volver}
+        niveles[-2] = anterior
+    return {
+        "niveles": niveles,
+        "titulo": niveles[-1]["texto"] if niveles else "",
+        "anterior": anterior,
+        "insignia": insignia,
+        "datos": datos or [],
+        "acciones": acciones or [],
+        "con_ruta": con_ruta,
+        "con_titulo": con_titulo,
+    }
+
+
+class _ComponenteNode(template.Node):
+    def __init__(self, plantilla, argumentos, nodelist):
+        self.plantilla = plantilla
+        self.argumentos = argumentos
+        self.nodelist = nodelist
+
+    def render(self, context):
+        contenido = mark_safe(self.nodelist.render(context))  # noqa: S308 (ya escapado)
+        valores = {k: v.resolve(context) for k, v in self.argumentos.items()}
+        nombre = self.plantilla.resolve(context)
+        # Los parámetros opcionales de un componente no se heredan de la página: una sección no
+        # debe tomar las ``acciones`` del encabezado ni su ``nivel`` ([005] T109).
+        opcionales = dict.fromkeys(("acciones", "ancla", "sin_traducir", "nivel"))
+        with context.push({**opcionales, **valores, "contenido": contenido}):
+            return context.template.engine.get_template(nombre).render(context)
+
+
+@register.tag("componente")
+def componente(parser, token):
+    """``{% componente "ui/_seccion.html" titulo=… %}…{% endcomponente %}`` ([005] R-12).
+
+    Dibuja la plantilla del componente con el cuerpo ya dibujado en ``contenido`` (el equivalente
+    de ``children`` en React): así una sección o una confirmación envuelve su contenido con el
+    mismo marcado que su componente de Next.js.
+    """
+    partes = token.split_contents()
+    if len(partes) < 2:
+        raise template.TemplateSyntaxError("componente necesita la plantilla del componente")
+    plantilla = parser.compile_filter(partes[1])
+    argumentos = {}
+    for parte in partes[2:]:
+        clave, _, valor = parte.partition("=")
+        if not valor:
+            raise template.TemplateSyntaxError(f"componente: argumento sin valor: {parte}")
+        argumentos[clave] = parser.compile_filter(valor)
+    nodelist = parser.parse(("endcomponente",))
+    parser.delete_first_token()
+    return _ComponenteNode(plantilla, argumentos, nodelist)

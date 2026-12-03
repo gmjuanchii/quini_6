@@ -8,7 +8,7 @@ export function PaginaDeError({ titulo, texto }: { titulo: ClaveMensaje; texto: 
     <>
       <h1>{msg(titulo)}</h1>
       <Callout variante="danger" texto={msg(texto)} />
-      <p>
+      <p className="mt-4">
         {/* Enlace común: "Resultados" puede atenderlo Django o Next.js (R-20). */}
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a href="/resultados/">{msg("gral.volver_resultados")}</a>

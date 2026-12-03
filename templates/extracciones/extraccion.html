@@ -1,104 +1,93 @@
 {% extends "base.html" %}
 {% load static formato_ar ui %}
-{% block titulo %}Extracción del {{ extraccion.iniciada_en|fecha_hora_ar }}{% endblock %}
+{% comment %}
+Detalle de una extracción ([002] AC-1.7 a AC-1.10; [003] AC-1.5; [005] HU-06, T109, AC-6.4, AC-6.8,
+UX-NAV-03, UX-TAB-04, ui/patrones.md § 3.2): PageHeader con h1 = último nivel de la ruta
+("Extracción del ‹fecha y hora›") y la etiqueta de estado al lado → su explicación → el aviso con la
+misma severidad que la etiqueta → resumen en ListaDatos → "Fuentes utilizadas", "Sorteos que requieren
+revisión" y "Sorteos" como secciones con tablas (sin listas anidadas en las celdas). Mismo marcado
+que frontend/src/app/administracion/extracciones/[id]/page.tsx.
+{% endcomment %}
+{% block titulo %}{% msg "ext.titulo_detalle" fecha_hora=extraccion.iniciada_en|fecha_hora_ar %}{% endblock %}
 {% block contenido %}
-{% msg "rot.extraccion_del" fecha_hora=extraccion.iniciada_en|fecha_hora_ar as t_ext %}{% ruta_navegacion "adm.titulo" "/administracion/" "adm.opcion_sorteos" "/administracion/concursos/" "adm.extraer" "/administracion/extracciones/" t_ext %}
-{% msg "nav.volver_extracciones" as t %}{% include "ui/_volver.html" with href="/administracion/extracciones/" texto=t %}
-<h1>Extracción histórica de sorteos</h1>
-{# [003] AC-1.5: la misma etiqueta que en el listado y, debajo, su explicación (RN-02). #}
-<div class="mt-2 flex flex-col gap-2">
-  <div>{% include "ui/_insignia_estado.html" with etiqueta=etiqueta id="detalle" %}</div>
-  <p class="text-muted-foreground">{% msg etiqueta.clave_explicacion %}</p>
-</div>
-{% if ninguna_fuente %}{% msg "ext.ninguna_fuente" as texto_ninguna %}{% include "ui/_aviso.html" with variante="danger" texto=texto_ninguna extra="mt-4" %}{% endif %}
+{% msg "ext.titulo_detalle" fecha_hora=extraccion.iniciada_en|fecha_hora_ar as t_ext %}
+{% encabezado_pagina "adm.titulo" "/administracion/" "adm.opcion_sorteos" "/administracion/concursos/" "rot.adm_extraccion" "/administracion/extracciones/" t_ext insignia=insignia acciones=acciones %}
+<p class="m-0 mb-4 text-muted-foreground">{% msg etiqueta.clave_explicacion %}</p>
+{% if ninguna_fuente %}{% msg "ext.ninguna_fuente" as texto_ninguna %}{% include "ui/_aviso.html" with variante="danger" texto=texto_ninguna only %}{% endif %}
 
 {% if avance.en_curso %}
   {% include "extracciones/_avance.html" %}
 {% elif sin_sorteos %}
-  <div class="rounded-card bg-surface px-6 py-8 text-center text-muted-foreground shadow-1" role="status"><p>No se identificaron sorteos en el período consultado</p></div>
-  {% if extraccion.cobertura_desde %}
-    <div class="{% clases 'aviso' variante='warning' %}">{% icono "triangle-alert" %}<p class="m-0 min-w-0 flex-1">Las fuentes no cubren el período anterior al {{ extraccion.cobertura_desde|fecha_ar }}</p></div>
-  {% endif %}
+  {% msg "ext.sin_sorteos" as t_vacio %}{% include "ui/_estado_vacio.html" with variante="sin_datos" icono="circle-dashed" titulo=t_vacio nivel=2 %}
+  {% if extraccion.cobertura_desde %}{% msg "ext.sin_cobertura" fecha=extraccion.cobertura_desde|fecha_ar as t_cob %}{% include "ui/_aviso.html" with variante="warning" texto=t_cob only %}{% endif %}
 {% else %}
-  <div class="{% clases 'aviso' variante='info' extra='{{ clase_estado }}' %}" role="status">{% icono "info" %}<div class="m-0 min-w-0 flex-1"><p><strong>{{ estado_texto }}</strong></p></div></div>
-  {% if extraccion.cobertura_desde %}
-    <div class="{% clases 'aviso' variante='warning' %}">{% icono "triangle-alert" %}<p class="m-0 min-w-0 flex-1">Las fuentes no cubren el período anterior al {{ extraccion.cobertura_desde|fecha_ar }}</p></div>
-  {% endif %}
-  {% if resumen.huecos %}
-    <div class="{% clases 'aviso' variante='warning' %}">{% icono "triangle-alert" %}<p class="m-0 min-w-0 flex-1">Hay números de sorteo que ninguna fuente informa: {{ resumen.huecos|join:", " }}</p></div>
-  {% endif %}
-  {% if puede_descargar %}
-    <p><a class="{% clases 'boton' variante='principal' %}" href="/administracion/extracciones/{{ extraccion.pk }}/csv/">Descargar CSV</a></p>
-  {% endif %}
+  {# [005] AC-6.8: el aviso acompaña a la etiqueta con su misma severidad. #}
+  {% include "ui/_aviso.html" with variante=variante_aviso texto=estado_texto only %}
+  {% if extraccion.cobertura_desde %}{% msg "ext.sin_cobertura" fecha=extraccion.cobertura_desde|fecha_ar as t_cob %}{% include "ui/_aviso.html" with variante="warning" texto=t_cob only %}{% endif %}
+  {% if resumen.huecos %}{% msg "ext.huecos" lista=huecos_texto as t_huecos %}{% include "ui/_aviso.html" with variante="warning" texto=t_huecos only %}{% endif %}
 
-  <h2>Resumen</h2>
-  <table class="apilable">
-    <caption class="visualmente-oculto">Resumen de la extracción</caption>
-    <tbody>
-      <tr><th scope="row">Período consultado</th><td>{{ extraccion.desde|fecha_ar }} al {{ extraccion.hasta|fecha_ar }}</td></tr>
-      <tr><th scope="row">Sorteos identificados</th><td>{{ resumen.identificados }}</td></tr>
-      <tr><th scope="row">Recuperados</th><td>{{ resumen.recuperados }}</td></tr>
-      <tr><th scope="row">Recuperados parcialmente</th><td>{{ resumen.parciales }}</td></tr>
-      <tr><th scope="row">Con inconsistencias</th><td>{{ resumen.inconsistencias }}</td></tr>
-      <tr><th scope="row">No recuperados</th><td>{{ resumen.no_recuperados }}</td></tr>
-    </tbody>
-  </table>
+  {% if resumen %}
+    {% include "ui/_lista_datos.html" with datos=datos_resumen %}
 
-  <h3>Fuentes utilizadas</h3>
-  <table class="apilable">
-    <caption class="visualmente-oculto">Fuentes utilizadas</caption>
-    <thead><tr><th scope="col">Fuente</th><th scope="col">Sorteos aportados</th><th scope="col">Intentos fallidos</th></tr></thead>
-    <tbody>
-      {% for f in resumen.fuentes %}
-        <tr>
-          <th scope="row" data-rotulo="Fuente">
-            {{ f.nombre }}
-            {% if f.requiere_mantenimiento %}<span class="estado estado--revision">Requiere mantenimiento</span>{% endif %}
-          </th>
-          <td data-rotulo="Sorteos aportados">{{ f.aportados }}</td>
-          <td data-rotulo="Intentos fallidos">
-            {% if f.fallidos %}
-              <ul class="m-0 list-none divide-y divide-border p-0 [&>li]:py-3">{% for x in f.fallidos %}<li>{{ x.texto }}: {{ x.cantidad }}</li>{% endfor %}</ul>
-            {% else %}0{% endif %}
-          </td>
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+    {% msg "rot.fuentes_utilizadas" as t_fuentes %}{% componente "ui/_seccion.html" id="fuentes-utilizadas" titulo=t_fuentes nivel=2 %}
+      <div class="overflow-x-auto rounded-card border border-border bg-surface max-md:overflow-visible max-md:border-0 max-md:bg-transparent">
+      <table class="apilable">
+        <caption class="visualmente-oculto">{{ t_fuentes }}</caption>
+        <thead><tr><th scope="col" class="{% clases 'columna' 'texto' %}">{% msg "rot.fuente" %}</th><th scope="col" class="{% clases 'columna' 'cifra' %}">{% msg "rot.sorteos_aportados" %}</th><th scope="col" class="{% clases 'columna' 'texto' %}">{% msg "rot.intentos_fallidos" %}</th></tr></thead>
+        <tbody>
+          {% for f in resumen.fuentes %}
+            <tr>
+              <th scope="row" data-rotulo="{% msg 'rot.fuente' %}" class="{% clases 'columna' 'texto' extra='font-semibold' %}"><span class="inline-flex flex-wrap items-center gap-2"><span>{{ f.nombre }}</span>{% if f.requiere_mantenimiento %}{% msg "ext.requiere_mantenimiento" as t_mant %}{% include "ui/_insignia.html" with i=t_mant|insignia:"estado--danger" %}{% endif %}</span></th>
+              <td data-rotulo="{% msg 'rot.sorteos_aportados' %}" class="{% clases 'columna' 'cifra' %}">{{ f.aportados }}</td>
+              <td data-rotulo="{% msg 'rot.intentos_fallidos' %}" class="{% clases 'columna' 'texto' %}">{% if f.fallidos %}{% for x in f.fallidos %}{{ x.texto }}: {{ x.cantidad }}{% if not forloop.last %}; {% endif %}{% endfor %}{% else %}0{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    {% endcomponente %}
 
-  {% if resumen.a_revisar %}
-    <h3>Sorteos que requieren revisión</h3>
-    <ul class="m-0 list-none divide-y divide-border p-0 [&>li]:py-3">
-      {% for s in resumen.a_revisar %}
-        <li>
-          <a href="/administracion/extracciones/{{ extraccion.pk }}/sorteos/{{ s.numero }}/">Sorteo N.º {{ s.numero }}</a>
-          {% if s.fecha %}· {{ s.fecha|fecha_ar }}{% endif %}
-          · <span class="estado {{ s.clase }}">{{ s.estado_texto }}</span>
-          {% if s.motivos %}<ul class="break-words">{% for m in s.motivos %}<li>{{ m }}</li>{% endfor %}</ul>{% endif %}
-        </li>
-      {% endfor %}
-    </ul>
+    {% if resumen.a_revisar %}
+      {% msg "rot.sorteos_a_revisar" as t_revisar %}{% componente "ui/_seccion.html" id="sorteos-a-revisar" titulo=t_revisar nivel=2 %}
+        <div class="overflow-x-auto rounded-card border border-border bg-surface max-md:overflow-visible max-md:border-0 max-md:bg-transparent">
+        <table class="apilable">
+          <caption class="visualmente-oculto">{{ t_revisar }}</caption>
+          <thead><tr><th scope="col" class="{% clases 'columna' 'numero' %}">{% msg "rot.sorteo" %}</th><th scope="col" class="{% clases 'columna' 'fecha' %}">{% msg "rot.fecha_del_sorteo" %}</th><th scope="col" class="{% clases 'columna' 'estado' %}">{% msg "rot.estado" %}</th><th scope="col" class="{% clases 'columna' 'texto' %}">{% msg "rot.adm_motivo" %}</th></tr></thead>
+          <tbody>
+            {% for s in resumen.a_revisar %}
+              <tr>
+                <td data-rotulo="{% msg 'rot.sorteo' %}" class="{% clases 'columna' 'numero' extra='font-semibold' %}"><a href="/administracion/extracciones/{{ extraccion.pk }}/sorteos/{{ s.numero }}/">{% msg "rot.sorteo_numero" numero=s.numero %}</a></td>
+                <td data-rotulo="{% msg 'rot.fecha_del_sorteo' %}" class="{% clases 'columna' 'fecha' %}">{% if s.fecha %}{{ s.fecha|fecha_ar }}{% else %}{% msg "intento.no_disponible" %}{% endif %}</td>
+                <td data-rotulo="{% msg 'rot.estado' %}" class="{% clases 'columna' 'estado' %}">{% include "ui/_insignia.html" with i=s.estado_texto|insignia:s.clase %}</td>
+                <td data-rotulo="{% msg 'rot.adm_motivo' %}" class="{% clases 'columna' 'texto' extra='break-words' %}">{{ s.motivos|join:"; " }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        </div>
+      {% endcomponente %}
+    {% endif %}
   {% endif %}
 {% endif %}
 
 {% if sorteos %}
-  <h2>Sorteos</h2>
-  {# [003] HU-09: tabla apilable con los nombres de RN-05 y fila entera clicable (AC-9.3 a AC-9.5). #}
-  <div class="overflow-x-auto rounded-card border border-border bg-surface shadow-1 max-md:overflow-visible max-md:border-0 max-md:bg-transparent max-md:shadow-none">
-  <table class="apilable">
-    <caption class="visualmente-oculto">Sorteos de la extracción con su estado</caption>
-    <thead><tr><th scope="col" class="px-3 py-2 text-left">Sorteo</th><th scope="col" class="px-3 py-2 text-left">Fecha del sorteo</th><th scope="col" class="px-3 py-2 text-left">Estado</th></tr></thead>
-    <tbody>
-      {% for s in sorteos %}
-        <tr class="fila-enlace">
-          <td data-rotulo="Sorteo" class="cifras whitespace-nowrap"><a href="/administracion/extracciones/{{ extraccion.pk }}/sorteos/{{ s.numero }}/" data-enlace-fila class="font-semibold text-primary">N.º {{ s.numero }}</a></td>
-          <td data-rotulo="Fecha del sorteo" class="cifras whitespace-nowrap">{% if s.fecha %}{{ s.fecha|fecha_ar }}{% else %}No disponible{% endif %}</td>
-          <td data-rotulo="Estado"><span class="estado {{ s.clase }}">{{ s.estado_texto }}</span></td>
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  </div>
+  {% msg "rot.sorteos" as t_sorteos %}{% componente "ui/_seccion.html" id="sorteos-extraccion" titulo=t_sorteos nivel=2 %}
+    {# [003] HU-09: tabla apilable; [005] AC-5.6: el primer dato (el sorteo) es el enlace. #}
+    <div class="overflow-x-auto rounded-card border border-border bg-surface max-md:overflow-visible max-md:border-0 max-md:bg-transparent">
+    <table class="apilable">
+      <caption class="visualmente-oculto">{% msg "rot.caption_sorteos_extraccion" %}</caption>
+      <thead><tr><th scope="col" class="{% clases 'columna' 'numero' %}">{% msg "rot.sorteo" %}</th><th scope="col" class="{% clases 'columna' 'fecha' %}">{% msg "rot.fecha_del_sorteo" %}</th><th scope="col" class="{% clases 'columna' 'estado' %}">{% msg "rot.estado" %}</th></tr></thead>
+      <tbody>
+        {% for s in sorteos %}
+          <tr>
+            <td data-rotulo="{% msg 'rot.sorteo' %}" class="{% clases 'columna' 'numero' extra='font-semibold' %}"><a href="/administracion/extracciones/{{ extraccion.pk }}/sorteos/{{ s.numero }}/">{% msg "rot.numero_sorteo" numero=s.numero %}</a></td>
+            <td data-rotulo="{% msg 'rot.fecha_del_sorteo' %}" class="{% clases 'columna' 'fecha' %}">{% if s.fecha %}{{ s.fecha|fecha_ar }}{% else %}{% msg "intento.no_disponible" %}{% endif %}</td>
+            <td data-rotulo="{% msg 'rot.estado' %}" class="{% clases 'columna' 'estado' %}">{% include "ui/_insignia.html" with i=s.estado_texto|insignia:s.clase %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  {% endcomponente %}
 {% endif %}
 {% endblock %}
-

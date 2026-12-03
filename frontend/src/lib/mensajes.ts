@@ -21,6 +21,21 @@ export function msg(clave: ClaveMensaje, valores?: Record<string, string | numbe
   });
 }
 
+/**
+ * [005] R-03, FR-004: texto de una cantidad, en singular si vale 1 (`‹clave›_uno`, si existe) y en
+ * plural en cualquier otro caso (0 incluido). La cantidad va como `{n}`, salvo que `valores` traiga
+ * otro `n` (por ejemplo, los procesados de `ext.avance`). Igual que `mensaje_cantidad()` de Django.
+ */
+export function msgCantidad(
+  clave: ClaveMensaje,
+  cantidad: number,
+  valores?: Record<string, string | number>,
+): string {
+  const singular = `${clave}_uno`;
+  const elegida = cantidad === 1 && esClaveMensaje(singular) ? singular : clave;
+  return msg(elegida, { n: cantidad, ...valores });
+}
+
 export function esClaveMensaje(clave: string): clave is ClaveMensaje {
   return Object.hasOwn(MENSAJES, clave);
 }

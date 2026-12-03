@@ -95,6 +95,11 @@ class PaginaSorteos(Schema):
     total: int
     mensaje: str | None = None
     redirigir: str | None = None
+    # [005] contracts/api.md § 2.3 (HU-10): agregados compatibles de la paginación real.
+    desde: int = 0
+    hasta: int = 0
+    tiene_anterior: bool = False
+    tiene_siguiente: bool = False
 
 
 def _importe(valor) -> str | None:
@@ -163,7 +168,16 @@ def publico_dto(concurso: Concurso) -> dict:
 
 def _pagina(concursos, **extra) -> dict:
     elementos = [resumen_dto(c) for c in concursos]
-    return {"elementos": elementos, "pagina": 1, "paginas": 1, "total": len(elementos), **extra}
+    total = len(elementos)
+    return {
+        "elementos": elementos,
+        "pagina": 1,
+        "paginas": 1,
+        "total": total,
+        "desde": 1 if total else 0,
+        "hasta": total,
+        **extra,
+    }
 
 
 @router.get("/sorteos/ultimo/", response=Ultimos)
@@ -180,9 +194,24 @@ def ultimo(request):
 @router.get("/sorteos/", response=PaginaSorteos)
 @nivel("P")
 def listar(request, pagina: str = "1"):
-    """Todos los sorteos en una sola página, como el listado HTML (contracts/api.md)."""
-    concursos = consultas.con_versiones(Concurso.objects.order_by("-fecha_sorteo", "-numero"))
-    return _pagina(concursos)
+    """[005] HU-10, T142 (contracts/api.md § 2.3): 20 por página, más recientes primero, como el
+    listado HTML; ``pagina`` inválida → 1 y mayor que la última → la última ([004] AC-6.10)."""
+    from quini6.tablas import paginar
+
+    orden = ("-fecha_sorteo", "-numero")
+    resultado = paginar(Concurso.objects.order_by(*orden), pagina, tamano=20)
+    ids = [c.pk for c in resultado.elementos]
+    concursos = consultas.con_versiones(Concurso.objects.filter(pk__in=ids).order_by(*orden))
+    return {
+        "elementos": [resumen_dto(c) for c in concursos],
+        "pagina": resultado.pagina,
+        "paginas": resultado.paginas,
+        "total": resultado.total,
+        "desde": resultado.desde,
+        "hasta": resultado.hasta,
+        "tiene_anterior": resultado.tiene_anterior,
+        "tiene_siguiente": resultado.tiene_siguiente,
+    }
 
 
 @router.get("/sorteos/buscar/", response=PaginaSorteos)

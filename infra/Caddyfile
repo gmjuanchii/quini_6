@@ -2,7 +2,7 @@
 #
 # Reglas, en este orden:
 #   1.  /api/*, /static/*, /administracion/extracciones/*/csv/,
-#       /administracion/cargas/*/archivos/* ([004] descarga)      → Django siempre
+#       /administracion/cargas/*/archivos/*/ ([004] descarga)      → Django siempre
 #   2.  /_next/*                                                → Next.js
 #   3.  POST con ?_interfaz=django en QUINI6_RUTAS_NEXT          → Django (formularios de Django
 #       abiertos antes de una conmutación o después de una reversa; los agrega {% accion_formulario %})
@@ -39,7 +39,8 @@
 	}
 
 	# 1. Siempre Django (también la descarga de un archivo cargado, [004] contracts/rutas.md § 4).
-	@django_siempre path /api/* /static/* /administracion/extracciones/*/csv/ /administracion/cargas/*/archivos/*
+	# En medio de una ruta, "*" no abarca "/": el patrón necesita la barra final.
+	@django_siempre path /api/* /static/* /administracion/extracciones/*/csv/ /administracion/cargas/*/archivos/*/
 
 	# 2. Recursos de Next.js.
 	@next_assets path /_next/*

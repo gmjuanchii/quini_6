@@ -5,6 +5,7 @@ import re
 import pytest
 from django.test import Client
 
+from dominio.mensajes import MENSAJES
 from tests.fabricas import crear_concurso
 
 pytestmark = pytest.mark.django_db
@@ -35,10 +36,11 @@ def test_el_enlace_del_encabezado_apunta_a_la_entrada(cliente_admin, cliente_a, 
 
 def test_entrada_con_dos_tarjetas(cliente_admin):
     html = _html(cliente_admin, "/administracion/")
-    tarjetas = re.findall(r'<a href="([^"]+)" class="tarjeta-opcion', html)
+    # [005] ui/patrones.md § 5.4: el título es el enlace (cubre la tarjeta, FR-007).
+    tarjetas = re.findall(r'<a href="([^"]+)" class="tarjeta-opcion__enlace', html)
     assert tarjetas == ["/administracion/concursos/", "/administracion/permisos/"]
-    assert re.search(r"<h2[^>]*>Administrar sorteos</h2>", html)
-    assert re.search(r"<h2[^>]*>Administrar permisos</h2>", html)
+    assert re.search(r"<h2[^>]*><a[^>]*>Administrar sorteos</a></h2>", html)
+    assert re.search(r"<h2[^>]*><a[^>]*>Administrar permisos</a></h2>", html)
     assert 'aria-describedby="opcion-sorteos-ayuda"' in html
     assert "Cargar, revisar y publicar sorteos" in html
     assert _ruta_navegacion(html) == ["Administración"]
@@ -46,12 +48,20 @@ def test_entrada_con_dos_tarjetas(cliente_admin):
 
 def test_administrar_sorteos_con_dos_botones_iguales(cliente_admin):
     html = _html(cliente_admin, "/administracion/concursos/")
-    assert re.search(r"<h1>Administrar sorteos</h1>", html)
+    assert re.search(r"<h1[^>]*>Administrar sorteos</h1>", html)
+    # [005] R-12, AC-5.1: en el encabezado de la página, la misma variante (secundario) en los dos.
     extraer = re.search(
-        r'<a class="([^"]+)" href="/administracion/extracciones/">Extraer sorteo</a>', html
+        r'<a href="/administracion/extracciones/" data-variante="(\w+)" class="([^"]+)">'
+        r"<span>Extraer sorteo</span></a>",
+        html,
     )
-    cargar = re.search(r'<a class="([^"]+)" href="/administracion/cargas/">Cargar sorteo</a>', html)
-    assert extraer and cargar and extraer.group(1) == cargar.group(1)
+    cargar = re.search(
+        r'<a href="/administracion/cargas/" data-variante="(\w+)" class="([^"]+)">'
+        r"<span>Cargar sorteo</span></a>",
+        html,
+    )
+    assert extraer and cargar and extraer.groups() == cargar.groups()
+    assert extraer.group(1) == "secundario"
     assert "Extracción histórica de sorteos" not in html
     assert _ruta_navegacion(html) == ["Administración", "Administrar sorteos"]
 
@@ -61,7 +71,7 @@ def test_administrar_sorteos_con_dos_botones_iguales(cliente_admin):
     [
         (
             "/administracion/extracciones/",
-            ["Administración", "Administrar sorteos", "Extraer sorteo"],
+            ["Administración", "Administrar sorteos", MENSAJES["ext.titulo"]],  # [005] RN-12
         ),
         ("/administracion/cargas/", ["Administración", "Administrar sorteos", "Cargar sorteo"]),
         (
@@ -70,15 +80,21 @@ def test_administrar_sorteos_con_dos_botones_iguales(cliente_admin):
         ),
         (
             "/administracion/concursos/3420/",
-            ["Administración", "Administrar sorteos", "Sorteo N.º 3420"],
+            ["Administración", "Administrar sorteos", "Sorteo N.º 3420"],
         ),
         (
             "/administracion/concursos/3420/historial/",
-            ["Administración", "Administrar sorteos", "Sorteo N.º 3420", "Ver historial"],
+            # [005] RN-12, § 4.6: el último nivel nombra el destino como su título.
+            [
+                "Administración",
+                "Administrar sorteos",
+                "Sorteo N.º 3420",
+                "Historial de cambios del sorteo N.º 3420",
+            ],
         ),
         (
             "/administracion/concursos/3420/revancha/premios/",
-            ["Administración", "Administrar sorteos", "Sorteo N.º 3420", "Premios de Revancha"],
+            ["Administración", "Administrar sorteos", "Sorteo N.º 3420", "Premios de Revancha"],
         ),
     ],
 )

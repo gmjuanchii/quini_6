@@ -23,7 +23,14 @@ from extracciones.forms import PeriodoForm
 from extracciones.models import Extraccion as ModeloExtraccion
 from extracciones.serializacion import sorteo_de_json
 from quini6 import idempotencia, tablas
-from quini6.api_base import FechaHora, ProblemaAPI, error_de_campo, nivel
+from quini6.api_base import (
+    FechaHora,
+    FiltroAplicadoDTO,
+    ProblemaAPI,
+    a_filtros_aplicados_dto,
+    error_de_campo,
+    nivel,
+)
 from quini6.templatetags.formato_ar import fecha_ar, fecha_hora_ar
 
 router = Router(tags=["Extracción histórica"])
@@ -83,6 +90,10 @@ class PaginaExtracciones(Schema):
     tiene_anterior: bool
     tiene_siguiente: bool
     en_curso_propia: ExtraccionResumen | None
+    # [005] contracts/api.md § 2.2: filtros aplicados y posición del primer y último elemento.
+    aplicados_lista: list[FiltroAplicadoDTO] = []
+    desde: int = 0
+    hasta: int = 0
 
 
 class IniciarExtraccion(Schema):
@@ -360,6 +371,14 @@ def _obtener(id_extraccion: int) -> ModeloExtraccion:
     return extraccion
 
 
+def _parametros_listado(estado: str, orden: str) -> dict[str, str]:
+    """Los parámetros vigentes del listado (el orden, solo si no es el predeterminado)."""
+    parametros = {"estado": estado}
+    if orden != consultas.ORDEN_PREDETERMINADO:
+        parametros["orden"] = orden
+    return {k: v for k, v in parametros.items() if v}
+
+
 @router.get("/extracciones/", response=PaginaExtracciones)
 @nivel("A")
 def listar(request, estado: str = "", orden: str = "", pagina: str = "1"):
@@ -378,6 +397,11 @@ def listar(request, estado: str = "", orden: str = "", pagina: str = "1"):
         "tiene_anterior": resultado.tiene_anterior,
         "tiene_siguiente": resultado.tiene_siguiente,
         "en_curso_propia": resumen_dto(propia) if propia else None,
+        "aplicados_lista": a_filtros_aplicados_dto(
+            consultas.filtros_aplicados_extracciones(filtro, _parametros_listado(estado, orden))
+        ),
+        "desde": resultado.desde,
+        "hasta": resultado.hasta,
     }
 
 

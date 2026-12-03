@@ -12,9 +12,9 @@ import { BotonEnviar } from "@/components/boton-enviar";
 import { Callout } from "@/components/callout";
 import { Icono } from "@/components/icono";
 import { ResumenArchivo } from "@/components/resumen-archivo";
-import { RutaNavegacion } from "@/components/ruta-navegacion";
+import { PageHeader } from "@/components/page-header";
 import { nuevaClaveIdempotencia } from "@/lib/acciones";
-import { msg } from "@/lib/mensajes";
+import { msg, msgCantidad } from "@/lib/mensajes";
 import { verificarRespuesta } from "@/lib/sesion";
 import { cn } from "@/lib/utils";
 
@@ -55,7 +55,8 @@ export default async function Carga({
 
   return (
     <>
-      <RutaNavegacion
+      {/* [005] T111, UX-NAV-04: PageHeader con "← Cargar sorteo", como cargas/carga.html. */}
+      <PageHeader
         niveles={[
           { texto: msg("adm.titulo"), href: "/administracion/" },
           { texto: msg("adm.opcion_sorteos"), href: "/administracion/concursos/" },
@@ -63,17 +64,16 @@ export default async function Carga({
           { texto: carga.titulo },
         ]}
       />
-      <h1>{carga.titulo}</h1>
       {carga.estado === "EN_REVISION" ? (
         <>
-          <Callout variante="info" texto={msg("carga.sin_guardar")} className="my-4" />
+          <Callout variante="info" texto={msg("carga.sin_guardar")} />
           <h2 className="visualmente-oculto">{msg("carga.elegidos")}</h2>
           <div className="flex flex-col gap-4">
             {carga.archivos.map((a) => (
               <ResumenArchivo key={a.orden} archivo={a} />
             ))}
           </div>
-          <form action={confirmarCarga.bind(null, carga.id)} className="my-6">
+          <form action={confirmarCarga.bind(null, carga.id)} className="m-0">
             <input type="hidden" name="clave_idempotencia" value={nuevaClaveIdempotencia()} />
             <BotonEnviar textoTrabajando={msg("form.trabajando_cargar")}>
               {msg("carga.confirmar")}
@@ -103,7 +103,10 @@ export default async function Carga({
               <span>{carga.estado_texto}</span>
             </p>
             <p id="avance-carga-texto" className="m-0">
-              {msg("carga.avance", { procesados: avance.procesados, total: avance.total })}
+              {msgCantidad("carga.avance", avance.total, {
+                procesados: avance.procesados,
+                total: avance.total,
+              })}
             </p>
             <progress
               className="barra-avance h-3 w-full accent-primary"

@@ -1,0 +1,8 @@
+{% load ui %}{% comment %}
+SeccionDetalle ([005] RN-07, AC-6.3, contracts/componentes.md § 1): una parte de un detalle, con su
+título (h2 o h3) y un separador de 1 px, sin caja. Se usa con {% componente "ui/_seccion.html"
+id=… titulo=… nivel=2 acciones=… sin_traducir=True %}…{% endcomponente %} (sin_traducir: el título es un nombre propio, translate="no", T107; ancla: id de la sección). Mismo marcado que seccion-detalle.tsx.
+{% endcomment %}<section class="seccion-detalle"{% if ancla %} id="{{ ancla }}"{% endif %} aria-labelledby="{{ id }}" data-seccion>
+  <div class="flex flex-wrap items-center justify-between gap-3">{% if nivel == 3 %}<h3 id="{{ id }}" class="m-0"{% if sin_traducir %} translate="no"{% endif %}>{{ titulo }}</h3>{% else %}<h2 id="{{ id }}" class="m-0"{% if sin_traducir %} translate="no"{% endif %}>{{ titulo }}</h2>{% endif %}{% if acciones %}<div class="flex flex-col gap-2 md:flex-row">{% for a in acciones %}{% include "ui/_boton.html" with href=a.href texto=a.texto variante=a.variante|default:"secundario" icono=a.icono extra="w-full md:w-auto" only %}{% endfor %}</div>{% endif %}</div>
+  {{ contenido }}
+</section>

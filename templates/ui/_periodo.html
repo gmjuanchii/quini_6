@@ -9,7 +9,7 @@ scripts recargan el formulario con las fechas precargadas por el servidor; con s
     {% include "ui/_campo_fecha.html" with f=desde %}
     {% include "ui/_campo_fecha.html" with f=hasta %}
   </div>
-  <div style="display: none" x-show="abierto" x-anchor.bottom-start="$refs.campos" @keydown.escape.prevent.stop="cerrar(true)" @click.outside="cerrar(false)" role="dialog" aria-labelledby="{{ desde.id }}_periodo" class="calendario-popover z-50 py-1"><div class="rounded-card border border-border bg-surface p-3 shadow-2">
+  <div x-cloak x-show="abierto" x-anchor.bottom-start="$refs.campos" @keydown.escape.prevent.stop="cerrar(true)" @click.outside="cerrar(false)" role="dialog" aria-labelledby="{{ desde.id }}_periodo" class="calendario-popover z-50 py-1"><div class="rounded-card border border-border bg-surface p-3 shadow-2">
     <calendar-range class="calendario" locale="es-AR" first-day-of-week="1"{% if min %} min="{{ min }}"{% endif %}{% if max %} max="{{ max }}"{% endif %} x-ref="calendario" @change="elegir($event.target.value)">
       {% include "ui/_calendario_flechas.html" %}
       <calendar-month></calendar-month>
@@ -17,7 +17,7 @@ scripts recargan el formulario con las fechas precargadas por el servidor; con s
   </div></div>
   {% if atajos %}
   <ul class="flex flex-wrap gap-2" role="list">
-    {% for atajo in atajos %}<li><a href="?atajo={{ atajo.clave }}{{ parametros }}" class="{% clases 'boton' variante='secundario' tamano='sm' %}" data-atajo="{{ atajo.clave }}" data-desde="{{ atajo.desde|date:'Y-m-d' }}" data-hasta="{{ atajo.hasta|date:'Y-m-d' }}" @click.prevent="aplicar($el)">{% msg atajo.clave_texto %}</a></li>{% endfor %}
+    {% for atajo in atajos %}<li><a data-variante="secundario" href="?atajo={{ atajo.clave }}{{ parametros }}" class="{% clases 'boton' variante='secundario' tamano='sm' %}" data-atajo="{{ atajo.clave }}" data-desde="{{ atajo.desde|date:'Y-m-d' }}" data-hasta="{{ atajo.hasta|date:'Y-m-d' }}" @click.prevent="aplicar($el)">{% msg atajo.clave_texto %}</a></li>{% endfor %}
   </ul>
   {% endif %}
 </fieldset>

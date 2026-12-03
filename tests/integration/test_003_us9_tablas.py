@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from dominio.mensajes import MENSAJES, mensaje
 from extracciones.models import Extraccion
+from tests.contrato_mensajes import normalizar
 from tests.extraccion_estados import crear_extraccion
 
 pytestmark = pytest.mark.django_db
@@ -58,7 +59,7 @@ def test_ac_9_2_veinte_por_pagina_con_pagina_actual_y_total(cliente_admin, admin
     contenido = _get(cliente_admin)
     assert len(_ids(contenido)) == 20
     nav = _paginacion(contenido)
-    assert nav and mensaje("pag.pagina", n=1, m=15) in _texto(nav)
+    assert nav and normalizar(mensaje("pag.pagina", n=1, m=15)) in _texto(nav)
     assert 'aria-disabled="true"' in nav  # "Anterior" en la primera página
     assert MENSAJES["pag.anterior"] in nav and MENSAJES["pag.siguiente"] in nav
 
@@ -67,8 +68,9 @@ def test_ac_9_2_fuera_de_rango_va_a_la_ultima(cliente_admin, admin):
     _muchas(admin, 300)
     contenido = _get(cliente_admin, pagina="99")
     assert len(_ids(contenido)) == 20
-    assert mensaje("pag.pagina", n=15, m=15) in _texto(_paginacion(contenido))
-    assert mensaje("pag.pagina", n=1, m=15) in _texto(_paginacion(_get(cliente_admin, pagina="x")))
+    assert normalizar(mensaje("pag.pagina", n=15, m=15)) in _texto(_paginacion(contenido))
+    invalida = _paginacion(_get(cliente_admin, pagina="x"))
+    assert normalizar(mensaje("pag.pagina", n=1, m=15)) in _texto(invalida)
 
 
 def test_rn_07_filtro_y_orden_se_conservan_al_paginar(cliente_admin, admin):
@@ -130,17 +132,19 @@ def test_ac_9_1_desempate_por_id_descendente(cliente_admin, admin):
     assert _ids(_get(cliente_admin, orden="fecha")) == [segunda.pk, primera.pk]
 
 
-def test_ac_9_4_fila_entera_abre_el_detalle_salvo_el_menu(cliente_admin, admin):
+def test_ac_9_4_el_primer_dato_abre_el_detalle_y_el_menu_sigue(cliente_admin, admin):
+    """Enmendado por [005] AC-5.6, RN-06 (decisión 5 de ui/patrones.md § 6): sin "Ver detalle →"
+    ni fila entera clicable; la fecha (primer dato) es el enlace al detalle."""
     extraccion = crear_extraccion(admin, "finalizada")
     contenido = _get(cliente_admin)
     fila = re.search(
         rf'<tr id="fila-extraccion-{extraccion.pk}"[^>]*>(.*?)</tr>', contenido, re.S
     ).group(0)
-    assert "fila-enlace" in fila.split(">", 1)[0]
-    enlace = re.search(r"<a\b[^>]*data-enlace-fila[^>]*>(.*?)</a>", fila, re.S)
-    assert enlace and _texto(enlace.group(1)) == MENSAJES["ext.ver_detalle"]
-    assert f'href="{INICIO}{extraccion.pk}/"' in enlace.group(0)
-    assert "<details" in fila  # el ⋮ sigue disponible por encima del enlace de la fila
+    assert "fila-enlace" not in fila.split(">", 1)[0]
+    assert MENSAJES["ext.ver_detalle"] not in fila
+    primera = re.search(r"<td\b[^>]*>(.*?)</td>", fila, re.S).group(1)
+    assert f'<a href="{INICIO}{extraccion.pk}/"' in primera
+    assert "<details" in fila  # el ⋮ sigue disponible
 
 
 def test_fr_027_tabla_apilable_con_rotulos(cliente_admin, admin):
