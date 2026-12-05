@@ -1,14 +1,12 @@
-"""[005] HU-10 (T139): "Todos los sorteos" en páginas de 20 en Django (ui/patrones.md § 5.1, RN-10).
+"""Resultados (prototipo/interface-design): "Sorteos anteriores" de a 8, con "Mostrar más sorteos".
 
-AC-10.1 a AC-10.5: la página en la dirección, los enlaces vuelven al título del listado
-(``#todos-los-sorteos``), fuera de rango sin redirigir y sin sesión.
+La página va en la dirección, fuera de rango no redirige y todo funciona sin sesión ni scripts.
 """
 
 import re
 
 import pytest
 
-from dominio.mensajes import mensaje
 from tests.fabricas import crear_escenario_listado
 
 pytestmark = pytest.mark.django_db
@@ -26,33 +24,44 @@ def _html(client, consulta=""):
 
 
 def _numeros(html):
-    return re.findall(r'<a href="/resultados/(\d+)/">N\.º', html)
+    return re.findall(r'class="sorteo__ver" href="/resultados/(\d+)/"', html)
 
 
-def test_la_pagina_2_muestra_los_sorteos_21_a_40(client, escenario):
-    html = _html(client, "?pagina=2")
-    assert mensaje("res.rango", desde=21, hasta=40, total=105) in html
-    assert len(_numeros(html)) == 20
-    assert set(_numeros(html)).isdisjoint(_numeros(_html(client)))
+def _siguiente(html):
+    m = re.search(r'name="pagina" value="(\d+)"', html)
+    return m and m.group(1)
+
+
+def test_la_pagina_2_sigue_donde_termino_la_primera(client, escenario):
+    primera, segunda = _html(client), _html(client, "?pagina=2")
+    assert len(_numeros(primera)) == len(_numeros(segunda)) == 8
+    assert min(map(int, _numeros(primera))) > max(map(int, _numeros(segunda)))
+    assert _siguiente(primera) == "2" and _siguiente(segunda) == "3"
+
+
+def test_mostrar_mas_recorre_todos_sin_repetir(client, escenario):
+    vistos, pagina = [], "1"
+    while pagina:
+        html = _html(client, f"?pagina={pagina}")
+        vistos += _numeros(html)
+        pagina = _siguiente(html)
+    ultimo = re.search(r"N\.º\s(\d+)", html[html.index('id="ultimos-resultados"') :]).group(1)
+    assert len(vistos) == len(set(vistos)) and ultimo not in vistos
+    assert len(vistos) >= 103  # 105 menos el último y el pendiente, que van aparte
 
 
 def test_fuera_de_rango_sin_redirigir(client, escenario):
-    assert mensaje("res.rango", desde=101, hasta=105, total=105) in _html(client, "?pagina=99")
-    assert mensaje("res.rango", desde=1, hasta=20, total=105) in _html(client, "?pagina=abc")
+    assert _siguiente(_html(client, "?pagina=99")) is None
+    assert _numeros(_html(client, "?pagina=abc")) == _numeros(_html(client))
 
 
-def test_enlaces_al_titulo_del_listado(client, escenario):
-    html = _html(client, "?pagina=3")
-    assert 'id="todos-los-sorteos" tabindex="-1"' in html
-    enlaces = re.findall(r'href="(\?[^"]*pagina=\d+[^"]*)"', html)
-    assert enlaces and all(e.endswith("#todos-los-sorteos") for e in enlaces)
-    # "Últimos resultados" y la búsqueda siguen en la página 3.
-    assert 'id="ultimos-resultados"' in html or 'id="concurso-actual"' in html
-    assert 'id="titulo-buscar"' in html
+def test_htmx_recibe_solo_la_lista(client, escenario):
+    respuesta = client.get("/resultados/?pagina=2", headers={"HX-Request": "true"})
+    html = respuesta.content.decode()
+    assert "<main" not in html and len(_numeros(html)) == 8
+    assert "HX-Request" in respuesta["Vary"]
 
 
-def test_con_un_sorteo_sin_paginacion(client):
+def test_con_un_sorteo_sin_mostrar_mas(client):
     crear_escenario_listado(cantidad=1, especiales=False)
-    html = _html(client)
-    assert "data-paginacion" not in html
-    assert mensaje("res.rango_uno") in html
+    assert _siguiente(_html(client)) is None

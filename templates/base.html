@@ -1,5 +1,5 @@
 {% load static ui %}<!doctype html>
-<html lang="es-AR" data-cally="{% static 'vendor/cally.js' %}" data-color-claro="{{ color_tema.claro }}" data-color-oscuro="{{ color_tema.oscuro }}"{% if tema_actual != "dispositivo" %} data-theme="{{ tema_actual }}"{% endif %}>
+<html lang="es-AR" data-cally="{% static 'vendor/cally.js' %}" data-color-claro="{{ color_tema.claro }}" data-color-oscuro="{{ color_tema.oscuro }}"{% if tema_actual != "dispositivo" %} data-theme="{{ tema_actual }}"{% endif %}{% block atributos_html %}{% endblock %}>
 <head>
   <meta charset="utf-8">
   {# [005] AC-2.7, R-16: la barra del navegador toma el fondo del tema (dos con media si sigue al dispositivo). #}
@@ -10,7 +10,7 @@
   <link rel="icon" href="{% static 'marca/favicon.svg' %}" type="image/svg+xml">
   {# [005] T168: solo el archivo de la fuente (uno para todos los pesos), nunca next/font. #}
   <link rel="preload" href="{% static 'fuentes/atkinson-hyperlegible-next-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  {% block precarga %}{% endblock %}<link rel="stylesheet" href="{% static 'css/app.css' %}">
   {# [003] Con scripts, los menús empiezan cerrados sin saltos de diseño (sin scripts, todo visible). #}
   <script>document.documentElement.classList.add("js");</script>
   {# [003] R-06, R-07: interacción como mejora progresiva, servida desde el propio sitio. #}

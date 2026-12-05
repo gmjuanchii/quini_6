@@ -80,8 +80,15 @@ _MODALIDADES_2_0 = {
     "Siempre Sale": Modalidad.SIEMPRE_SALE,
     "Pozo Extra": Modalidad.PREMIO_EXTRA,
 }
-#: [004] R-02: la 1.0 usa los nombres de [001].
-_MODALIDADES_1_0 = {m.nombre: m for m in Modalidad}
+#: [004] R-02: la 1.0 usa los nombres de [001]. Son parte del contrato del archivo: no dependen de
+#: ``Modalidad.nombre``, que es el nombre visible y puede cambiar.
+_MODALIDADES_1_0 = {
+    "Tradicional – Primer Sorteo": Modalidad.PRIMER_SORTEO,
+    "Tradicional – La Segunda": Modalidad.LA_SEGUNDA,
+    "Revancha": Modalidad.REVANCHA,
+    "Siempre Sale": Modalidad.SIEMPRE_SALE,
+    "Premio Extra": Modalidad.PREMIO_EXTRA,
+}
 
 
 @dataclass(frozen=True)

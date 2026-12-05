@@ -171,7 +171,7 @@ def test_categoria_ajena_a_la_modalidad():
     filas = filas_3_0()
     fila_de(filas, "Revancha", "Premio Revancha")["categoria"] = "Primer Premio"
     error = _error(filas, codigo="CATEGORIA")
-    assert error.texto.endswith("la categoría Primer Premio no pertenece a Revancha")
+    assert error.texto.endswith("la categoría Primer Premio no pertenece a REVANCHA")
 
 
 def test_fila_repetida_se_informan_las_dos():
@@ -181,7 +181,7 @@ def test_fila_repetida_se_informan_las_dos():
     assert [e.codigo for e in leido.errores] == ["REPETIDA", "REPETIDA"]
     assert [e.fila for e in leido.errores] == [3, 5]
     assert leido.errores[0].texto == (
-        "Fila 3: repite el sorteo 3420, Tradicional – Primer Sorteo, Segundo Premio de la fila 5"
+        "Fila 3: repite el sorteo 3420, TRADICIONAL, Segundo Premio de la fila 5"
     )
     assert leido.errores[1].texto.endswith("de la fila 3")
     assert all(f.fila not in (3, 5) for f in leido.filas)

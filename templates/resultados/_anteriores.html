@@ -1,0 +1,32 @@
+{% load formato_ar ui %}{% comment %}
+Lista de "Sorteos anteriores": un <details> por sorteo con los números de cada modalidad. También es la
+respuesta a HTMX de la búsqueda (reemplaza la lista) y de "Mostrar más sorteos" (agrega sus hijos donde
+estaba el botón). Sin scripts, los dos formularios cargan la página completa.
+{% endcomment %}<div id="lista-anteriores" aria-live="polite">
+  {% for item in anteriores %}{% with c=item.vista.concurso %}
+  <details class="sorteo" name="sorteo">
+    <summary>
+      <span class="sorteo__fecha">{{ c.fecha_sorteo|date:"l"|lower|slice:":3" }} {{ c.fecha_sorteo|fecha_ar }} <span>{% msg "rot.numero_sorteo" numero=c.numero %}</span></span>
+      {% icono "chevron-down" clase="size-5 shrink-0" %}
+      {% if item.estado %}<span class="sorteo__estado">{% include "ui/_insignia.html" with i=item.estado only %}</span>{% endif %}
+      {% with primera=item.vista.modalidades.0 %}{% if primera.numeros %}<span class="numeros-linea">{% for n in primera.numeros %}<span>{{ n|dos_digitos }}</span>{% endfor %}</span>{% endif %}{% endwith %}
+    </summary>
+    <dl>
+      {% for m in item.vista.modalidades %}
+        <dt translate="no">{{ m.nombre }}</dt>
+        <dd>{% if m.numeros or m.conjunto %}<span class="numeros-linea">{% for n in m.numeros|default:m.conjunto %}<span>{{ n|dos_digitos }}</span>{% endfor %}</span>{% if m.revision_numeros %}<small>{% msg "rot.en_revision" %}</small>{% endif %}{% if m.corregido_numeros %}<small>{% msg "rot.corregido_el" fecha=m.corregido_numeros|fecha_ar %}</small>{% endif %}{% else %}<small>{{ m.texto_estado_numeros }}</small>{% endif %}</dd>
+      {% endfor %}
+    </dl>
+    <a class="sorteo__ver" href="/resultados/{{ c.numero }}/" aria-label="{% msg 'res.ver_premios' %} {% msg 'rot.numero_sorteo' numero=c.numero %}">{% msg "res.ver_premios" %}</a>
+  </details>
+  {% endwith %}{% endfor %}
+  {% if sin_coincidencias %}<div class="sin-coincidencias" data-estado-vacio="sin_resultados"><h3>{{ sin_coincidencias.titulo }}</h3>{% if sin_coincidencias.explicacion %}<p>{{ sin_coincidencias.explicacion }}</p>{% endif %}<a href="/resultados/#todos-los-sorteos">{% msg "busqueda.ver_todos" %}</a></div>{% endif %}
+  {% if pagina.tiene_siguiente %}
+  <form class="mostrar-mas" method="get" action="/resultados/#todos-los-sorteos" hx-get="/resultados/" hx-target="this" hx-select="#lista-anteriores > *" hx-swap="outerHTML">
+    {% if busqueda %}<input type="hidden" name="buscar" value="{{ busqueda }}">{% endif %}
+    <input type="hidden" name="pagina" value="{{ pagina.pagina|add:1 }}">
+    {% msg "res.mostrar_mas" as t_mas %}{% include "ui/_boton.html" with texto=t_mas variante="secundario" extra="w-full" only %}
+  </form>
+  {% endif %}
+  {% if pagina.pagina > 1 and not fragmento %}<p class="mas-recientes"><a href="/resultados/#todos-los-sorteos" rel="prev">{% msg "res.mas_recientes" %}</a></p>{% endif %}
+</div>

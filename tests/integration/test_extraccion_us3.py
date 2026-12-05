@@ -43,8 +43,8 @@ def test_detalle_normalizado_con_vacante_ganadores_e_importes(cliente_admin):
     extraccion = extraer(cliente_admin, cliente_con_sorteos(SORTEOS))
     texto = cliente_admin.get(f"{INICIO}{extraccion.pk}/sorteos/3426/").content.decode()
     for esperado in (
-        ">Tradicional</h2>",  # AC-3.1 (D-15); [005] T110: SeccionDetalle
-        ">Pozo Extra</h2>",
+        ">TRADICIONAL</h2>",  # AC-3.1 (D-15); [005] T110: SeccionDetalle
+        ">POZO EXTRA</h2>",
         "01, 02, 10, 13, 38, 39",  # AC-3.2
         "$ 1.100.000.000,00",  # AC-3.4
         "$ 0,00",  # AC-3.4: importe individual de la vacante (D-16)
@@ -103,6 +103,6 @@ def test_ac_3_11_reglas_del_periodo_no_verificadas(cliente_admin):
 def test_ac_3_10_siempre_sale_y_premio_extra(cliente_admin):
     extraccion = extraer(cliente_admin, cliente_con_sorteos(SORTEOS, base=3427))
     texto = cliente_admin.get(f"{INICIO}{extraccion.pk}/sorteos/3426/").content.decode()
-    assert "Siempre Sale" in texto and "Categoría ganadora" in texto
+    assert "SIEMPRE SALE" in texto and "Categoría ganadora" in texto
     assert ">5<" in texto.replace(" ", "").replace("\n", "")  # 5 aciertos
     assert "17" in texto

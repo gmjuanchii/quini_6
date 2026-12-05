@@ -50,11 +50,11 @@ class Modalidad(Enum):
 
 
 _NOMBRES = {
-    Modalidad.PRIMER_SORTEO: "Tradicional – Primer Sorteo",
-    Modalidad.LA_SEGUNDA: "Tradicional – La Segunda",
-    Modalidad.REVANCHA: "Revancha",
-    Modalidad.SIEMPRE_SALE: "Siempre Sale",
-    Modalidad.PREMIO_EXTRA: "Premio Extra",
+    Modalidad.PRIMER_SORTEO: "TRADICIONAL",
+    Modalidad.LA_SEGUNDA: "LA SEGUNDA",
+    Modalidad.REVANCHA: "REVANCHA",
+    Modalidad.SIEMPRE_SALE: "SIEMPRE SALE",
+    Modalidad.PREMIO_EXTRA: "POZO EXTRA",
 }
 
 _SLUGS = {

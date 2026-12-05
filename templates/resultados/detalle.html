@@ -1,18 +1,23 @@
 {% extends "base.html" %}
-{% load formato_ar ui %}
+{% load formato_ar static ui %}
 {% comment %}
-Detalle público de un sorteo ([001] US1; [005] HU-06, T107, AC-6.1, AC-6.5, ui/patrones.md § 3.2):
-PageHeader sin ruta ("← Resultados"), la completitud como insignia junto al título, la fecha como
-dato y "Registrar una jugada" como única acción principal; cada modalidad es una SeccionDetalle.
-Mismo marcado que frontend/src/app/resultados/[numero]/page.tsx.
+Detalle público de un sorteo (prototipo/interface-design): la misma hoja que el último sorteo, sin "Tus
+6 números". "Registrar una jugada" es la única acción principal. Estilos: ui/resultados.css.
 {% endcomment %}
 {% block titulo %}{% msg "rot.sorteo_numero" numero=concurso.numero %}{% endblock %}
+{% block atributos_html %} class="pagina-resultados"{% endblock %}
+{% block precarga %}<link rel="preload" href="{% static 'fuentes/archivo-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
+  {% endblock %}
 {% block contenido %}
-{% msg "rot.sorteo_numero" numero=concurso.numero as t_sorteo %}{% msg "rot.fecha_del_sorteo" as t_fecha %}
-{% encabezado_pagina "nav.resultados" "/resultados/" t_sorteo insignia=insignia datos=datos con_ruta=False acciones=acciones %}
-{% for m in vista.modalidades %}
-  {% include "resultados/_modalidad.html" %}
-{% empty %}
+<header class="encabezado-sorteo">
+  {% msg "nav.resultados" as t_resultados %}{% include "ui/_volver.html" with href="/resultados/" texto=t_resultados only %}
+  <h1 class="titulo-zona">{% msg "rot.sorteo_numero" numero=concurso.numero %}</h1>
+  <p class="dato-sorteo">{{ concurso.fecha_sorteo|date:"l"|capfirst }} {{ concurso.fecha_sorteo|fecha_ar }}{% if estado %} {% include "ui/_insignia.html" with i=estado only %}{% endif %}</p>
+  {% if admite_jugadas %}{% msg "rot.registrar_jugada" as t_jugada %}<a data-variante="principal" class="{% clases 'boton' variante='principal' %}" href="/mis-jugadas/nueva/?concurso={{ concurso.numero }}">{{ t_jugada }}</a>{% endif %}
+</header>
+{% if vista.modalidades %}
+  {% include "resultados/_hoja.html" with vista=vista only %}
+{% else %}
   {% msg "rot.sin_modalidades" as t_vacio %}{% include "ui/_estado_vacio.html" with variante="sin_datos" icono="circle-dashed" titulo=t_vacio nivel=2 %}
-{% endfor %}
+{% endif %}
 {% endblock %}

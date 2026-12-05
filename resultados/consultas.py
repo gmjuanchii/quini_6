@@ -321,6 +321,14 @@ class VistaConcurso:
     modalidades: list[ModalidadPublica]
 
     @property
+    def fuente_unica(self) -> str:
+        """La fuente de todos los bloques publicados, si es la misma; si no, cadena vacía."""
+        fuentes = {
+            f[0] for m in self.modalidades for f in (m.fuente_numeros, m.fuente_premios) if f
+        }
+        return fuentes.pop() if len(fuentes) == 1 else ""
+
+    @property
     def texto_completitud(self) -> str:
         return TEXTO_COMPLETITUD[self.completitud]
 

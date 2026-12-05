@@ -190,7 +190,7 @@ def test_ac_1_12_y_1_13_detalle_del_sorteo(cliente_admin):
     assert "https://numerosganadores.com.ar/sorteos/3426" in texto
     assert "19/11/2026 10:15" in texto  # fecha y hora de la consulta, en Buenos Aires
     # [005] T110: cada modalidad es una SeccionDetalle.
-    assert ">Tradicional</h2>" in texto and "01, 02, 10, 13, 38, 39" in texto
+    assert ">TRADICIONAL</h2>" in texto and "01, 02, 10, 13, 38, 39" in texto
     assert "$ 1.100.000.000,00" in texto and "Sin corroborar" in texto
     # D-33: sin el enlace al extracto oficial; cada dirección consultada es un enlace a la página
     # de la fuente, en una pestaña nueva.

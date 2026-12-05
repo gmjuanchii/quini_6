@@ -22,7 +22,7 @@ PS, LS, RV, SS, PE = (
 )
 OCULTOS_LS = frozenset({17, 29, 33, 36, 38, 43})  # Borrador
 OCULTOS_RV = frozenset({16, 27, 34, 37, 39, 44})  # Observado
-IMPORTES_OCULTOS = ("987.654,32", "876.543,21", "4321 ganadores", "1234 ganadores")
+IMPORTES_OCULTOS = ("987.654,32", "876.543,21", ">4321<", ">4.321<", ">1234<", ">1.234<")
 
 
 @pytest.fixture
@@ -56,7 +56,7 @@ def _sin_ocultos(contenido, permitir_jugada=False):
 
 
 @pytest.mark.parametrize(
-    "url", ["/resultados/", "/resultados/5000/", "/resultados/buscar/?fecha=02/03/2025"]
+    "url", ["/resultados/", "/resultados/5000/", "/resultados/?buscar=02/03/2025"]
 )
 def test_paginas_publicas(client, datos, url):
     r = client.get(url)

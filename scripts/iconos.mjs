@@ -12,6 +12,8 @@ export const ICONOS = [
   "chart-column", "filter-x", "plus",
   // [005] contracts/componentes.md § 3: estados vacíos de cargas y de permisos.
   "upload", "users",
+  // Resultados: sorteos anteriores desplegables (prototipo/interface-design).
+  "chevron-down",
 ];
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");

@@ -35,7 +35,7 @@ from resultados.models import (
 NUMEROS = consultas.NUMEROS
 PREMIOS = consultas.PREMIOS
 CAMPOS_PREMIO = ("ganadores", "importe_categoria", "importe_individual", "pozo_vacante_acumulado")
-PREMIO_EXTRA_REQUIERE = "Premio Extra requiere Primer Sorteo, La Segunda y Revancha"
+PREMIO_EXTRA_REQUIERE = "POZO EXTRA requiere TRADICIONAL, LA SEGUNDA y REVANCHA"
 COTEJO_FALTANTE = MENSAJES["admin.falta_cotejo"]  # [004] AC-8.4: catalogado sin cambiar el texto
 
 
@@ -230,7 +230,7 @@ def guardar_borrador_numeros(
     motivo_correccion: str = "",
 ) -> VersionNumeros:
     if not mc.modalidad_enum.tiene_extraccion_propia:
-        raise ErrorResultados("Premio Extra no tiene números propios.")
+        raise ErrorResultados("POZO EXTRA no tiene números propios.")
     resultado = validar_extraccion(list(numeros))
     if isinstance(resultado, list):
         mensajes = []

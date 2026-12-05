@@ -48,7 +48,7 @@ def _fila(contenido, numero):
 class TestConsulta:
     def test_ac_6_1_predeterminado(self, client, sorteos):
         contenido = _get(client)
-        assert "Tradicional – Primer Sorteo" in contenido
+        assert "TRADICIONAL" in contenido
         assert "<svg" in contenido and 'role="img"' in contenido
         assert contenido.count('<tr id="frecuencia-') == 46
         assert "8 sorteos considerados" in contenido
@@ -73,9 +73,7 @@ class TestConsulta:
 class TestMensajes:
     def test_ac_6_4_sin_sorteos(self, client, sorteos):
         contenido = _get(client, desde="01/06/2025")
-        assert (
-            "No hay sorteos publicados de Tradicional – Primer Sorteo en el período seleccionado"
-        ) in contenido
+        assert ("No hay sorteos publicados de TRADICIONAL en el período seleccionado") in contenido
         # [003] La página trae íconos SVG (avisos); lo que no debe estar es el gráfico.
         assert 'aria-label="Gráfico de barras' not in contenido
         assert 'id="frecuencia-' not in contenido
@@ -83,9 +81,7 @@ class TestMensajes:
 
     def test_ac_6_4_sin_datos(self, client, db):
         contenido = _get(client)
-        assert (
-            "No hay sorteos publicados de Tradicional – Primer Sorteo en el período seleccionado"
-        ) in contenido
+        assert ("No hay sorteos publicados de TRADICIONAL en el período seleccionado") in contenido
 
     def test_ac_6_6_numero(self, client, sorteos):
         contenido = _get(client, numero="14")
@@ -153,7 +149,7 @@ class TestDatos:
 
     def test_rn_46_premio_extra_no_se_ofrece(self, client, sorteos):
         contenido = _get(client, modalidad="PREMIO_EXTRA")
-        assert "Premio Extra no se ofrece en las estadísticas" in contenido
+        assert "POZO EXTRA no se ofrece en las estadísticas" in contenido
         assert 'value="PREMIO_EXTRA"' not in contenido
         assert "8 sorteos considerados" in contenido
 

@@ -7,37 +7,44 @@ import { sinDesplazamientoHorizontal } from "../apoyo/desborde";
 import { msg } from "../apoyo/mensajes";
 import { principalesVisibles } from "../apoyo/patrones";
 
-test("AC-7.1, AC-7.6: orden de Resultados y un botón con nombre propio por campo", async ({ page }) => {
+test("Resultados: el último sorteo por un lado y los anteriores por otro", async ({ page }) => {
   await page.goto("/resultados/");
-  const main = page.locator("main");
-  const y = async (sel: string) => (await main.locator(sel).first().boundingBox())!.y;
-  const ultimos = await y("#ultimos-resultados");
-  const buscar = await y("#titulo-buscar");
-  const todos = await y("#todos-los-sorteos");
-  expect(ultimos).toBeLessThan(buscar);
-  // El próximo sorteo, aparte y después del último publicado; ningún bloque pegado al anterior.
-  const proximo = (await main.locator("#concurso-actual").boundingBox())!;
-  const publicado = (await main.locator("#ultimos-resultados").boundingBox())!;
-  expect(Math.round(proximo.y - (publicado.y + publicado.height))).toBe(24);
-  expect(buscar).toBeLessThan(todos);
-  await expect(main.getByRole("button", { name: msg("rot.boton_buscar_numero") })).toBeVisible();
-  await expect(main.getByRole("button", { name: msg("rot.boton_buscar_fecha") })).toBeVisible();
+  const ultimo = page.locator("main #ultimos-resultados");
+  const anteriores = page.locator("main #lista-anteriores");
+  await expect(ultimo).toBeVisible();
+  if ((page.viewportSize()?.width ?? 1280) < 1120) {
+    await expect(anteriores).toBeHidden();
+    await page.locator(".selector-zona label").last().click();
+    await expect(ultimo).toBeHidden();
+  }
+  await expect(anteriores).toBeVisible();
   expect(await principalesVisibles(page)).toBe(0);
   await sinDesplazamientoHorizontal(page);
 });
 
-test("AC-7.2: buscar un número inexistente nombra lo buscado, sin vocabulario de filtro", async ({ page }, info) => {
+test("Resultados: buscar un número inexistente nombra lo buscado", async ({ page }, info) => {
   await page.goto("/resultados/");
-  await page.getByLabel(msg("rot.numero_de_sorteo"), { exact: true }).fill("9999");
-  await page.getByRole("button", { name: msg("rot.boton_buscar_numero") }).click();
+  if ((page.viewportSize()?.width ?? 1280) < 1120) await page.locator(".selector-zona label").last().click();
+  await page.getByLabel(msg("res.buscar")).fill("9999");
+  await page.keyboard.press("Enter");
   const vacio = page.locator("main [data-estado-vacio]");
   await expect(vacio).toContainText(msg("busqueda.sin_sorteo", { N: 9999 }));
-  await expect(vacio.getByRole("link", { name: msg("busqueda.ver_todos") })).toHaveAttribute("href", "/resultados/");
   expect((await vacio.innerText()).toLowerCase()).not.toContain("filtro");
-  // El bloque de búsqueda sigue arriba del resultado.
-  const buscar = (await page.locator("main #titulo-buscar").boundingBox())!.y;
-  expect(buscar).toBeLessThan((await vacio.boundingBox())!.y);
   if (info.project.name !== "sin-scripts") await sinIncidenciasGraves(page);
+});
+
+test("Resultados: 'Mis 6 números' se pintan donde salieron", async ({ page }, info) => {
+  test.skip(info.project.name === "sin-scripts", "Pinta con scripts");
+  await page.goto("/resultados/");
+  const salidos = page.locator("#modalidad-primer-sorteo [data-n]");
+  const numeros = await salidos.evaluateAll((lis) => lis.map((li) => li.getAttribute("data-n")!));
+  for (const [i, n] of numeros.entries()) {
+    await page.getByLabel(msg("res.mi_numero", { posicion: i + 1 })).fill(n);
+  }
+  const fondo = (i: number) => salidos.nth(i).evaluate((li) => getComputedStyle(li).backgroundColor);
+  const pintado = await fondo(0);
+  await page.getByRole("button", { name: msg("res.borrar") }).click();
+  await expect.poll(() => fondo(0)).not.toBe(pintado);
 });
 
 test("AC-7.3: el período se aplica con su propio botón", async ({ page }) => {

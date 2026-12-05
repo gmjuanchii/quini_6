@@ -77,7 +77,7 @@ class TestConcursos:
                 "modalidades": ["PRIMER_SORTEO", "PREMIO_EXTRA"],
             },
         )
-        assert "Premio Extra requiere Primer Sorteo, La Segunda y Revancha" in r.content.decode()
+        assert "POZO EXTRA requiere TRADICIONAL, LA SEGUNDA y REVANCHA" in r.content.decode()
         assert not Concurso.objects.exists()
 
     def test_ac_2_2_duplicado(self, cliente_admin):
@@ -200,9 +200,7 @@ class TestNumeros:
         cliente_admin.post(f"{BASE}/1/la-segunda/numeros/", _numeros())
         url = f"{BASE}/1/la-segunda/numeros/publicar/"
         r = cliente_admin.get(url)
-        assert "Los seis números son iguales a los de Tradicional – Primer Sorteo" in (
-            r.content.decode()
-        )
+        assert "Los seis números son iguales a los de TRADICIONAL" in (r.content.decode())
         cliente_admin.post(url, {"cotejo": "on"})
         assert consultas.estado_bloque(_mc(1, Modalidad.LA_SEGUNDA), "numeros") == (
             EstadoBloque.BORRADOR

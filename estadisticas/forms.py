@@ -22,8 +22,8 @@ PREDETERMINADA = Modalidad.PRIMER_SORTEO
 FECHA_INVALIDA = MENSAJES["gral.fecha_invalida"]
 NUMERO_INVALIDO = MENSAJES["jugada.fuera_de_rango"]  # [003] AC-7.6
 PREMIO_EXTRA_NO = (
-    "Premio Extra no se ofrece en las estadísticas porque no tiene números sorteados propios. "
-    "Se muestra Tradicional – Primer Sorteo."
+    "POZO EXTRA no se ofrece en las estadísticas porque no tiene números sorteados propios. "
+    "Se muestra TRADICIONAL."
 )
 #: [003] AC-7.5: orden de la tabla (solo presentación, NFR-009); inválido → por número ascendente.
 COLUMNAS_ORDEN = ("numero", "frecuencia")

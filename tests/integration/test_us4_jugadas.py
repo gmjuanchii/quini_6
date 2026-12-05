@@ -56,9 +56,9 @@ class TestRegistro:
             "N.º 9001",  # [003] HU-09: columna "Sorteo" de la tabla
             "02/03/2025",
             "$ 1.500,50",
-            "Revancha",
-            "Siempre Sale",
-            "Premio Extra",
+            "REVANCHA",
+            "SIEMPRE SALE",
+            "POZO EXTRA",
             ">03<",
             ">08<",
         ):
@@ -97,7 +97,7 @@ class TestRegistro:
     def test_ac_4_6_muestra_modalidades_sin_elegirlas(self, cliente_a, concurso):
         contenido = cliente_a.get("/mis-jugadas/nueva/?concurso=9001").content.decode()
         assert "Participará en" in contenido
-        assert "Tradicional – Primer Sorteo" in contenido
+        assert "TRADICIONAL" in contenido
         assert 'name="modalidad' not in contenido
 
 
