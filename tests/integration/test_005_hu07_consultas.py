@@ -1,9 +1,9 @@
 """[005] HU-07 (T120): composiciones de Resultados y Estadísticas (ui/patrones.md § 5.1, § 5.2).
 
-AC-7.1: un bloque "Buscar un sorteo" con un botón con nombre propio por campo, arriba del resultado.
+Resultados (prototipo/interface-design): un solo campo busca por número o fecha en los anteriores.
 AC-7.2: sin coincidencias, el estado vacío nombra lo buscado y ofrece "Ver todos los sorteos".
 AC-7.3: el período es un grupo con su propio "Aplicar". AC-7.5: el gráfico en dos orientaciones.
-AC-7.6: orden de Resultados: último sorteo, búsqueda, "Todos los sorteos"; sin un principal.
+Orden de Resultados: último sorteo, "Sorteos anteriores" y su búsqueda; sin un principal.
 """
 
 import re
@@ -35,41 +35,42 @@ def test_orden_de_resultados_y_sin_principal(client, sorteos):
     html = _main(client, "/resultados/")
     posiciones = [
         html.index('id="ultimos-resultados"'),
-        html.index('id="titulo-buscar"'),
         html.index('id="todos-los-sorteos"'),
+        html.index('id="buscar-sorteo"'),
+        html.index('id="lista-anteriores"'),
     ]
     assert posiciones == sorted(posiciones)
     assert 'data-variante="principal"' not in html
 
 
-def test_un_boton_con_nombre_propio_por_campo(client, sorteos):
-    html = _main(client, "/resultados/")
-    assert MENSAJES["rot.boton_buscar_numero"] in html
-    assert MENSAJES["rot.boton_buscar_fecha"] in html
-    assert f">{MENSAJES['rot.buscar']}<" not in html
+@pytest.mark.parametrize("buscado", ["3319", "02/03/2026", "2026-03-02"])
+def test_un_solo_campo_busca_por_numero_o_fecha(client, sorteos, buscado):
+    html = _main(client, "/resultados/", {"buscar": buscado})
+    lista = html[html.index('id="lista-anteriores"') :]
+    assert re.findall(r'href="/resultados/(\d+)/"', lista) == ["3319"]
 
 
 @pytest.mark.parametrize(
-    ("datos", "titulo", "explicacion"),
+    ("buscado", "titulo", "explicacion"),
     [
         (
-            {"numero": "9999"},
+            "9999",
             mensaje("busqueda.sin_sorteo", N=9999),
             "busqueda.sin_sorteo_explicacion",
         ),
         (
-            {"fecha": "01/01/2020"},
+            "01/01/2020",
             mensaje("busqueda.sin_fecha", fecha="01/01/2020"),
             "busqueda.sin_fecha_explicacion",
         ),
     ],
 )
-def test_busqueda_sin_coincidencias(client, sorteos, datos, titulo, explicacion):
-    html = _main(client, "/resultados/buscar/", datos)
+def test_busqueda_sin_coincidencias(client, sorteos, buscado, titulo, explicacion):
+    html = _main(client, "/resultados/", {"buscar": buscado})
     assert titulo in html and MENSAJES[explicacion] in html
     assert MENSAJES["busqueda.ver_todos"] in html
     # El bloque de búsqueda va arriba del resultado.
-    assert html.index('id="titulo-buscar"') < html.index("data-estado-vacio")
+    assert html.index('id="buscar-sorteo"') < html.index("data-estado-vacio")
 
 
 def test_estadisticas_periodo_con_su_aplicar(client, sorteos):

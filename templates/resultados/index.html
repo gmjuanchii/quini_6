@@ -1,17 +1,17 @@
 {% extends "base.html" %}
-{% load formato_ar ui %}
+{% load formato_ar static ui %}
 {% comment %}
-Resultados, portada pública ([001] US1; [003] AC-8.4; [005] HU-07, HU-10, T122, T141, AC-7.1, AC-7.6,
-AC-10.1, ui/patrones.md § 5.1): título → el último sorteo publicado con las bolillas de cada modalidad
-("Ver premios y detalle" secundario: la portada no tiene un principal) → el próximo sorteo, si lo hay → "Buscar un sorteo" → "Todos
-los sorteos" (h2 con ancla, total, tabla y páginas de 20 que vuelven a la sección). Mismo marcado que
-frontend/src/app/resultados/page.tsx.
+Resultados, portada pública (prototipo/interface-design): por un lado el último sorteo, con "Mis 6
+números" y los premios; por otro, los sorteos anteriores con su búsqueda. Desde 1120 px van lado a lado;
+antes se alternan con un selector sin scripts (:has). Estilos: ui/resultados.css.
 {% endcomment %}
 {% block titulo %}{% msg "rot.res_titulo" %}{% endblock %}
+{% block atributos_html %} class="pagina-resultados"{% endblock %}
+{% block precarga %}<link rel="preload" href="{% static 'fuentes/archivo-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
+  {% endblock %}
 {% block contenido %}
-<h1 class="m-0 mb-6">{% msg "rot.res_titulo" %}</h1>
-
-{% if not pendiente and not ultimos and not concursos %}
+{% if not pendiente and not ultimos and not pagina.total and not busqueda %}
+  <h1 class="m-0 mb-6">{% msg "rot.res_titulo" %}</h1>
   {# [003] AC-8.4, RN-06: un único estado vacío; los accesos solo para administración. #}
   {% msg "vacio.resultados.titulo" as titulo_vacio %}{% msg "vacio.resultados.explicacion" as explicacion_vacio %}
   {% if user.es_administrador %}
@@ -21,49 +21,38 @@ frontend/src/app/resultados/page.tsx.
     {% include "ui/_estado_vacio.html" with variante="sin_datos" icono="list-ordered" titulo=titulo_vacio explicacion=explicacion_vacio %}
   {% endif %}
 {% else %}
+<h1 class="visualmente-oculto">{% msg "rot.res_titulo" %}</h1>
+<div class="zonas">
+  <fieldset class="selector-zona">
+    <legend class="visualmente-oculto">{% msg "res.que_ver" %}</legend>
+    <label><input class="visualmente-oculto" type="radio" name="zona" value="ultimo"{% if not busqueda and pagina.pagina == 1 %} checked{% endif %}>{% msg "res.ultimo" %}</label>
+    <label><input class="visualmente-oculto" type="radio" name="zona" value="anteriores"{% if busqueda or pagina.pagina > 1 %} checked{% endif %}>{% msg "res.anteriores_corto" %}</label>
+  </fieldset>
 
-{% if ultimos %}
-  {# Una tarjeta: un sorteo es una entidad (RN-07). #}
-  <section class="flex flex-col gap-4 rounded-card border border-border bg-surface p-4 sm:p-6" id="ultimos-resultados" aria-labelledby="titulo-ultimos">
-    <div class="flex flex-wrap items-center gap-x-3 gap-y-2"><h2 id="titulo-ultimos" class="m-0">{% msg "rot.res_ultimos" numero=ultimos.concurso.numero fecha=ultimos.concurso.fecha_sorteo|fecha_ar %}</h2>{% include "ui/_insignia.html" with i=insignia_ultimos %}</div>
-    {% for m in ultimos.modalidades %}
-      <div class="flex flex-col gap-2" data-modalidad-ultimos>
-        <h3 class="m-0 text-lg" translate="no">{{ m.nombre }}</h3>
-        {% if m.es_premio_extra %}
-          {% if m.conjunto %}<p class="m-0">{% msg "rot.res_numeros_distintos" n=m.conjunto|length %}</p>{% else %}<p class="m-0">{% include "ui/_insignia.html" with i=m.texto_estado_numeros|insignia:"estado--neutral" %}</p>{% endif %}
-        {% elif m.numeros_publicados %}
-          {% msg "rot.numeros_ganadores" as t_ganadores %}{% include "resultados/_bolillas.html" with numeros=m.numeros rotulo=t_ganadores grande=True %}
-        {% else %}
-          <p class="m-0">{% include "ui/_insignia.html" with i=m.texto_estado_numeros|insignia:"estado--neutral" %}</p>
-        {% endif %}
-        {% if m.revision_numeros %}{% msg "rot.en_revision" as t_rev %}<p class="m-0">{% include "ui/_insignia.html" with i=t_rev|insignia:"estado--warning" %}</p>{% endif %}
-      </div>
-    {% endfor %}
-    <p class="m-0">{% msg "rot.ver_premios" as t_ver %}{% include "ui/_boton.html" with href=href_ultimos texto=t_ver variante="secundario" extra="w-full md:w-auto" only %}</p>
+  <section class="zona-ultimo" id="ultimos-resultados" aria-labelledby="titulo-ultimo">
+    <h2 class="titulo-zona" id="titulo-ultimo">{% msg "res.ultimo" %}</h2>
+    {% if ultimos %}
+      <p class="dato-sorteo"><strong>{% msg "rot.numero_sorteo" numero=ultimos.concurso.numero %}</strong>, {{ ultimos.concurso.fecha_sorteo|date:"l"|lower }} {{ ultimos.concurso.fecha_sorteo|fecha_ar }}{% if estado_ultimos %} {% include "ui/_insignia.html" with i=estado_ultimos only %}{% endif %}</p>
+      {% include "resultados/_hoja.html" with vista=ultimos boleta=True only %}
+    {% else %}
+      <p class="dato-sorteo">{% msg "vacio.resultados.titulo" %}</p>
+    {% endif %}
+    {# [001] AC-1.2: el próximo sorteo, aparte y después del último publicado. #}
+    {% if pendiente %}
+      <p class="proximo" id="concurso-actual"><a href="/resultados/{{ pendiente.numero }}/">{% msg "rot.res_sorteo_del" numero=pendiente.numero fecha=pendiente.fecha_sorteo|fecha_ar %}</a> {% msg "rot.res_pendientes" as t_pend %}{% include "ui/_insignia.html" with i=t_pend|insignia:"estado--neutral" only %}</p>
+    {% endif %}
   </section>
-{% else %}
-  <p class="m-0 text-muted-foreground">{% msg "vacio.resultados.titulo" %}</p>
-{% endif %}
 
-{# [001] AC-1.2, [005] AC-7.6: el próximo sorteo, aparte y después del último publicado. #}
-{% if pendiente %}
-  <section class="mt-6 flex flex-col gap-3 rounded-card border border-border bg-surface p-4 sm:p-6" id="concurso-actual" aria-labelledby="titulo-actual">
-    <h2 id="titulo-actual" class="m-0">{% msg "rot.res_sorteo_del" numero=pendiente.numero fecha=pendiente.fecha_sorteo|fecha_ar %}</h2>
-    {% msg "rot.res_pendientes" as t_pend %}<p class="m-0">{% include "ui/_insignia.html" with i=t_pend|insignia:"estado--neutral" %}</p>
-    <p class="m-0"><a href="/resultados/{{ pendiente.numero }}/">{% msg "rot.ver_sorteo" %}</a></p>
+  <section class="zona-anteriores" aria-labelledby="todos-los-sorteos">
+    <h2 class="titulo-zona" id="todos-los-sorteos" tabindex="-1">{% msg "res.anteriores" %}</h2>
+    <form class="busqueda-sorteos" role="search" method="get" action="/resultados/#todos-los-sorteos" hx-get="/resultados/" hx-trigger="input changed delay:250ms from:#buscar-sorteo, submit" hx-target="#lista-anteriores" hx-select="#lista-anteriores" hx-swap="outerHTML" hx-sync="this:replace">
+      <label for="buscar-sorteo">{% msg "res.buscar" %}</label>
+      <input type="search" id="buscar-sorteo" name="buscar" autocomplete="off" value="{{ busqueda }}"{% with ejemplo=anteriores.0.vista.concurso %}{% if ejemplo %} placeholder="{% msg 'res.buscar_ejemplo' numero=ejemplo.numero fecha=ejemplo.fecha_sorteo|fecha_ar %}"{% endif %}{% endwith %}>
+      <span class="elegir-fecha"><input type="date" id="fecha-sorteo" tabindex="-1" aria-hidden="true"><button type="button" data-variante="secundario" class="boton-fecha" id="elegir-fecha" aria-label="{% msg 'fecha.abrir_calendario' %}">{% icono "calendar" %}</button></span>
+    </form>
+    {% include "resultados/_anteriores.html" %}
   </section>
-{% endif %}
-
-{% include "resultados/_busqueda_form.html" %}
-
-{# [005] HU-10, AC-10.1: la página vuelve al título del listado (ancla + tabindex="-1", sin scripts). #}
-<section class="seccion-detalle" aria-labelledby="todos-los-sorteos" data-seccion>
-  <h2 id="todos-los-sorteos" tabindex="-1" class="m-0 scroll-mt-4">{% msg "rot.todos_los_sorteos" %}</h2>
-  {% if concursos %}
-    {% include "ui/_barra_resultados.html" with rango=rango only %}
-    {% include "resultados/_listado.html" %}
-    {% include "ui/_paginacion.html" with pagina=pagina parametros=request.GET ancla="todos-los-sorteos" only %}
-  {% endif %}
-</section>
+</div>
 {% endif %}
 {% endblock %}
+{% block scripts %}<script defer src="{% static 'js/resultados.js' %}"></script>{% endblock %}

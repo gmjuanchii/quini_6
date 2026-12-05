@@ -25,7 +25,6 @@ from dominio.extraccion.tipos import (
     ResultadoIntento,
     Valor,
     nombre_categoria,
-    nombre_modalidad,
 )
 from dominio.mensajes import mensaje, mensaje_cantidad
 from dominio.tipos import ORDEN_MODALIDADES
@@ -381,7 +380,7 @@ def detalle_sorteo(extraccion: Extraccion, numero: int) -> dict:
             )
         modalidades.append(
             {
-                "nombre": nombre_modalidad(modalidad),  # [002] RN-11, D-15
+                "nombre": modalidad.nombre,
                 "informada": mc.informada,
                 "propia": modalidad in MODALIDADES_PROPIAS,
                 "numeros": consolidado_para_pantalla(mc.numeros),

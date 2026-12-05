@@ -10,6 +10,7 @@
 @import "../ui/tokens.css";
 @import "../ui/base.css";
 @import "../ui/dominio.css";
+@import "../ui/resultados.css";
 
 @source "../templates";
 @source "../ui/variantes.json";

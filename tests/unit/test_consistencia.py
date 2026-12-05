@@ -50,7 +50,7 @@ class TestNumerosAdvertencias:
         bloqueantes, advertencias = revisar_numeros(SEIS, otras, FECHA, HOY, FUENTE)
         assert not bloqueantes
         assert "NUMEROS_IGUALES" in _codigos(advertencias)
-        assert "Tradicional – La Segunda" in advertencias[0].texto
+        assert "LA SEGUNDA" in advertencias[0].texto
 
     def test_fecha_futura(self):
         _, advertencias = revisar_numeros(SEIS, {}, date(2025, 3, 10), HOY, FUENTE)

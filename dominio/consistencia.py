@@ -119,7 +119,7 @@ def revisar_premios(
                 bloqueantes.append(
                     Observacion(
                         "CATEGORIA_GANADORA_INVALIDA",
-                        "La categoría ganadora de Siempre Sale debe ser de 0 a 6 aciertos.",
+                        "La categoría ganadora de SIEMPRE SALE debe ser de 0 a 6 aciertos.",
                     )
                 )
             ganadora = next((c for c in categorias if c.codigo == "GANADORA"), None)
@@ -127,7 +127,7 @@ def revisar_premios(
                 bloqueantes.append(
                     Observacion(
                         "CATEGORIA_SIN_GANADORES",
-                        "La categoría ganadora de Siempre Sale no puede tener 0 ganadores.",
+                        "La categoría ganadora de SIEMPRE SALE no puede tener 0 ganadores.",
                     )
                 )
     elif modalidad is Modalidad.PREMIO_EXTRA:
@@ -135,7 +135,7 @@ def revisar_premios(
             bloqueantes.append(
                 Observacion(
                     "CATEGORIA_GANADORA_INVALIDA",
-                    "La categoría ganadora de Premio Extra debe ser 6, 5 o 4 aciertos, "
+                    "La categoría ganadora de POZO EXTRA debe ser 6, 5 o 4 aciertos, "
                     'o "sin ganadores".',
                 )
             )
@@ -152,7 +152,7 @@ def revisar_premios(
             bloqueantes.append(
                 Observacion(
                     "SIN_GANADORES_NO_APLICA",
-                    "Solo Premio Extra puede informar que no hubo ganadores.",
+                    "Solo POZO EXTRA puede informar que no hubo ganadores.",
                 )
             )
         elif aciertos_categoria_ganadora is not None:

@@ -88,14 +88,6 @@ def test_estadisticas_usa_el_campo_de_fecha_con_etiquetas_breves(client):
     assert "data-validar-formulario" in contenido
 
 
-def test_busqueda_por_fecha_usa_el_campo_de_fecha(client):
-    crear_concurso(3420, date(2026, 11, 1), modalidades=[Modalidad.PRIMER_SORTEO])
-    contenido = client.get("/resultados/").content.decode()
-    entrada = _entrada(contenido, "fecha")
-    assert entrada["type"] == "date"
-    assert 'data-campo-fecha="fecha"' in contenido
-
-
 def test_carga_de_sorteo_usa_el_campo_de_fecha(cliente_admin):
     contenido = cliente_admin.get("/administracion/concursos/nuevo/").content.decode()
     entrada = _entrada(contenido, "fecha_sorteo")
@@ -217,16 +209,14 @@ def test_estadisticas_acepta_la_fecha_del_calendario(client):
     assert _entrada(contenido, "desde")["value"] == "2025-01-01"
 
 
-def test_busqueda_fecha_inexistente_junto_al_campo(client):
-    contenido = client.get("/resultados/buscar/", {"fecha": "29/02/2025"}).content.decode()
-    assert _error_junto_al_campo(contenido, "buscar-fecha") == mensaje(
-        "fecha.inexistente", fecha="29/02/2025"
-    )
+def test_busqueda_fecha_inexistente(client):
+    contenido = client.get("/resultados/", {"buscar": "29/02/2025"}).content.decode()
+    assert mensaje("fecha.inexistente", fecha="29/02/2025") in contenido
 
 
 def test_busqueda_acepta_la_fecha_del_calendario(client):
     crear_concurso(3420, date(2026, 11, 1), modalidades=[Modalidad.PRIMER_SORTEO])
-    respuesta = client.get("/resultados/buscar/", {"fecha": "2026-11-01"})
+    respuesta = client.get("/resultados/buscar/", {"fecha": "2026-11-01"}, follow=True)
     assert respuesta.status_code == 200
     assert "3420" in respuesta.content.decode()
 

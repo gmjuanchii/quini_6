@@ -65,7 +65,7 @@ class TestEjemplosDeReferencia:
         assert "4 aciertos — Sin premio" in _seccion(contenido, RV)
         assert "Premio pendiente de determinación" in _seccion(contenido, SS)
         pe = _seccion(contenido, PE)
-        assert "Excluida del Premio Extra: obtuvo 6 aciertos en Tradicional – Primer Sorteo" in pe
+        assert "Excluida del POZO EXTRA: obtuvo 6 aciertos en TRADICIONAL" in pe
         assert "Con premio" not in pe
         assert PENDIENTE_IMPORTE in _seccion(contenido, PS)  # AC-5.7 / AC-5.3
 
@@ -74,7 +74,7 @@ class TestEjemplosDeReferencia:
         assert "Con premio — Tercer Premio" in _seccion(contenido, PS)
         assert "3 aciertos — Sin premio" in _seccion(contenido, LS)
         assert "Con premio — Premio Revancha" in _seccion(contenido, RV)
-        assert "Excluida del Premio Extra: obtuvo 6 aciertos en Revancha" in _seccion(contenido, PE)
+        assert "Excluida del POZO EXTRA: obtuvo 6 aciertos en REVANCHA" in _seccion(contenido, PE)
 
     def test_ejemplo_3(self, cliente_a, ejemplo):
         contenido = _detalle(cliente_a, ejemplo(3))
@@ -83,7 +83,7 @@ class TestEjemplosDeReferencia:
         assert "4 aciertos — Sin premio" in _seccion(contenido, RV)
         pe = _seccion(contenido, PE)
         assert "Participa" in pe
-        assert "Con premio — Premio Extra (6 aciertos)" in pe
+        assert "Con premio — POZO EXTRA (6 aciertos)" in pe
         assert "13 números distintos" in pe
 
     def test_siempre_sale_con_categoria_menor_muestra_aviso(self, cliente_a, ejemplo):

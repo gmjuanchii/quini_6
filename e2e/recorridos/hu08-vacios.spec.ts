@@ -26,7 +26,7 @@ test("visitante: Resultados sin accesos de administración (AC-8.1, AC-8.4)", as
   await expect(vacio(page).getByRole("link")).toHaveCount(0);
   await page.goto("/estadisticas/");
   await expect(vacio(page).getByRole("heading", { level: 2 })).toHaveText(
-    msg("est.sin_sorteos", { modalidad: "Tradicional – Primer Sorteo" }),
+    msg("est.sin_sorteos", { modalidad: "TRADICIONAL" }),
   );
   await expect(vacio(page)).toContainText(msg("vacio.estadisticas.explicacion"));
   await revisar(page, info);
@@ -63,8 +63,8 @@ test("administración: accesos directos en Resultados y filtros sin resultados (
 test("búsqueda sin coincidencias con 'Ver todos los sorteos' (AC-8.3)", async ({ page }, info) => {
   await page.goto("/resultados/buscar/?numero=9999");
   await expect(vacio(page)).toHaveAttribute("data-estado-vacio", "sin_resultados");
-  await expect(vacio(page).getByRole("heading", { level: 2 })).toHaveText(msg("busqueda.sin_sorteo", { N: 9999 }));
+  await expect(vacio(page).getByRole("heading", { level: 3 })).toHaveText(msg("busqueda.sin_sorteo", { N: 9999 }));
   await revisar(page, info);
   await vacio(page).getByRole("link", { name: msg("busqueda.ver_todos") }).click();
-  await expect(page).toHaveURL(/\/resultados\/$/);
+  await expect(page).toHaveURL(/\/resultados\/(#todos-los-sorteos)?$/);
 });

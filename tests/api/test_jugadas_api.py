@@ -83,7 +83,7 @@ def test_registrar_201_con_aviso_e_idempotencia(ana, sorteo):
     assert jugada["numeros"] == [3, 8, 14, 21, 32, 40]
     assert jugada["costo"] == "1500.50"
     assert jugada["modificable"] is True
-    assert "Revancha" in jugada["modalidades"]
+    assert "REVANCHA" in jugada["modalidades"]
     otra = _enviar(ana, "POST", API, _datos(), clave)
     assert otra.status_code == 201 and otra.json()["id"] == jugada["id"]
     assert Jugada.objects.count() == 1
@@ -168,7 +168,7 @@ def test_sorteos_disponibles(ana, sorteo):
     cargar_numeros(cerrado, Modalidad.PRIMER_SORTEO, frozenset({1, 2, 3, 4, 5, 6}))
     disponibles = ana.get(f"{API}sorteos-disponibles/").json()
     assert [s["numero"] for s in disponibles] == [9001]
-    assert disponibles[0]["modalidades"][0]["nombre"] == "Tradicional – Primer Sorteo"
+    assert disponibles[0]["modalidades"][0]["nombre"] == "TRADICIONAL"
 
 
 def test_401_con_pendiente_al_registrar_y_modificar(visitante):
@@ -200,7 +200,7 @@ def test_comparacion_del_ejemplo_1_igual_que_la_vista(ana):
     )
     extra = por_modalidad["premio-extra"]
     assert extra["elegibilidad"] == "excluida"
-    assert extra["excluida_por"] == "Tradicional – Primer Sorteo"
+    assert extra["excluida_por"] == "TRADICIONAL"
     assert por_modalidad["primer-sorteo"]["importe_pendiente"] is True
     vista = Client()
     vista.force_login(ana.usuario)

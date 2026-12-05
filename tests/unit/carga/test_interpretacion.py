@@ -120,7 +120,7 @@ def test_numeros_distintos_entre_filas():
     sorteo = _sorteo(filas)
     assert sorteo.modalidades[M.PRIMER_SORTEO].numeros is None
     assert [e.codigo for e in sorteo.errores] == ["NUMEROS"]
-    assert "Tradicional – Primer Sorteo" in sorteo.errores[0].texto
+    assert "TRADICIONAL" in sorteo.errores[0].texto
 
 
 def test_numeros_no_ascendentes_no_se_cargan():
@@ -184,9 +184,7 @@ def test_aciertos_fijos_distintos_se_advierten():
     fila_de(filas, "Tradicional", "Tercer Premio")["aciertos"] = "3"
     sorteo = _sorteo(filas)
     aviso = next(a for a in sorteo.advertencias if a.codigo == "ACIERTOS_DISTINTOS")
-    assert (
-        aviso.texto == "Tercer Premio de Tradicional – Primer Sorteo: el archivo informa 3 aciertos"
-    )
+    assert aviso.texto == "Tercer Premio de TRADICIONAL: el archivo informa 3 aciertos"
 
 
 @pytest.mark.parametrize(

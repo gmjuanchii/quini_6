@@ -1,0 +1,52 @@
+{% load formato_ar ui %}{% comment %}
+La hoja de un sorteo: una banda por modalidad con sus números y sus premios, y la fuente al pie.
+Parámetros: vista (VistaConcurso) y boleta (True: "Mis 6 números", que solo pinta en el navegador: no
+guarda nada ni calcula aciertos o premios; requiere scripts y sin ellos no se muestra).
+{% endcomment %}<div class="hoja">
+  {% if boleta %}
+  <form class="banda boleta" id="boleta" data-msg-ayuda="{% msg 'res.mis_numeros_ayuda' %}" data-msg-rango="{% msg 'jugada.fuera_de_rango' %}" data-msg-repetido="{% msg 'res.repetido' nn='{nn}' %}">
+    <fieldset><legend>{% msg "res.mis_numeros" %}</legend>
+      <div class="tira">{% for n in "123456" %}<input type="text" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="{% msg 'res.mi_numero' posicion=n %}" aria-describedby="ayuda-boleta">{% endfor %}</div>
+    </fieldset>
+    <div class="boleta__ayuda"><p id="ayuda-boleta" role="status">{% msg "res.mis_numeros_ayuda" %}</p><button type="reset" data-variante="secundario" class="boleta__borrar" hidden>{% msg "res.borrar" %}</button></div>
+  </form>
+  {% endif %}
+  <div class="banda rotulos" aria-hidden="true"><span></span><table class="premios">{% include "resultados/_premios_encabezado.html" %}</table></div>
+  {% for m in vista.modalidades %}
+  <section class="banda jugada" id="modalidad-{{ m.modalidad.slug }}" aria-labelledby="titulo-{{ m.modalidad.slug }}">
+    <div>
+      <h{% if boleta %}3{% else %}2{% endif %} class="jugada__nombre" id="titulo-{{ m.modalidad.slug }}" translate="no">{{ m.nombre }}</h{% if boleta %}3{% else %}2{% endif %}>
+      {% if m.numeros or m.conjunto %}
+        <ul class="tira{% if m.conjunto %} tira--extra{% endif %}" aria-label="{% msg 'rot.numeros_ganadores' %}">{% for n in m.numeros|default:m.conjunto %}<li data-n="{{ n|dos_digitos }}">{{ n|dos_digitos }}</li>{% endfor %}</ul>
+      {% else %}
+        <p class="pendiente">{% include "ui/_insignia.html" with i=m.texto_estado_numeros|insignia:"estado--neutral" only %}</p>
+      {% endif %}
+      {% include "resultados/_marcas_publicas.html" with revision=m.revision_numeros corregido=m.corregido_numeros only %}
+      {% if not vista.fuente_unica and m.fuente_numeros %}<p class="fuente">{% msg "rot.fuente_sola" fuente=m.fuente_numeros.0 %}</p>{% endif %}
+    </div>
+    <div>
+      {% if m.premios_publicados %}
+      <table class="premios" aria-label="{% msg 'rot.adm_premios_de' modalidad=m.nombre %}">
+        {% include "resultados/_premios_encabezado.html" %}
+        <tbody>
+        {% for cat in m.categorias %}
+          <tr>
+            <th scope="row"><span class="visualmente-oculto">{{ cat.nombre }}: </span>{{ cat.condicion|cut:" aciertos" }}</th>
+            <td>{% if cat.ganadores is None %}{% msg "rot.no_disponible" %}{% else %}{{ cat.ganadores|cantidad_ar }}{% endif %}</td>
+            <td class="{% if cat.importe_individual is None %}largo{% elif cat.ganadores %}paga{% endif %}">{% if cat.importe_individual is None %}{% msg "rot.premios_pendientes" %}{% else %}{{ cat.importe_individual|pesos }}{% endif %}</td>
+            <td>{% if cat.importe_categoria is None %}{% msg "rot.no_disponible" %}{% else %}{{ cat.importe_categoria|pesos }}{% endif %}</td>
+          </tr>
+          {% if cat.pozo_vacante_acumulado is not None %}<tr class="pozo"><td colspan="3">{% msg "rot.pozo_vacante" %}</td><td>{{ cat.pozo_vacante_acumulado|pesos }}</td></tr>{% endif %}
+        {% endfor %}
+        </tbody>
+      </table>
+      {% include "resultados/_marcas_publicas.html" with revision=m.revision_premios corregido=m.corregido_premios only %}
+      {% if not vista.fuente_unica and m.fuente_premios %}<p class="fuente">{% msg "rot.fuente_premios_sola" fuente=m.fuente_premios.0 %}</p>{% endif %}
+      {% else %}
+      <p class="pendiente">{% msg "rot.premios_pendientes" as t_pend %}{% include "ui/_insignia.html" with i=t_pend|insignia:"estado--neutral" only %}</p>
+      {% endif %}
+    </div>
+  </section>
+  {% endfor %}
+  {% if vista.fuente_unica %}<p class="fuente fuente--pie">{% msg "rot.fuente_sola" fuente=vista.fuente_unica %}</p>{% endif %}
+</div>

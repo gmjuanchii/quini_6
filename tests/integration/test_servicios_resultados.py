@@ -66,9 +66,7 @@ class TestConcurso:
     def test_p06_premio_extra_requiere_tres_extracciones(self, admin):
         with pytest.raises(servicios.ErrorResultados) as error:
             servicios.crear_concurso(admin, 1, FECHA, [PS, LS, PE])
-        assert error.value.mensajes == [
-            "Premio Extra requiere Primer Sorteo, La Segunda y Revancha"
-        ]
+        assert error.value.mensajes == ["POZO EXTRA requiere TRADICIONAL, LA SEGUNDA y REVANCHA"]
         servicios.crear_concurso(admin, 1, FECHA, [PS, LS, RV, PE])
 
     def test_p05_modificar(self, admin):

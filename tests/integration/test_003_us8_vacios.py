@@ -8,7 +8,6 @@ import pytest
 
 from dominio.mensajes import MENSAJES, mensaje
 from dominio.tipos import Modalidad
-from tests.contrato_mensajes import normalizar
 from tests.extraccion_estados import crear_extraccion
 from tests.fabricas import cargar_numeros, crear_concurso
 
@@ -88,26 +87,10 @@ def test_ac_8_3_filtro_de_extracciones_sin_resultados(cliente_admin, admin):
     assert vacio["enlaces"] == {MENSAJES["vacio.filtro.accion"]: "/administracion/extracciones/"}
 
 
-@pytest.mark.parametrize("parametros", [{"numero": "9999"}, {"fecha": "01/01/2020"}])
-def test_ac_8_3_busqueda_sin_coincidencias(client, parametros):
-    crear_concurso(3300, date(2025, 3, 2))
-    vacio = _vacio(client.get("/resultados/buscar/", parametros).content.decode())
-    assert vacio["variante"] == "sin_resultados"
-    # Enmendado por [005] AC-7.2: nombra lo buscado y no usa vocabulario de filtro.
-    esperado = (
-        mensaje("busqueda.sin_sorteo", N=9999)
-        if "numero" in parametros
-        else mensaje("busqueda.sin_fecha", fecha="01/01/2020")
-    )
-    assert vacio["titulo"] == normalizar(esperado)  # [005] T134
-    assert vacio["enlaces"] == {MENSAJES["busqueda.ver_todos"]: "/resultados/"}
-    assert "filtro" not in vacio["texto"].lower()
-
-
 def test_ac_8_1_estadisticas_sin_sorteos(client):
     vacio = _vacio(client.get("/estadisticas/").content.decode())
     assert vacio["icono"] == "chart-column"
-    assert vacio["titulo"] == mensaje("est.sin_sorteos", modalidad="Tradicional – Primer Sorteo")
+    assert vacio["titulo"] == mensaje("est.sin_sorteos", modalidad="TRADICIONAL")
     assert MENSAJES["vacio.estadisticas.explicacion"] in vacio["texto"]
 
 

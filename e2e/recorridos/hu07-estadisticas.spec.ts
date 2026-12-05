@@ -11,10 +11,10 @@ test("las opciones de modalidad se leen completas (AC-7.1)", async ({ page }) =>
   await page.goto("/estadisticas/");
   const modalidad = page.getByLabel("Modalidad");
   await expect(modalidad.locator("option")).toHaveText([
-    "Tradicional – Primer Sorteo",
-    "Tradicional – La Segunda",
-    "Revancha",
-    "Siempre Sale",
+    "TRADICIONAL",
+    "LA SEGUNDA",
+    "REVANCHA",
+    "SIEMPRE SALE",
   ]);
   // El control cerrado muestra el texto entero: su ancho alcanza para la opción elegida.
   const recortado = await modalidad.evaluate((el: HTMLSelectElement) => el.scrollWidth > el.clientWidth + 1);

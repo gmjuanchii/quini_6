@@ -40,7 +40,7 @@ def test_ac_6_1_predeterminado(visitante, sorteos):
     assert respuesta["Cache-Control"] == "no-cache"
     datos = respuesta.json()
     assert datos["consulta"]["modalidad"] == "PRIMER_SORTEO"
-    assert datos["consulta"]["modalidad_nombre"] == "Tradicional – Primer Sorteo"
+    assert datos["consulta"]["modalidad_nombre"] == "TRADICIONAL"
     assert datos["cantidad_sorteos"] == 8
     assert (datos["primera_fecha"], datos["ultima_fecha"]) == ("2025-01-01", "2025-01-22")
     assert len(datos["numeros"]) == 46
@@ -76,7 +76,7 @@ def test_ac_6_4_sin_sorteos(visitante, sorteos):
 def test_rn_46_premio_extra_no_se_ofrece(visitante, sorteos):
     datos = visitante.get(API, {"modalidad": "PREMIO_EXTRA"}).json()
     assert datos["consulta"]["modalidad"] == "PRIMER_SORTEO"
-    assert len(datos["avisos"]) == 1 and "Premio Extra" in datos["avisos"][0]
+    assert len(datos["avisos"]) == 1 and "POZO EXTRA" in datos["avisos"][0]
 
 
 def test_ac_6_8_periodo_invalido_422_con_la_consulta_anterior(visitante, sorteos):

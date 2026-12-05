@@ -34,7 +34,7 @@ MENSAJES: dict[str, str] = {
     "admin.numero_repetido": "El {nn} está repetido en los números sorteados",
     "admin.numero_sorteo_invalido": "El número de sorteo no es válido",
     "admin.numeros_rango": "Los números deben estar entre 00 y 45",
-    "admin.premio_extra_requiere": "Premio Extra requiere Primer Sorteo, La Segunda y Revancha",
+    "admin.premio_extra_requiere": "POZO EXTRA requiere TRADICIONAL, LA SEGUNDA y REVANCHA",
     "admin.sin_concursos": "Todavía no hay sorteos cargados",
     "admin.sin_ganadores_y_categoria": (
         'Se indicó "sin ganadores" y también una categoría ganadora: corresponde elegir '
@@ -72,9 +72,9 @@ MENSAJES: dict[str, str] = {
     "comp.actualizado": "Actualizado por corrección del resultado oficial el {fecha}",
     "comp.con_premio": "Con premio — {categoría}",
     "comp.en_revision": "Información en revisión: el resultado podría cambiar",
-    "comp.excluida": "Excluida del Premio Extra: obtuvo 6 aciertos en {sorteo}",
+    "comp.excluida": "Excluida del POZO EXTRA: obtuvo 6 aciertos en {sorteo}",
     "comp.numeros_resaltados": (
-        "Conjunto de números del Premio Extra: {n} números distintos. Los números de la "
+        "Conjunto de números del POZO EXTRA: {n} números distintos. Los números de la "
         "jugada están resaltados."
     ),
     "comp.participa": "Participa",
@@ -467,10 +467,9 @@ MENSAJES: dict[str, str] = {
     "rot.sorteo_del": "Sorteo del {fecha}",
     "rot.registrar_jugada": "Registrar una jugada",
     "rot.sin_modalidades": "Este sorteo no tiene modalidades aplicables.",
-    "rot.conjunto_premio_extra": "Conjunto de números del Premio Extra",
+    "rot.conjunto_premio_extra": "Conjunto de números del POZO EXTRA",
     "rot.conjunto_explicacion": (
-        "{n} números distintos, reunidos de Tradicional – Primer Sorteo, Tradicional – La Segunda "
-        "y Revancha."
+        "{n} números distintos, reunidos de TRADICIONAL, LA SEGUNDA y REVANCHA."
     ),
     "rot.corregido_el": "Corregido el {fecha}",
     "rot.fuente_consultada": "Fuente: {fuente}, consultada el {fecha}",
@@ -540,8 +539,8 @@ MENSAJES: dict[str, str] = {
     "rot.adm_admite_jugadas": "Admite jugadas",
     "rot.adm_no_admite_jugadas": "Ya no admite jugadas",
     "rot.adm_premio_extra_explicacion": (
-        "Premio Extra no tiene números propios: su conjunto surge de Primer Sorteo, La Segunda y "
-        "Revancha."
+        "POZO EXTRA no tiene números propios: su conjunto surge de TRADICIONAL, LA SEGUNDA y "
+        "REVANCHA."
     ),
     "rot.adm_bloque_estado": "{bloque}: {estado}",
     "rot.adm_publicado_el": "Publicado el {fecha_hora}",
@@ -573,7 +572,7 @@ MENSAJES: dict[str, str] = {
     "rot.adm_duplicado": "El sorteo N.º {numero} ya existe.",
     "rot.adm_ir_existente": "Ir al sorteo existente",
     "rot.adm_modalidades_aplicables": "Modalidades aplicables",
-    "rot.adm_premio_extra_requiere": "Premio Extra requiere Primer Sorteo, La Segunda y Revancha.",
+    "rot.adm_premio_extra_requiere": "POZO EXTRA requiere TRADICIONAL, LA SEGUNDA y REVANCHA.",
     "rot.adm_numeros_de": "Números de {modalidad}",
     "rot.adm_premios_de": "Premios de {modalidad}",
     "rot.adm_correccion_explicacion": (
@@ -751,8 +750,8 @@ MENSAJES: dict[str, str] = {
         "Los números de {modalidad} no son iguales en todas sus filas: no se cargan"
     ),
     "carga.pozo_extra_distinto": (
-        "Los números de Premio Extra del archivo no coinciden con los de Primer Sorteo, La "
-        "Segunda y Revancha"
+        "Los números de POZO EXTRA del archivo no coinciden con los de TRADICIONAL, LA "
+        "SEGUNDA y REVANCHA"
     ),
     "carga.categoria_n_aciertos": (
         "{categoria}: no tiene lugar en las categorías de premios y no se carga"
@@ -994,6 +993,23 @@ MENSAJES: dict[str, str] = {
     "busqueda.ver_todos": "Ver todos los sorteos",
     "est.aplicar": "Aplicar",
     "est.periodo": "Período",
+    # Resultados: último sorteo y sorteos anteriores (prototipo/interface-design)
+    "res.ultimo": "Último sorteo",
+    "res.anteriores": "Sorteos anteriores",
+    "res.anteriores_corto": "Anteriores",
+    "res.que_ver": "Qué sorteos ver",
+    "res.mis_numeros": "Mis 6 números",
+    "res.mis_numeros_ayuda": "Escribilos y se pintan en cada jugada donde salieron.",
+    "res.mi_numero": "Número {posicion} de 6",
+    "res.repetido": "El {nn} está repetido",
+    "res.borrar": "Limpiar",
+    "res.buscar": "Número o fecha del sorteo",
+    "res.buscar_ejemplo": "{numero} o {fecha}",
+    "res.mostrar_mas": "Mostrar más sorteos",
+    "res.mas_recientes": "Volver a los más recientes",
+    "res.ver_premios": "Ver premios del sorteo",
+    "res.por_ganador": "Importe por ganador",
+    "res.destinado": "Destinado a la categoría",
     "res.rango": "Sorteos {desde} a {hasta} de {total}",
     "res.rango_uno": "1 sorteo",
     # [005] § 12 (01/12/2026): total de la variante sin filtros del patrón Listado.

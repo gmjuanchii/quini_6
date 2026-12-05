@@ -94,7 +94,7 @@ def test_administrar_sorteos_con_dos_botones_iguales(cliente_admin):
         ),
         (
             "/administracion/concursos/3420/revancha/premios/",
-            ["Administración", "Administrar sorteos", "Sorteo N.º 3420", "Premios de Revancha"],
+            ["Administración", "Administrar sorteos", "Sorteo N.º 3420", "Premios de REVANCHA"],
         ),
     ],
 )

@@ -238,7 +238,7 @@ def test_modalidad_no_aplicable():
     plan = plan_de(_valido(), actual)
     assert all(b.modalidad is not M.SIEMPRE_SALE for b in plan.bloques)
     aviso = next(a for a in plan.advertencias if a.codigo == "MODALIDAD_NO_APLICABLE")
-    assert aviso.texto == "La modalidad Siempre Sale no es aplicable a este sorteo"
+    assert aviso.texto == "La modalidad SIEMPRE SALE no es aplicable a este sorteo"
 
 
 def test_premio_extra_sin_las_tres_bases_en_un_sorteo_nuevo():
@@ -246,7 +246,7 @@ def test_premio_extra_sin_las_tres_bases_en_un_sorteo_nuevo():
     plan = plan_de(armar(filas))
     assert M.PREMIO_EXTRA not in plan.modalidades_a_crear
     aviso = next(a for a in plan.advertencias if a.codigo == "PREMIO_EXTRA_REQUIERE")
-    assert aviso.texto == "Premio Extra requiere Primer Sorteo, La Segunda y Revancha"
+    assert aviso.texto == "POZO EXTRA requiere TRADICIONAL, LA SEGUNDA y REVANCHA"
     assert aviso.sorteo == 3420
     assert aviso.fila == next(i + 2 for i, f in enumerate(filas) if f["modalidad"] == "Pozo Extra")
 

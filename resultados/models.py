@@ -207,7 +207,7 @@ class VersionNumeros(VersionBase):
 
     def clean(self) -> None:
         if self.modalidad_concurso.modalidad == Modalidad.PREMIO_EXTRA.value:
-            raise ValidationError("Premio Extra no tiene números propios (RN-15).")
+            raise ValidationError("POZO EXTRA no tiene números propios (RN-15).")
 
     def valor_json(self) -> dict:
         return {"numeros": sorted(self.numeros)}

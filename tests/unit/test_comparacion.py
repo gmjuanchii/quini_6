@@ -156,7 +156,7 @@ class TestEjemplosDeReferencia:
         assert r[PE].elegibilidad is Elegibilidad.PARTICIPA
         assert r[PE].aciertos == 6
         assert r[PE].resultado_premio is CON
-        assert r[PE].categoria == "Premio Extra (6 aciertos)"
+        assert r[PE].categoria == "POZO EXTRA (6 aciertos)"
         assert len(r[PE].conjunto) == 13
 
     @pytest.mark.parametrize(
@@ -186,7 +186,7 @@ class TestEjemplosDeReferencia:
         assert r.resultado_premio is esperado
         assert (AVISO_ACIERTOS_SUPERAN_CATEGORIA in r.avisos) is aviso
         if esperado is CON:
-            assert r.categoria == f"Siempre Sale ({r.aciertos} aciertos)"
+            assert r.categoria == f"SIEMPRE SALE ({r.aciertos} aciertos)"
 
 
 # --- Primer Sorteo, La Segunda y Revancha ------------------------------------------------
@@ -245,7 +245,7 @@ def _ss(aciertos, categoria=None, publicada=True, ganadores=5):
 class TestSiempreSale:
     def test_ac_5_21_seis_sin_categoria(self):
         r = _ss(6, publicada=False)
-        assert r.resultado_premio is CON and r.categoria == "Siempre Sale (6 aciertos)"
+        assert r.resultado_premio is CON and r.categoria == "SIEMPRE SALE (6 aciertos)"
         assert _ss(6, categoria=None).resultado_premio is CON
         assert _ss(6, categoria=6).resultado_premio is CON
 
@@ -258,11 +258,11 @@ class TestSiempreSale:
     def test_ac_5_22(self):
         assert _ss(5, categoria=6).resultado_premio is SIN
         r = _ss(5, categoria=5)
-        assert r.resultado_premio is CON and r.categoria == "Siempre Sale (5 aciertos)"
+        assert r.resultado_premio is CON and r.categoria == "SIEMPRE SALE (5 aciertos)"
 
     def test_ac_5_23(self):
         r = _ss(4, categoria=4)
-        assert r.resultado_premio is CON and r.categoria == "Siempre Sale (4 aciertos)"
+        assert r.resultado_premio is CON and r.categoria == "SIEMPRE SALE (4 aciertos)"
         r = _ss(4, publicada=False)
         assert r.resultado_premio is PEND and not r.avisos
         assert _ss(4, categoria=None).resultado_premio is PEND
@@ -274,7 +274,7 @@ class TestSiempreSale:
 
     def test_ac_5_4_cero_aciertos_con_categoria_cero(self):
         r = _ss(0, categoria=0)
-        assert r.resultado_premio is CON and r.categoria == "Siempre Sale (0 aciertos)"
+        assert r.resultado_premio is CON and r.categoria == "SIEMPRE SALE (0 aciertos)"
         assert _ss(0, categoria=3).resultado_premio is SIN
 
 
@@ -377,7 +377,7 @@ class TestPremioExtra:
         assert r.aciertos == aciertos
         assert r.resultado_premio is esperado
         if esperado is CON:
-            assert r.categoria == f"Premio Extra ({aciertos} aciertos)"
+            assert r.categoria == f"POZO EXTRA ({aciertos} aciertos)"
         if (aciertos, categoria) == (5, 4):
             assert AVISO_ACIERTOS_SUPERAN_CATEGORIA in r.avisos
 

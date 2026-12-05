@@ -15,6 +15,11 @@ EXENTOS = (
     '{% accion_formulario "/preferencias/tema/" %}',
     '{% accion_formulario "/salir/" %}',
     'id="filtro-estado"',
+    # Resultados: "Mis 6 números" (no se envía), la búsqueda (responde mientras se escribe) y
+    # "Mostrar más sorteos".
+    'id="boleta"',
+    'class="busqueda-sorteos"',
+    'class="mostrar-mas"',
 )
 _FORMULARIO = re.compile(r"<form\b[^>]*>.*?</form>", re.S)
 

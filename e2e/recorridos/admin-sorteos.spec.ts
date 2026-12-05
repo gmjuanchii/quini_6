@@ -10,7 +10,7 @@ import { ingresarComo } from "../apoyo/sesion";
 const BASE = "/administracion/concursos";
 
 function bloqueNumeros(page: Page) {
-  const seccion = page.getByRole("region", { name: "Tradicional – Primer Sorteo" });
+  const seccion = page.getByRole("region", { name: "TRADICIONAL" });
   return seccion.locator("div").filter({ has: page.getByRole("heading", { name: /^Números/ }) }).last();
 }
 
@@ -26,7 +26,7 @@ test("crear, cargar, observar, resolver, publicar y ver el historial de un sorte
   await page.getByRole("link", { name: msg("carga.manual") }).click();
   await page.getByLabel("Número de sorteo").fill(numero);
   await page.getByRole("textbox", { name: "Fecha del sorteo" }).fill("15/01/2025");
-  await page.getByLabel("Tradicional – Primer Sorteo").check();
+  await page.getByLabel("TRADICIONAL").check();
   await page.getByRole("button", { name: msg("admin.crear") }).click();
   await expect(page).toHaveURL(new RegExp(`${BASE}/${numero}/$`));
   await expect(page.locator("[data-aviso-toast]")).toContainText(`Se creó el sorteo N.º ${numero}.`);
@@ -35,7 +35,7 @@ test("crear, cargar, observar, resolver, publicar y ver el historial de un sorte
   await page.goto(`${BASE}/nuevo/`);
   await page.getByLabel("Número de sorteo").fill(numero);
   await page.getByRole("textbox", { name: "Fecha del sorteo" }).fill("15/01/2025");
-  await page.getByLabel("Tradicional – Primer Sorteo").check();
+  await page.getByLabel("TRADICIONAL").check();
   await page.getByRole("button", { name: msg("admin.crear") }).click();
   await expect(page.getByRole("alert").filter({ hasText: msg("admin.concurso_duplicado", { N: numero }) })).toBeVisible();
 
@@ -75,7 +75,7 @@ test("crear, cargar, observar, resolver, publicar y ver el historial de un sorte
 });
 
 function bloque(page: Page, nombre: RegExp) {
-  const seccion = page.getByRole("region", { name: "Tradicional – Primer Sorteo" });
+  const seccion = page.getByRole("region", { name: "TRADICIONAL" });
   return seccion.locator("div").filter({ has: page.getByRole("heading", { name: nombre }) }).last();
 }
 
@@ -86,13 +86,13 @@ test("premios, revisión y corrección de un bloque publicado ([001] US2, US7; [
   await ingresarComo(page, "admin", `${BASE}/nuevo/`);
   await page.getByLabel("Número de sorteo").fill(numero);
   await page.getByRole("textbox", { name: "Fecha del sorteo" }).fill("15/01/2025");
-  await page.getByLabel("Tradicional – Primer Sorteo").check();
+  await page.getByLabel("TRADICIONAL").check();
   await page.getByRole("button", { name: msg("admin.crear") }).click();
   await expect(page).toHaveURL(new RegExp(`${BASE}/${numero}/$`));
 
   // Premios: categorías fijas, vacío = no disponible.
   await bloque(page, /^Premios/).getByRole("link", { name: "Cargar" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Premios de Tradicional – Primer Sorteo");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Premios de TRADICIONAL");
   await page.getByLabel("Primer Premio: Ganadores").fill("0");
   await page.getByLabel("Segundo Premio: Ganadores").fill("3");
   await page.getByLabel("Fuente (descripción)").fill("Extracto oficial de prueba");

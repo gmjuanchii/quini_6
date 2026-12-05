@@ -17,6 +17,8 @@ DURACION = 400 * 24 * 60 * 60  # 400 días (data-model § 4)
 #: [005] AC-2.7, R-16: color de la barra del navegador (`theme-color`) = fondo de cada tema
 #: (`--q-background` de ui/tokens.css; tests/unit/test_tema.py lo verifica).
 COLOR_TEMA = {"claro": "#FAFAF9", "oscuro": "#161616"}  # [005] HU-09, T160 (tokens.md § 4)
+#: Resultados tiene su propia paleta (``--q-background`` de ui/resultados.css).
+COLOR_TEMA_RESULTADOS = {"claro": "#EEF0F5", "oscuro": "#06282E"}
 
 
 class _Redireccion(HttpResponseRedirect):

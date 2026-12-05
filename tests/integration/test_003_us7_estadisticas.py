@@ -96,10 +96,10 @@ def test_ac_7_1_opciones_de_modalidad_completas(client, sorteos):
     seleccion = re.search(r'<select\b[^>]*id="est-modalidad"[^>]*>(.*?)</select>', contenido, re.S)
     opciones = [_texto(o) for o in re.findall(r"<option\b[^>]*>(.*?)</option>", seleccion.group(1))]
     assert opciones == [
-        "Tradicional – Primer Sorteo",
-        "Tradicional – La Segunda",
-        "Revancha",
-        "Siempre Sale",
+        "TRADICIONAL",
+        "LA SEGUNDA",
+        "REVANCHA",
+        "SIEMPRE SALE",
     ]
 
 

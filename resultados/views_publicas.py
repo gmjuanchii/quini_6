@@ -1,13 +1,15 @@
 """Consulta pública de resultados (US1, FR-001 a FR-005). Sin sesión."""
 
-from datetime import datetime
+from urllib.parse import urlencode
 
 from django.shortcuts import redirect, render
+from django.utils.cache import patch_vary_headers
 
 from dominio.extraccion.periodo import parsear_fecha
-from dominio.mensajes import MENSAJES, mensaje, mensaje_cantidad
+from dominio.mensajes import MENSAJES, mensaje
 from dominio.periodos import error_de_fecha
 from quini6.tablas import paginar
+from quini6.tema import COLOR_TEMA_RESULTADOS
 from quini6.templatetags.formato_ar import fecha_ar
 from resultados import consultas
 from resultados.models import Concurso
@@ -22,90 +24,90 @@ def inicio(request):
 ORDEN_PUBLICO = ("-fecha_sorteo", "-numero")  # más reciente primero
 
 
-def _filas(concursos) -> list[dict]:
-    """[005] AC-6.6: la completitud como insignia (ui/patrones.md § 4.5)."""
+def _estado(concurso) -> dict | None:
+    """La completitud como insignia, solo si falta publicar algo: "Completo" no se muestra."""
+    codigo = consultas.completitud(concurso)
+    return None if codigo == "COMPLETO" else consultas.insignia_completitud(codigo)
+
+
+def _coincidencias(busqueda: str) -> list[int]:
+    """Sorteos cuyo número o fecha (``dd/mm/aaaa``) empieza con lo buscado."""
+    fecha = parsear_fecha(busqueda) if "-" in busqueda else None
+    texto = fecha_ar(fecha) if fecha else busqueda
     return [
-        {
-            "concurso": c,
-            "insignia": consultas.insignia_completitud(consultas.completitud(c)),
-        }
-        for c in concursos
+        pk
+        for pk, numero, dia in Concurso.objects.values_list("pk", "numero", "fecha_sorteo")
+        if str(numero).startswith(texto) or fecha_ar(dia).startswith(texto)
     ]
 
 
-def _listado(numero_pagina) -> tuple:
-    """[005] HU-10, T141 (FR-026): "Todos los sorteos" en páginas de 20, más recientes primero;
-    una página inválida → la primera y una mayor que la última → la última, sin redirigir."""
-    pagina = paginar(Concurso.objects.order_by(*ORDEN_PUBLICO), numero_pagina, tamano=20)
-    ids = [c.pk for c in pagina.elementos]
-    de_la_pagina = Concurso.objects.filter(pk__in=ids).order_by(*ORDEN_PUBLICO)
-    concursos = consultas.con_versiones(de_la_pagina)
-    return pagina, _filas(concursos)
+def _sin_coincidencias(busqueda: str) -> dict:
+    """[005] AC-7.2: nombra lo buscado."""
+    if busqueda.isdecimal():
+        return {
+            "titulo": mensaje("busqueda.sin_sorteo", N=int(busqueda)),
+            "explicacion": MENSAJES["busqueda.sin_sorteo_explicacion"],
+        }
+    if error := error_de_fecha(busqueda):
+        clave, valores = error
+        return {"titulo": mensaje(clave, **valores), "explicacion": ""}
+    return {
+        "titulo": mensaje("busqueda.sin_fecha", fecha=fecha_ar(parsear_fecha(busqueda))),
+        "explicacion": MENSAJES["busqueda.sin_fecha_explicacion"],
+    }
+
+
+def _anteriores(request, aparte: list[Concurso]) -> dict:
+    """Los sorteos que no se muestran aparte o, con una búsqueda, todos los que coinciden."""
+    busqueda = (request.GET.get("buscar") or "").strip()[:20]
+    if busqueda:
+        concursos = Concurso.objects.filter(pk__in=_coincidencias(busqueda))
+    else:
+        concursos = Concurso.objects.exclude(pk__in=[c.pk for c in aparte])
+    pagina = paginar(concursos.order_by(*ORDEN_PUBLICO), request.GET.get("pagina"), tamano=8)
+    de_la_pagina = Concurso.objects.filter(pk__in=[c.pk for c in pagina.elementos])
+    return {
+        "busqueda": busqueda,
+        "pagina": pagina,
+        "anteriores": [
+            {"vista": consultas.vista_publica_concurso(c), "estado": _estado(c)}
+            for c in consultas.con_versiones(de_la_pagina.order_by(*ORDEN_PUBLICO))
+        ],
+        "sin_coincidencias": _sin_coincidencias(busqueda)
+        if busqueda and not pagina.total
+        else None,
+    }
 
 
 def resultados(request):
+    """El último sorteo publicado y, aparte, los anteriores con su búsqueda. Con ``HX-Request``
+    responde solo la lista de anteriores."""
     ultimos, pendiente = consultas.ultimos_resultados()
-    pagina, concursos = _listado(request.GET.get("pagina"))
-    rango = mensaje_cantidad(
-        "res.rango", pagina.total, desde=pagina.desde, hasta=pagina.hasta, total=pagina.total
-    )
-    return render(
-        request,
-        "resultados/index.html",
-        {
+    contexto = _anteriores(request, [c for c in (ultimos, pendiente) if c])
+    if request.headers.get("HX-Request") == "true":
+        respuesta = render(request, "resultados/_anteriores.html", contexto | {"fragmento": True})
+    else:
+        contexto |= {
             "ultimos": consultas.vista_publica_concurso(ultimos) if ultimos else None,
-            "insignia_ultimos": consultas.insignia_completitud(consultas.completitud(ultimos))
-            if ultimos
-            else None,
-            "href_ultimos": f"/resultados/{ultimos.numero}/" if ultimos else "",
+            "estado_ultimos": _estado(ultimos) if ultimos else None,
             "pendiente": pendiente,
-            "concursos": concursos,
-            "pagina": pagina,
-            "rango": rango,
-        },
-    )
+            "color_tema": COLOR_TEMA_RESULTADOS,
+        }
+        respuesta = render(request, "resultados/index.html", contexto)
+    patch_vary_headers(respuesta, ["HX-Request"])
+    return respuesta
 
 
 def buscar(request):
-    numero = (request.GET.get("numero") or "").strip()
-    fecha_texto = (request.GET.get("fecha") or "").strip()
-    contexto = {"numero": numero, "fecha": fecha_texto}
-    if numero:
-        if not numero.isdigit():
-            contexto["error"] = MENSAJES["admin.numero_sorteo_invalido"]
-        elif Concurso.objects.filter(numero=int(numero)).exists():
-            return redirect(f"/resultados/{int(numero)}/")
-        else:
-            # [005] AC-7.2, T123: nombra lo buscado, sin vocabulario de filtro.
-            contexto["sin_coincidencias"] = {
-                "titulo": mensaje("busqueda.sin_sorteo", N=int(numero)),
-                "explicacion": MENSAJES["busqueda.sin_sorteo_explicacion"],
-            }
-    elif fecha_texto:
-        try:
-            fecha = datetime.strptime(fecha_texto, "%d/%m/%Y").date()
-        except ValueError:
-            # [003] R-07: sin scripts el calendario del navegador envía AAAA-MM-DD.
-            fecha = parsear_fecha(fecha_texto) if "-" in fecha_texto else None
-        if fecha is None:
-            contexto["error"] = MENSAJES["gral.fecha_invalida"]
-            # [003] AC-4.5, FR-012: el mensaje concreto junto al campo.
-            clave, valores = error_de_fecha(fecha_texto) or ("gral.fecha_invalida", {})
-            contexto["error_fecha"] = mensaje(clave, **valores)
-        else:
-            concursos = consultas.con_versiones(
-                Concurso.objects.filter(fecha_sorteo=fecha).order_by("-numero")
-            )
-            contexto["resultados"] = _filas(concursos)
-            contexto["fecha_texto"] = fecha_ar(fecha)
-            if not contexto["resultados"]:
-                contexto["sin_coincidencias"] = {
-                    "titulo": mensaje("busqueda.sin_fecha", fecha=fecha_ar(fecha)),
-                    "explicacion": MENSAJES["busqueda.sin_fecha_explicacion"],
-                }
-    else:
+    """Dirección anterior de la búsqueda: un número existente abre su sorteo y lo demás se busca en
+    "Sorteos anteriores"."""
+    numero = (request.GET.get("numero") or "").strip()[:20]
+    if numero.isdecimal() and Concurso.objects.filter(numero=int(numero)).exists():
+        return redirect(f"/resultados/{int(numero)}/")
+    busqueda = numero or (request.GET.get("fecha") or "").strip()
+    if not busqueda:
         return redirect("/resultados/")
-    return render(request, "resultados/busqueda.html", contexto)
+    return redirect(f"/resultados/?{urlencode({'buscar': busqueda})}#todos-los-sorteos")
 
 
 def detalle(request, numero: int):
@@ -118,24 +120,8 @@ def detalle(request, numero: int):
         {
             "vista": consultas.vista_publica_concurso(concurso),
             "concurso": concurso,
+            "estado": _estado(concurso),
             "admite_jugadas": consultas.admite_jugadas(concurso),
-            # [005] AC-6.1, AC-6.6: la completitud junto al título, como insignia (§ 4.5); la fecha
-            # como dato y "Registrar una jugada" como única acción principal.
-            "insignia": consultas.insignia_completitud(consultas.completitud(concurso)),
-            "datos": [
-                {
-                    "rotulo": mensaje("rot.fecha_del_sorteo"),
-                    "valor": fecha_ar(concurso.fecha_sorteo),
-                }
-            ],
-            "acciones": [
-                {
-                    "texto": mensaje("rot.registrar_jugada"),
-                    "href": f"/mis-jugadas/nueva/?concurso={concurso.numero}",
-                    "variante": "principal",
-                }
-            ]
-            if consultas.admite_jugadas(concurso)
-            else [],
+            "color_tema": COLOR_TEMA_RESULTADOS,
         },
     )
