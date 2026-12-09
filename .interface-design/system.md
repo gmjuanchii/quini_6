@@ -1,6 +1,7 @@
 # Sistema visual — páginas públicas de consulta (prototipo/interface-design)
 
-Alcance: Resultados (`/resultados/`, 04/12/2026) y Estadísticas (`/estadisticas/`, 08/12/2026). El resto
+Alcance: Resultados (`/resultados/`, 04/12/2026), Estadísticas (`/estadisticas/`, 08/12/2026) e Ingresar
+(`/ingresar/`, 09/12/2026). El resto
 del sitio sigue con los tokens base de `ui/tokens.css`. Precedencia del proyecto: constitución >
 CLAUDE.md > specs > `ui/patrones.md` (§ 5.1 y § 5.2 describen estas pantallas) > este archivo.
 
@@ -105,6 +106,25 @@ Contraste medido (mínimo 6,33:1): birome/resaltador 6,33 · rótulo muted/hoja 
 - **Lista de series**: trazo de muestra, nombre (750 / 112 %), "De … a …" en muted y la tendencia con
   ▲/▼ decorativos (`content: "▲ " / ""`). La fila de la modalidad consultada lleva el resaltador
   cuando se muestran todas (la firma).
+
+## Ingresar: la boleta con talón (09/12/2026, `ui/cuenta.css`)
+
+- **Activación**: contenedor `.pagina-cuenta` (la raíz toma la paleta con `:has()`, como Estadísticas);
+  Archivo precargada. Clases `.ingreso*` (`.boleta` ya es la grilla de jugadas de `ui/resultados.css`).
+- **Talón**: `--talon` `#1e40af` (claro, la birome) / `#124a52` (oscuro); texto `--sobre-talon`
+  (blanco 8,72:1 · `#eafaf8` 9,18:1) y bajada `--sobre-talon-suave` (`#d6defa` 6,52:1 · `#a3cbca`
+  5,62:1). Título 2,75 rem (2,125 en angosto) · 750 · 88 % · `-0.015em`.
+- **Grilla del talón**: 46 casilleros cuadrados (radio 2 px) de `--casillero-talon` (blanco al 16 % /
+  10 %), 6 con `--resaltador`. 10 columnas y separación de 5 px al lado del formulario; 23 columnas y
+  3 px en angosto. Decorativa (`aria-hidden`), sin números (RN-47).
+- **Corte**: perforación de puntos de 4,5 px cada 12 px y dos muescas de 0,75 rem de radio, del color
+  del papel, en el borde de la hoja (horizontal en angosto, vertical desde 50 rem). Sin sombras.
+- **Medidas**: boleta de 52 rem (talón 20 + hoja 32, formulario de 28 rem) desde 50 rem de contenedor;
+  si no, una columna de hasta 32 rem. Relleno 2,25/2 rem (1,75/1,25 en angosto); radio 0,875 rem.
+- **"Mostrar" dentro del campo**: misma celda de la rejilla que el campo (sin posicionamiento),
+  alto del control menos el borde, filete izquierdo `--q-border`, texto muted 0,875 rem; el campo
+  reserva 7,5 rem a la derecha solo con scripts. Clase de enganche `.campo-contrasena__fila`.
+- **Alternativa**: dentro de la hoja, alineada a la izquierda, tras un filete de 1 px.
 
 ## Tintas de modalidad (única excepción a "un solo color con significado")
 

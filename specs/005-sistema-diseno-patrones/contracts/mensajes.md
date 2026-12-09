@@ -258,3 +258,11 @@ Agregadas el 08/12/2026 y corregidas el 09/12/2026 a pedido del responsable del 
 | `rot.est_barra_consultar` | — | Consultar el {numero}: {frecuencia} apariciones ✓ (nombre del enlace de cada barra) |
 | `rot.est_barra_consultar_uno` | — | Consultar el {numero}: {frecuencia} aparición ✓ |
 | `rot.est_grafico_pie` | Alto de cada barra proporcional a su cantidad de apariciones. La tabla siguiente tiene los mismos datos. | El alto de cada barra es proporcional a su cantidad de apariciones. ✓ (antes: «… La tabla siguiente tiene los mismos datos.») |
+
+## 14. Ingresar: la boleta con talón (rediseño del 09/12/2026)
+
+Agregada el 09/12/2026 a pedido del responsable del proyecto (rama `rediseno-ingresar`): bajada del talón de "Ingresar", debajo del título.
+
+| Clave | Antes | Texto |
+|-------|-------|-------|
+| `cuenta.ingresar_bajada` | — | Para ver las jugadas guardadas y compararlas con los resultados oficiales. ✓ |

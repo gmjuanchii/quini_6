@@ -41,7 +41,7 @@ export function PasswordField({
           {ayuda}
         </p>
       )}
-      <div className="flex items-center gap-2">
+      <div className="campo-contrasena__fila flex items-center gap-2">
         <div className="min-w-0 flex-1">
           <input
             type={visible ? "text" : "password"}

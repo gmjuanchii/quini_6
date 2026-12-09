@@ -133,7 +133,7 @@ def normalizar(texto: str) -> str:
 
 
 #: [005] T173: las secciones con tablas del catálogo 005 (§§ 2 a 13), todas aplicadas.
-SECCIONES_005 = range(2, 14)
+SECCIONES_005 = range(2, 15)
 
 
 def catalogo_esperado() -> dict[str, str]:

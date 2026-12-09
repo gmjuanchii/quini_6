@@ -1,21 +1,37 @@
 {% extends "base.html" %}
-{% load ui %}
+{% load static ui %}
+{% comment %}
+Ingresar ([001] AC-3.4 a AC-3.7; [003] HU-06: autocompletado AC-6.5, validación previa AC-6.4,
+"Ingresando…" AC-6.6). Rediseño del 09/12/2026 (interface-design): la boleta con talón. El talón
+lleva el título, la bajada y la grilla decorativa de 46 casilleros con 6 resaltados (aria-hidden,
+sin números: RN-47); la hoja, el formulario y "¿Todavía sin cuenta? Crear cuenta".
+Estilos: ui/cuenta.css y ui/papel.css. Mismo marcado que frontend/src/app/ingresar/page.tsx.
+{% endcomment %}
 {% block titulo %}Ingresar{% endblock %}
+{% block precarga %}<link rel="preload" href="{% static 'fuentes/archivo-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
+  {% endblock %}
 {% block contenido %}
-{# [003] HU-06: tarjeta centrada (AC-6.1), autocompletado (AC-6.5), validación previa (AC-6.4), "Ingresando…" (AC-6.6). #}
-<div class="mx-auto w-full max-w-[28rem]" data-tarjeta-cuenta>
-  <h1 class="mb-6 text-center">Ingresar</h1>
-  <form method="post" action="{% accion_formulario "/ingresar/" %}" class="flex flex-col gap-5 rounded-card border border-border bg-surface p-6" novalidate data-validar-formulario data-trabajando>
-    {% if aviso_sesion %}{% include "ui/_aviso.html" with variante="warning" rol="status" texto=aviso_sesion %}{% endif %}
-    {% if error %}{% include "ui/_aviso.html" with variante="danger" rol="alert" texto=error %}{% endif %}
-    {% csrf_token %}
-    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-    {# [003] FR-032: lo escrito antes de que venciera la sesión, firmado; se revisa después de ingresar. #}
-    {% if pendiente %}<input type="hidden" name="pendiente" value="{{ pendiente }}">{% endif %}
-    {% include "_campo.html" with campo=form.email %}
-    {% include "ui/_campo_contrasena.html" with campo=form.password %}
-    {% msg "cuenta.ingresando" as trabajando %}{% include "ui/_boton.html" with texto="Ingresar" texto_trabajando=trabajando extra="w-full" %}
-  </form>
-  {% msg "cuenta.ir_a_registro" as alternativa %}{% if next %}{% with href="/registrarse/?next="|add:next_codificado %}{% include "cuentas/_alternativa.html" with texto=alternativa href=href %}{% endwith %}{% else %}{% include "cuentas/_alternativa.html" with texto=alternativa href="/registrarse/" %}{% endif %}
+<div class="pagina-cuenta">
+<div class="ingreso" data-tarjeta-cuenta>
+  <div class="ingreso__talon">
+    <h1 class="ingreso__titulo">Ingresar</h1>
+    <p class="ingreso__bajada">{% msg "cuenta.ingresar_bajada" %}</p>
+    <div class="ingreso__grilla" aria-hidden="true">{% for marcado in casilleros %}<span{% if marcado %} data-marcado{% endif %}></span>{% endfor %}</div>
+  </div>
+  <div class="ingreso__hoja">
+    <form method="post" action="{% accion_formulario "/ingresar/" %}" class="ingreso__formulario" novalidate data-validar-formulario data-trabajando>
+      {% if aviso_sesion %}{% include "ui/_aviso.html" with variante="warning" rol="status" texto=aviso_sesion %}{% endif %}
+      {% if error %}{% include "ui/_aviso.html" with variante="danger" rol="alert" texto=error %}{% endif %}
+      {% csrf_token %}
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+      {# [003] FR-032: lo escrito antes de que venciera la sesión, firmado; se revisa después de ingresar. #}
+      {% if pendiente %}<input type="hidden" name="pendiente" value="{{ pendiente }}">{% endif %}
+      {% include "_campo.html" with campo=form.email %}
+      {% include "ui/_campo_contrasena.html" with campo=form.password %}
+      {% msg "cuenta.ingresando" as trabajando %}{% include "ui/_boton.html" with texto="Ingresar" texto_trabajando=trabajando extra="w-full" %}
+    </form>
+    {% msg "cuenta.ir_a_registro" as alternativa %}{% if next %}{% with href="/registrarse/?next="|add:next_codificado %}{% include "cuentas/_alternativa.html" with texto=alternativa href=href extra="ingreso__alternativa" %}{% endwith %}{% else %}{% include "cuentas/_alternativa.html" with texto=alternativa href="/registrarse/" extra="ingreso__alternativa" %}{% endif %}
+  </div>
+</div>
 </div>
 {% endblock %}

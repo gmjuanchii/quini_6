@@ -21,6 +21,9 @@ DESTINO_PREDETERMINADO = "/mis-jugadas/"
 #: [003] HU-11: textos del catálogo (la plantilla agrega el enlace "Ingresar" al correo existente).
 CORREO_EXISTENTE = MENSAJES["cuenta.correo_existente"]
 CREDENCIALES = MENSAJES["cuenta.credenciales_incorrectas"]
+#: Rediseño de Ingresar (09/12/2026): casilleros marcados de la grilla decorativa del talón (46,
+#: como la boleta). Sin números a la vista (RN-47); mismos lugares en ingresar/page.tsx.
+CASILLEROS_TALON = [i in {4, 11, 19, 26, 33, 41} for i in range(46)]
 
 
 def _next(request) -> str:
@@ -82,7 +85,9 @@ def ingresar(request):
         else:
             error = CREDENCIALES
     pendiente = request.POST.get("pendiente") if request.method == "POST" else None
-    contexto = _contexto(request, form, error=error, pendiente=pendiente)
+    contexto = _contexto(
+        request, form, error=error, pendiente=pendiente, casilleros=CASILLEROS_TALON
+    )
     return render(request, "cuentas/ingresar.html", contexto)
 
 

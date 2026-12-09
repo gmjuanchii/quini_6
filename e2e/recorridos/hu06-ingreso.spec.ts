@@ -8,14 +8,18 @@ import { msg } from "../apoyo/mensajes";
 const correo = (page) => page.getByLabel("Correo electrónico");
 const contrasena = (page) => page.getByLabel("Contraseña", { exact: true });
 
+// Rediseño del 09/12/2026: la tarjeta es la boleta con talón (hasta 52 rem); el formulario sigue en
+// una columna de 28 rem (ui/patrones.md § 3.3).
 test("tarjeta centrada en escritorio y sin desbordes en el teléfono (AC-6.1)", async ({ page }, info) => {
   await page.goto("/ingresar/");
   const tarjeta = page.locator("[data-tarjeta-cuenta]");
   const caja = (await tarjeta.boundingBox())!;
   const ancho = page.viewportSize()!.width;
   if (info.project.name === "escritorio") {
-    expect(caja.width).toBeLessThanOrEqual(28 * 16 + 1);
+    expect(caja.width).toBeLessThanOrEqual(52 * 16 + 1);
     expect(Math.abs(caja.x + caja.width / 2 - ancho / 2)).toBeLessThan(20); // centrada
+    const formulario = (await tarjeta.locator("form").boundingBox())!;
+    expect(formulario.width).toBeLessThanOrEqual(28 * 16 + 1);
   }
   await sinDesplazamientoHorizontal(page);
   if (info.project.name !== "sin-scripts") await sinIncidenciasGraves(page);
