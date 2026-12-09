@@ -9,6 +9,8 @@
 @import "../../../ui/tokens.css";
 @import "../../../ui/base.css";
 @import "../../../ui/dominio.css";
+@import "../../../ui/papel.css";
+@import "../../../ui/estadisticas.css";
 
 @source "../../../ui/variantes.json";
 

@@ -12,7 +12,7 @@ import pytest
 from dominio.mensajes import MENSAJES, mensaje
 from dominio.tipos import Modalidad
 from quini6.fechas import hoy_buenos_aires
-from tests.fabricas import cargar_numeros, crear_concurso
+from tests.fabricas import cargar_numeros, cargar_premios, crear_concurso
 
 pytestmark = pytest.mark.django_db
 
@@ -51,6 +51,7 @@ def test_ac_6_1_predeterminado(visitante, sorteos):
         "LA_SEGUNDA",
         "REVANCHA",
         "SIEMPRE_SALE",
+        "PREMIO_EXTRA",  # rediseño (08/12/2026)
     ]
 
 
@@ -73,10 +74,59 @@ def test_ac_6_4_sin_sorteos(visitante, sorteos):
     assert datos["primera_fecha"] is None and datos["numero_consultado"] is None
 
 
-def test_rn_46_premio_extra_no_se_ofrece(visitante, sorteos):
+def test_premio_extra_se_ofrece(visitante, sorteos):
+    """Rediseño (08/12/2026): POZO EXTRA es una modalidad más (antes RN-46 lo excluía)."""
     datos = visitante.get(API, {"modalidad": "PREMIO_EXTRA"}).json()
-    assert datos["consulta"]["modalidad"] == "PRIMER_SORTEO"
-    assert len(datos["avisos"]) == 1 and "POZO EXTRA" in datos["avisos"][0]
+    assert datos["consulta"]["modalidad"] == "PREMIO_EXTRA"
+    assert datos["avisos"] == []
+    assert "PREMIO_EXTRA" in [m["valor"] for m in datos["modalidades"]]
+    assert datos["cantidad_sorteos"] == 0  # los sorteos del ejemplo no tienen POZO EXTRA
+
+
+def test_premios_y_evolucion(visitante):
+    """Rediseño (08/12/2026): resumen de premios de la modalidad y series de todas, con importes
+    como cadena decimal; un borrador no cuenta (RN-17)."""
+    a = crear_concurso(1, date(2025, 1, 1), modalidades=[PS, LS])
+    cargar_premios(
+        a,
+        PS,
+        {
+            "PRIMER": {"ganadores": 0, "importe_categoria": "1000000.00"},
+            "SEGUNDO": {"ganadores": 2, "importe_categoria": "200.00", "importe_individual": "100"},
+        },
+    )
+    cargar_premios(a, LS, {"PRIMER": {"ganadores": 0, "importe_categoria": "500.00"}})
+    b = crear_concurso(2, date(2025, 1, 4), modalidades=[PS])
+    cargar_premios(
+        b,
+        PS,
+        {
+            "PRIMER": {
+                "ganadores": 1,
+                "importe_categoria": "3000000.00",
+                "importe_individual": "3000000.00",
+            }
+        },
+    )
+    c = crear_concurso(3, date(2025, 1, 8), modalidades=[PS])
+    cargar_premios(c, PS, {"PRIMER": {"importe_categoria": "9.00"}}, estado="BORRADOR")
+    datos = visitante.get(API).json()
+    premios = datos["premios"]
+    assert premios["cantidad_sorteos"] == 2 and premios["ganadores"] == 3
+    assert premios["destinado"] == "4000200.00" and premios["repartido"] == "3000200.00"
+    assert premios["sorteos_vacantes"] == 1
+    assert [s["vacante"] for s in premios["sorteos"]] == [True, False]
+    assert premios["maximo"]["importe"] == "3000000.00" and premios["maximo"]["sorteo"] == 2
+    assert premios["promedio"] == "1000066.67"  # 3.000.200 ÷ 3 ganadores
+    assert [s["modalidad"] for s in datos["evolucion"]] == ["PRIMER_SORTEO", "LA_SEGUNDA"]
+    tradicional = datos["evolucion"][0]
+    assert [p["destinado"] for p in tradicional["puntos"]] == ["1000200.00", "3000000.00"]
+    assert tradicional["tendencia"] == "sube" and tradicional["variacion"] == "199.94"
+
+
+def test_sin_premios_publicados(visitante, sorteos):
+    datos = visitante.get(API).json()
+    assert datos["premios"] is None and datos["evolucion"] == []
 
 
 def test_ac_6_8_periodo_invalido_422_con_la_consulta_anterior(visitante, sorteos):
@@ -127,7 +177,7 @@ def test_paridad_con_la_vista_html(visitante, client, sorteos):
     datos = visitante.get(API, {"modalidad": "LA_SEGUNDA", "numero": "40"}).json()
     contenido = client.get("/estadisticas/", {"modalidad": "LA_SEGUNDA", "numero": "40"})
     html = contenido.content.decode()
-    assert f"{datos['cantidad_sorteos']} sorteos considerados" in html
+    assert f"({datos['cantidad_sorteos']} sorteos del" in html
     assert "100,00 %" in html and datos["numero_consultado"]["porcentaje"] == "100.00"
 
 

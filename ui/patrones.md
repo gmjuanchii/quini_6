@@ -430,7 +430,31 @@ Sorteos 1 a 20 de 105                       [ Buscar por número ]
 
 ### 5.2 Estadísticas
 
-Consulta con parámetros, no un listado. Grupo **"Período"** (modalidad, desde, hasta, atajos) con su botón **"Aplicar"** (secundario) en la misma línea base desde 768 px; grupo separado **"Consultar un número"** con "Consultar" (AC-7.3). Debajo: resumen, gráfico (vertical desde 768 px, horizontal por debajo, rótulos ≥ 12 px, AC-7.5) y tabla de frecuencias de 32 rem con la fila del número consultado resaltada entera (AC-7.4). El naranja solo marca el número consultado.
+Consulta con parámetros, no un listado. Rediseño del 08/12/2026 (prototipo/interface-design, `ui/estadisticas.css`): el gráfico y el número consultado mandan; los controles acompañan. Paleta "papel, birome y resaltador" de Resultados (`ui/papel.css`) y cifras en Archivo.
+
+- **Encabezado**: título y, a su lado, el aviso informativo en una línea (AC-10.1).
+- **Franja "Período"** sobre el papel, sin tarjeta: modalidad, desde, hasta, atajos y **"Aplicar"** (secundario) en la misma línea base desde 768 px (AC-7.3).
+- **La hoja** (superficie, `#frecuencias`): "Frecuencia de apariciones - ‹modalidad›" (`h2`) y "(N sorteos del … al …)"; el aviso de sorteos sin información; la **ficha "Consultar un número"** (campo con aspecto de casillero y "Consultar", el único principal) con, si hay consulta, la bolilla resaltada y el porcentaje grandes (decorativos, `aria-hidden`; la frase completa es el texto accesible); y el gráfico. Sin datos, el estado vacío ocupa el lugar del gráfico, sin una segunda tarjeta.
+- **Gráfico**: cada barra en su casillero (pista de fondo hasta el máximo) y los 46 números rotulados; cada barra es un enlace que consulta su número. Consultar (botón, Enter o barra) vuelve a la hoja (`#frecuencias`), no al inicio; verticales desde 768 px, horizontales por debajo con la frecuencia alineada a la derecha (rótulos de 14 en un viewBox de 360, AC-7.5).
+- **La firma, "la columna resaltada"**: el resaltador (amarillo; mango en oscuro) marca el número consultado en la bolilla de la ficha, en su columna o fila entera del gráfico (rótulo incluido) y en su fila de la tabla (AC-7.4). Es el único uso del resaltador en la pantalla; reemplaza al naranja.
+- **Resumen informativo** (08/12/2026, corregido el 09/12/2026), entre el período y la hoja de números: "Resumen Informativo - ‹modalidad› (Del … al …)"; importes destinado y repartido, sorteos, ganadores, cantidad de pozos vacantes (con la tira de casilleros), premio individual más alto con su procedencia y promedio, y los 6 números que más salieron (bolillas-enlace con globo de apariciones y porcentaje). Debajo, **"Evolución del monto destinado"**: gráfico de líneas sorteo a sorteo (con muchos sorteos, puntos solo en los picos y el último), "Mostrar" con enlaces (la modalidad consultada o todas, `?evolucion=todas`) y la lista con de cuánto a cuánto fue cada modalidad y si subió o bajó. Sin premios publicados, una nota en su lugar.
+- **POZO EXTRA** (08/12/2026) es una modalidad más: sus números son el conjunto de TRADICIONAL, LA SEGUNDA y REVANCHA de cada sorteo (RN-31); sin las tres publicadas, el sorteo cuenta como sin información.
+- **La planilla** (tabla de frecuencias, 32 rem como máximo): debajo de la hoja; desde 72 rem, en una columna de 22 rem a la derecha, y la hoja queda fija (`sticky`) mientras se recorre la tabla si la ventana tiene al menos 44 rem de alto.
+
+```
+1280                                               360
+Estadísticas de frecuencia  (i) No predice…        Estadísticas de frecuencia
+Período                                            (i) No predice…
+[Modalidad ▾] [Desde][📅] [Hasta][📅] [Aplicar]     Período: campos en columna
+[Año en curso] [Año anterior] [Todo el historial]  [ Aplicar ] a todo el ancho
+┌ hoja ─────────────────────────┐ ┌ planilla ──┐   ┌ hoja ─────────────────┐
+│ TRADICIONAL  129 sorteos…     │ │ N.º  F   % │   │ TRADICIONAL / 129…    │
+│ Consultar un número           │ │ 00   3  2,33│   │ [07] [Consultar]      │
+│ [07] [Consultar]  (07) 17,83 %│ │ …          │   │ (07) 17,83 %          │
+│ ▮▮▮▮▮▮█▮▮▮▮… (columna 07      │ │ 07 ███████ │   │ 00 ▬▬▬        3       │
+│  resaltada de punta a punta)  │ │ …          │   │ 07 ████████  23 ← fila│
+└───────────────────────────────┘ └────────────┘   └───────────────────────┘
+```
 
 ### 5.3 Panel del sorteo
 

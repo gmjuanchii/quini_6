@@ -6,8 +6,12 @@
  * valida antes de enviar con los mismos textos del catálogo (`validarPeriodo`): fechas, "Hasta" no anterior a
  * "Desde" y número entre 00 y 45; si hay errores no envía, los muestra junto a cada campo, resume
  * cuántos son y lleva el foco al primero. Django repite toda la validación.
+ *
+ * Rediseño (prototipo/interface-design, 08/12/2026): el formulario envuelve la "mesa" como en
+ * Django: la franja del período, la hoja (`cabeza`, la ficha con `resultado` y `children`: el
+ * gráfico o el estado vacío) y la planilla (`tabla`). Estilos en ui/estadisticas.css.
  */
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { Callout } from "@/components/callout";
 import { DateRangePicker, type AtajoPeriodo } from "@/components/date-range-picker";
@@ -60,6 +64,11 @@ export function FormularioEstadisticas({
   atajos,
   hrefAtajo,
   ocultos,
+  cabeza,
+  panel,
+  resultado,
+  tabla,
+  children,
 }: {
   modalidades: { valor: string; nombre: string }[];
   modalidad: string;
@@ -70,6 +79,12 @@ export function FormularioEstadisticas({
   atajos: AtajoPeriodo[];
   hrefAtajo: Record<string, string>;
   ocultos: Record<string, string>;
+  cabeza?: ReactNode;
+  /** Rediseño (08/12/2026): premios del período y evolución, entre el período y la mesa. */
+  panel?: ReactNode;
+  resultado?: ReactNode;
+  tabla?: ReactNode;
+  children: ReactNode;
 }) {
   const formulario = useRef<HTMLFormElement>(null);
   const [errores, setErrores] = useState<Errores>(erroresServidor);
@@ -107,16 +122,16 @@ export function FormularioEstadisticas({
         const nombre = (e.target as HTMLElement).getAttribute("name");
         if (nombre === "desde" || nombre === "hasta" || nombre === "numero") alSalir(nombre);
       }}
-      className="flex flex-col gap-5 rounded-card border border-border bg-surface p-4 sm:p-6"
+      className="est-consulta"
     >
       {cantidad > 0 && (
         <Callout variante="danger" rol="alert" texto={msgCantidad("form.no_avanza", cantidad)} />
       )}
       {/* [005] AC-7.3, T125: el período es un grupo con su propio "Aplicar", en la misma línea
           base desde 768 px (como templates/estadisticas/index.html). */}
-      <fieldset className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0" data-grupo-periodo="">
-        <legend className="mb-3 p-0 text-lg font-semibold">{msg("est.periodo")}</legend>
-        <div className="flex flex-col gap-4 md:flex-row md:flex-wrap md:items-start md:gap-x-6">
+      <fieldset className="est-periodo" data-grupo-periodo="">
+        <legend className="est-rotulo">{msg("est.periodo")}</legend>
+        <div className="est-periodo__campos">
           <div className="campo flex min-w-0 flex-col gap-1.5">
             <label htmlFor="est-modalidad" className="font-medium">
               {msg("rot.modalidad")}
@@ -125,7 +140,7 @@ export function FormularioEstadisticas({
               id="est-modalidad"
               name="modalidad"
               defaultValue={modalidad}
-              className="min-h-control !w-auto max-w-full"
+              className="min-h-control"
             >
               {modalidades.map((m) => (
                 <option key={m.valor} value={m.valor}>
@@ -155,11 +170,10 @@ export function FormularioEstadisticas({
               hrefAtajo={(c) => hrefAtajo[c] ?? `?atajo=${c}`}
             />
           </div>
-          <div className="md:pt-7.5">
+          <div className="est-periodo__aplicar">
             <Button
               type="submit"
               variante="secundario"
-              className="w-full md:w-auto"
               trabajando={enviando}
               textoTrabajando={msg("form.trabajando_consultar")}
             >
@@ -167,59 +181,76 @@ export function FormularioEstadisticas({
             </Button>
           </div>
         </div>
-        <p className="m-0 text-sm text-muted-foreground">{msg("est.ayuda_periodo")}</p>
+        <p className="est-nota">{msg("est.ayuda_periodo")}</p>
       </fieldset>
 
-      {/* AC-7.4: "Consultar un número", separado de los filtros del período. */}
-      <fieldset
-        className="m-0 min-w-0 border-0 border-t border-border p-0 pt-5"
-        data-consultar-numero=""
-      >
-        <legend className="float-left mb-3 w-full p-0 pt-5 text-lg font-semibold">
-          {msg("est.consultar_numero")}
-        </legend>
-        <div
-          className={cn("campo clear-left flex flex-col gap-1.5", errores.numero && "campo--error")}
-          data-campo="numero"
-        >
-          <label htmlFor="est-numero" className="font-medium">
-            {msg("rot.numero")}
-          </label>
-          <div className="flex flex-wrap items-center gap-3">
-            <input
-              type="text"
-              id="est-numero"
-              name="numero"
-              inputMode="numeric"
-              maxLength={2}
-              autoComplete="off"
-              defaultValue={numero}
-              className="cifras min-h-control !w-[7ch]"
-              aria-describedby={`est-numero_ayuda${errores.numero ? " est-numero_error" : ""}`}
-              aria-invalid={errores.numero ? true : undefined}
-            />
-            <Button
-              type="submit"
-              icono="chart-column"
-              trabajando={enviando}
-              textoTrabajando={msg("form.trabajando_consultar")}
-            >
-              {msg("rot.consultar")}
-            </Button>
+      {panel}
+
+      <div className="est-mesa">
+        <div className="est-hoja" id="frecuencias">
+          {cabeza}
+          {/* AC-7.4: "Consultar un número", separado del período; al lado, la bolilla consultada. */}
+          <div className="est-ficha">
+            <fieldset className="est-ficha__consulta" data-consultar-numero="">
+              <legend className="est-rotulo">{msg("est.consultar_numero")}</legend>
+              <div
+                className={cn("campo flex flex-col gap-1.5", errores.numero && "campo--error")}
+                data-campo="numero"
+              >
+                <label htmlFor="est-numero" className="font-medium">
+                  {msg("rot.numero")}
+                </label>
+                <div className="est-ficha__fila">
+                  <input
+                    type="text"
+                    id="est-numero"
+                    name="numero"
+                    inputMode="numeric"
+                    maxLength={2}
+                    autoComplete="off"
+                    defaultValue={numero}
+                    className="est-numero cifras"
+                    aria-describedby={`est-numero_ayuda${errores.numero ? " est-numero_error" : ""}`}
+                    aria-invalid={errores.numero ? true : undefined}
+                    onKeyDown={(e) => {
+                      // 09/12/2026: Enter consulta (no aplica el período) y vuelve a la hoja.
+                      if (e.key !== "Enter") return;
+                      const boton = document.getElementById("est-consultar");
+                      if (!(boton instanceof HTMLButtonElement)) return;
+                      e.preventDefault();
+                      e.currentTarget.form?.requestSubmit(boton);
+                    }}
+                  />
+                  <Button
+                    type="submit"
+                    id="est-consultar"
+                    formAction="/estadisticas/#frecuencias"
+                    icono="chart-column"
+                    trabajando={enviando}
+                    textoTrabajando={msg("form.trabajando_consultar")}
+                  >
+                    {msg("rot.consultar")}
+                  </Button>
+                </div>
+                <p className="ayuda m-0 text-sm text-muted-foreground" id="est-numero_ayuda">
+                  {msg("est.numero_ayuda")}
+                </p>
+                <p
+                  className="error m-0 flex items-start gap-1.5 text-sm font-medium text-danger-text"
+                  id="est-numero_error"
+                  hidden={!errores.numero}
+                >
+                  <Icono nombre="circle-x" className="mt-0.5 size-4 shrink-0" />
+                  <span data-texto-error="">{errores.numero}</span>
+                </p>
+              </div>
+            </fieldset>
+            {resultado}
           </div>
-          <p className="ayuda m-0 text-sm text-muted-foreground" id="est-numero_ayuda">
-            {msg("est.numero_ayuda")}
-          </p>
-          <p
-            className="error m-0 flex items-start gap-1.5 text-sm font-medium text-danger-text"
-            id="est-numero_error"
-            hidden={!errores.numero}
-          >
-            <Icono nombre="circle-x" className="mt-0.5 size-4 shrink-0" />
-            <span data-texto-error="">{errores.numero}</span>
-          </p>
+          {children}
         </div>
-      </fieldset>
+        {tabla}
+      </div>
       {Object.entries(ocultos).map(([nombre, valor]) => (
         <input key={nombre} type="hidden" name={nombre} value={valor} />
       ))}

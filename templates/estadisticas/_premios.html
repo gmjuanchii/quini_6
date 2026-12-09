@@ -1,0 +1,78 @@
+{% load formato_ar ui %}{% comment %}
+Resumen informativo del período (rediseño de Estadísticas, 08/12/2026; corregido el 09/12/2026):
+la modalidad consultada (estadisticas.views._premios → dominio/premios_periodo.py). Jerarquía: los dos
+importes mandan (destinado y repartido); debajo, los conteos con la tira de casilleros (un casillero
+por sorteo, vacío si el pozo mayor quedó vacante); después, el premio individual más alto y el
+promedio; al final, los 6 números con más apariciones (enlaces que los consultan, con su globo).
+Mismo marcado que frontend/src/app/estadisticas/_componentes/premios-periodo.tsx.
+{% endcomment %}
+<section class="est-hoja est-premios" aria-labelledby="titulo-premios">
+  <div class="est-hoja__cabeza">
+    <h2 id="titulo-premios" class="est-modalidad">{% msg "est.premios_titulo" modalidad=consulta.modalidad.nombre %}</h2>
+    <p class="est-dato">{% msg "rot.est_premios_periodo" desde=premios.primera_fecha|fecha_ar hasta=premios.ultima_fecha|fecha_ar %}</p>
+  </div>
+
+  <dl class="est-importes">
+    <div class="est-importe">
+      <dt>{% msg "est.premios_destinado" %}</dt>
+      <dd>{{ premios.destinado|pesos }}</dd>
+    </div>
+    <div class="est-importe">
+      <dt>{% msg "est.premios_repartido" %}</dt>
+      <dd>{{ premios.repartido|pesos }}</dd>
+    </div>
+  </dl>
+
+  <dl class="est-conteos">
+    <div>
+      <dt>{% msg "est.premios_sorteos" %}</dt>
+      <dd>{{ premios.cantidad_sorteos|cantidad_ar }}</dd>
+    </div>
+    <div>
+      <dt>{% msg "est.premios_ganadores" %}</dt>
+      <dd>{{ premios.ganadores|cantidad_ar }}</dd>
+    </div>
+    <div class="est-conteos__vacantes">
+      <dt>{% msg "est.premios_vacantes" %}</dt>
+      <dd>
+        <span>{{ premios.sorteos_vacantes|cantidad_ar }}</span>
+        <span class="est-casilleros" aria-hidden="true">{% for s in premios.sorteos %}{% if s.vacante %}{% msg "rot.est_casillero_vacante" sorteo=s.concurso fecha=s.fecha|fecha_ar as t_casillero %}{% else %}{% msg "rot.est_casillero_ganado" sorteo=s.concurso fecha=s.fecha|fecha_ar as t_casillero %}{% endif %}<span class="est-casillero{% if s.vacante %} est-casillero--vacante{% endif %}" title="{{ t_casillero }}"></span>{% endfor %}</span>
+        <span class="est-casilleros__nota" aria-hidden="true">{% msg "est.premios_casilleros" %}</span>
+      </dd>
+    </div>
+  </dl>
+
+  <dl class="est-destacados">
+    <div>
+      <dt>{% msg "est.premios_maximo" %}</dt>
+      {% if premios.maximo %}
+        <dd><span class="est-destacado__importe">{{ premios.maximo.importe|pesos }}</span>
+          <span class="est-destacado__procedencia">{% msg "est.premios_procedencia" categoria=premios.maximo.categoria sorteo=premios.maximo.concurso fecha=premios.maximo.fecha|fecha_ar %}</span></dd>
+      {% else %}
+        <dd><span class="est-destacado__procedencia">{% msg "est.premios_sin_ganadores" %}</span></dd>
+      {% endif %}
+    </div>
+    <div>
+      <dt>{% msg "est.premios_promedio" %}</dt>
+      {% if premios.promedio is not None %}
+        <dd><span class="est-destacado__importe">{{ premios.promedio|pesos }}</span>
+          <span class="est-destacado__procedencia">{% msg "est.premios_promedio_ayuda" %}</span></dd>
+      {% else %}
+        <dd><span class="est-destacado__procedencia">{% msg "est.premios_sin_ganadores" %}</span></dd>
+      {% endif %}
+    </div>
+  </dl>
+
+  {% if mas_frecuentes %}
+    {# 09/12/2026: cada bolilla consulta su número; el globo (CSS, sin scripts) aparece al pasar o con el foco. #}
+    <div class="est-mas-frecuentes">
+      <h3 id="titulo-mas-frecuentes" class="est-mas-frecuentes__titulo">{% msg "est.premios_mas_frecuentes" %}</h3>
+      <ol class="est-mas-frecuentes__lista" aria-labelledby="titulo-mas-frecuentes">
+        {% for m in mas_frecuentes %}
+          <li><a href="{{ m.href }}" class="est-mas-frecuentes__numero"><span aria-hidden="true">{{ m.f.numero|dos_digitos }}</span><span class="est-globo">{% msg_cantidad "rot.est_mas_frecuente" m.f.frecuencia numero=m.f.numero|dos_digitos frecuencia=m.f.frecuencia porcentaje=m.f.porcentaje|porcentaje_ar %}</span></a></li>
+        {% endfor %}
+      </ol>
+    </div>
+  {% endif %}
+  <p class="est-nota">{% msg "est.premios_nota" %}</p>
+</section>

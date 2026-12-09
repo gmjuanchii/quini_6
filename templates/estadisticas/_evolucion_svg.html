@@ -1,0 +1,20 @@
+{% load l10n %}{% comment %}
+Un tamaño del gráfico de evolución (ver _evolucion.html). Recibe ``g`` (geometría de
+estadisticas.graficos.calcular_evolucion), ``sufijo`` (ids únicos) y ``clase`` (cuándo se ve).
+{% endcomment %}{% localize off %}
+<svg viewBox="0 0 {{ g.ancho }} {{ g.alto }}" role="img" aria-labelledby="evolucion-titulo-{{ sufijo }} evolucion-desc-{{ sufijo }}" class="{{ clase }} h-auto w-full" preserveAspectRatio="xMidYMid meet" data-tamanio="{{ sufijo }}">
+  <title id="evolucion-titulo-{{ sufijo }}">{{ evolucion.titulo }}</title>
+  <desc id="evolucion-desc-{{ sufijo }}">{{ evolucion.descripcion }}</desc>
+  <g class="guias">
+    {% for c in g.cuadricula %}<line class="guia{% if forloop.first %} guia--cero{% endif %}" x1="{{ g.izquierda }}" x2="{{ g.derecha }}" y1="{{ c.y }}" y2="{{ c.y }}"/>{% if c.texto %}<text x="{{ g.izquierda }}" y="{{ c.y_texto }}" font-size="{{ g.texto }}">{{ c.texto }}</text>{% endif %}{% endfor %}
+    {% for m in g.marcas_x %}<text x="{{ m.x }}" y="{{ g.y_marcas_x }}" text-anchor="{{ m.anclaje }}" font-size="{{ g.texto }}">{{ m.texto }}</text>{% endfor %}
+  </g>
+  {% for s in g.series %}
+    <g class="serie serie--{{ s.slug }}{% if s.consultada %} serie--consultada{% endif %}">
+      {% if s.area %}<path class="area" d="{{ s.area }}"/>{% endif %}
+      <polyline class="trazo" points="{{ s.puntos }}"/>
+      {% for c in s.circulos %}<circle cx="{{ c.x }}" cy="{{ c.y }}" r="3"><title>{{ c.titulo }}</title></circle>{% endfor %}
+    </g>
+  {% endfor %}
+</svg>
+{% endlocalize %}

@@ -6,8 +6,13 @@
  *
  * Con un error, Django responde 422 con los errores por campo y la consulta anterior, que se sigue
  * mostrando ([001] AC-6.8).
+ *
+ * Rediseño (prototipo/interface-design, 08/12/2026): el gráfico y el número consultado mandan; los
+ * controles acompañan. Estilos en ui/estadisticas.css y ui/papel.css (la raíz toma la paleta con
+ * `:has(.pagina-estadisticas)`).
  */
 import type { Metadata } from "next";
+import { preload } from "react-dom";
 
 import { apiServidor } from "@/api/servidor";
 import type { components } from "@/api/esquema";
@@ -17,10 +22,11 @@ import { FrequencyChart } from "@/components/frequency-chart";
 import { dosDigitos, fecha, porcentaje } from "@/lib/formato";
 import { msg, msgCantidad } from "@/lib/mensajes";
 import { conParametros, encabezados, type Parametros } from "@/lib/tablas";
-import { cn } from "@/lib/utils";
 import { EncabezadoOrdenable } from "@/components/data-table";
+import { EvolucionChart } from "@/components/evolucion-chart";
 
 import { FormularioEstadisticas } from "./_componentes/formulario-estadisticas";
+import { PremiosPeriodo } from "./_componentes/premios-periodo";
 
 export const metadata: Metadata = { title: msg("rot.est_titulo") };
 
@@ -74,6 +80,12 @@ export default async function Estadisticas({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  // Tipografía de las cifras (ui/papel.css), precargada como en templates/estadisticas/index.html.
+  preload("/static/fuentes/archivo-latin.woff2", {
+    as: "font",
+    type: "font/woff2",
+    crossOrigin: "anonymous",
+  });
   const sp = await searchParams;
   const api = await apiServidor();
   const atajos = await api.GET("/api/v1/periodos/atajos/", {
@@ -102,15 +114,35 @@ export default async function Estadisticas({
     numero: c.numero !== null && c.numero !== undefined ? dosDigitos(c.numero) : "",
   };
   const orden = ordenValido(uno(sp.orden));
+  // Rediseño (08/12/2026): la evolución muestra la modalidad consultada o todas (`?evolucion=todas`).
+  const evolucion = uno(sp.evolucion) === "todas" ? "todas" : "";
   const ocultos: Record<string, string> = {
     anterior_modalidad: c.modalidad,
     anterior_desde: valores.desde,
     anterior_hasta: valores.hasta,
     anterior_numero: valores.numero,
     orden,
+    ...(evolucion ? { evolucion } : {}),
   };
   // Enlaces de orden: la consulta mostrada (válida), nunca la entrada con errores.
-  const parametros: Parametros = { modalidad: c.modalidad, ...valores };
+  const parametros: Parametros = { modalidad: c.modalidad, ...valores, evolucion };
+  const baseEvolucion: Parametros = {
+    modalidad: c.modalidad,
+    ...valores,
+    ...(orden !== "numero" ? { orden } : {}),
+  };
+  const premios = resultado.premios;
+  // 09/12/2026: las barras y los 6 números más frecuentes consultan su número y vuelven a la hoja
+  // de frecuencias (como `_href_numero` de Django).
+  const baseNumero: Parametros = {
+    modalidad: c.modalidad,
+    desde: valores.desde,
+    hasta: valores.hasta,
+    evolucion,
+    ...(orden !== "numero" ? { orden } : {}),
+  };
+  const hrefNumero = (numero: number) =>
+    `${conParametros(baseNumero, { numero: dosDigitos(numero) })}#frecuencias`;
   const hrefAtajo = Object.fromEntries(
     listaAtajos.map((a) => [
       a.clave,
@@ -121,10 +153,27 @@ export default async function Estadisticas({
   const n = resultado.cantidad_sorteos;
   const consultado = resultado.numero_consultado;
 
+  const columnas = encabezados(
+    parametros,
+    [
+      { id: "numero", texto: msg("rot.numero"), ordenable: true },
+      { id: "frecuencia", texto: msg("rot.frecuencia"), ordenable: true, alineacion: "derecha" },
+      { id: "porcentaje", texto: msg("rot.porcentaje"), alineacion: "derecha" },
+    ],
+    orden,
+  );
+
   return (
-    <div className="flex flex-col gap-6">
-      <h1 className="m-0">{msg("rot.est_titulo")}</h1>
-      <Callout variante="info" texto={msg("est.leyenda")} id="est-leyenda" />
+    <div className="pagina-estadisticas">
+      <div className="est-encabezado">
+        <h1 className="est-titulo">{msg("rot.est_titulo")}</h1>
+        <Callout
+          variante="info"
+          texto={msg("est.leyenda")}
+          id="est-leyenda"
+          className="est-leyenda"
+        />
+      </div>
       {problema.detail && <Callout variante="danger" rol="alert" texto={problema.detail} />}
       {resultado.avisos.map((a) => (
         <Callout key={a} variante="warning" texto={a} />
@@ -140,33 +189,70 @@ export default async function Estadisticas({
         atajos={listaAtajos}
         hrefAtajo={hrefAtajo}
         ocultos={ocultos}
-      />
-
-      {resultado.sorteos_sin_informacion > 0 && (
-        <Callout
-          variante="warning"
-          texto={msgCantidad("est.huecos", resultado.sorteos_sin_informacion)}
-        />
-      )}
-
-      {hayDatos ? (
-        <>
-          <section className="flex flex-col gap-2" aria-labelledby="titulo-resumen">
-            <h2 id="titulo-resumen" className="m-0">
-              {c.modalidad_nombre}
-            </h2>
-            <p className="m-0">
-              {msg(n === 1 ? "rot.est_considerados_uno" : "rot.est_considerados", {
-                n,
-                desde: dma(resultado.primera_fecha),
-                hasta: dma(resultado.ultima_fecha),
-              })}
-            </p>
-            {consultado && (
-              <p
-                className="m-0 rounded-card border-l-4 border-accent bg-surface p-4 font-medium"
-                id="numero-consultado"
-              >
+        panel={
+          premios ? (
+            <div className="est-panel-premios">
+              <PremiosPeriodo
+                premios={premios}
+                modalidad={c.modalidad_nombre}
+                numeros={resultado.numeros}
+                hrefNumero={hrefNumero}
+              />
+              <EvolucionChart
+                series={
+                  evolucion
+                    ? resultado.evolucion
+                    : resultado.evolucion.filter((s) => s.modalidad === c.modalidad)
+                }
+                modalidad={c.modalidad}
+                modalidadNombre={c.modalidad_nombre}
+                todas={evolucion === "todas"}
+                hrefModalidad={conParametros(baseEvolucion, {})}
+                hrefTodas={conParametros(baseEvolucion, { evolucion: "todas" })}
+                desde={premios.primera_fecha}
+                hasta={premios.ultima_fecha}
+              />
+            </div>
+          ) : (
+            hayDatos && (
+              <p className="est-nota">
+                {msg("est.premios_sin_datos", { modalidad: c.modalidad_nombre })}
+              </p>
+            )
+          )
+        }
+        cabeza={
+          <>
+            {hayDatos && (
+              <div className="est-hoja__cabeza">
+                <h2 id="titulo-resumen" className="est-modalidad">
+                  {msg("rot.est_frecuencia_titulo", { modalidad: c.modalidad_nombre })}
+                </h2>
+                <p className="est-dato">
+                  {msgCantidad("rot.est_frecuencia_periodo", n, {
+                    desde: dma(resultado.primera_fecha),
+                    hasta: dma(resultado.ultima_fecha),
+                  })}
+                </p>
+              </div>
+            )}
+            {hayDatos && c.modalidad === "PREMIO_EXTRA" && (
+              <p className="est-nota est-hoja__nota">{msg("est.premio_extra_numeros")}</p>
+            )}
+            {resultado.sorteos_sin_informacion > 0 && (
+              <Callout
+                variante="warning"
+                texto={msgCantidad("est.huecos", resultado.sorteos_sin_informacion)}
+                className="est-huecos"
+              />
+            )}
+          </>
+        }
+        resultado={
+          hayDatos &&
+          consultado && (
+            <div className="est-ficha__resultado" id="numero-consultado">
+              <p className="est-ficha__frase">
                 {msgCantidad("rot.est_numero_consultado", n, {
                   numero: dosDigitos(consultado.numero),
                   frecuencia: consultado.frecuencia,
@@ -174,88 +260,71 @@ export default async function Estadisticas({
                   porcentaje: porcentaje(consultado.porcentaje),
                 })}
               </p>
-            )}
-          </section>
-
+              <p className="est-ficha__cifras" aria-hidden="true">
+                <span className="est-bolilla">{dosDigitos(consultado.numero)}</span>
+                <span className="est-porcentaje">{porcentaje(consultado.porcentaje)}</span>
+              </p>
+            </div>
+          )
+        }
+        tabla={
+          hayDatos && (
+            /* [005] AC-7.4, T125: planilla compacta con la fila del número consultado resaltada. */
+            <div className="est-planilla" data-tabla-frecuencias="">
+              <table className="est-tabla">
+                <caption>{msg("rot.est_caption", { modalidad: c.modalidad_nombre })}</caption>
+                <thead>
+                  <tr>
+                    {columnas.map((e) => (
+                      <th
+                        key={e.id}
+                        scope="col"
+                        aria-sort={e.sentido}
+                        className={
+                          e.alineacion === "derecha"
+                            ? "a-la-derecha px-3 py-2 text-right font-medium"
+                            : "px-3 py-2 text-left font-medium"
+                        }
+                      >
+                        <EncabezadoOrdenable e={e} />
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {ordenar(resultado.numeros, orden).map((f) => (
+                    <tr
+                      key={f.numero}
+                      id={`frecuencia-${dosDigitos(f.numero)}`}
+                      aria-current={f.numero === c.numero ? "true" : undefined}
+                    >
+                      <th scope="row">{dosDigitos(f.numero)}</th>
+                      <td>{f.frecuencia}</td>
+                      <td>{porcentaje(f.porcentaje)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )
+        }
+      >
+        {hayDatos ? (
           <FrequencyChart
             numeros={resultado.numeros}
             consultado={c.numero ?? null}
             modalidad={c.modalidad_nombre}
             cantidadSorteos={n}
+            hrefNumero={hrefNumero}
           />
-
-          {/* [005] AC-7.4, T125: tabla compacta con la fila del número consultado resaltada. */}
-          <div
-            className="w-full max-w-datos overflow-hidden rounded-card border border-border bg-surface"
-            data-tabla-frecuencias=""
-          >
-            <table className="w-full border-collapse text-sm">
-              <caption className="px-3 py-3 text-left font-semibold">
-                {msg("rot.est_caption", { modalidad: c.modalidad_nombre })}
-              </caption>
-              <thead>
-                <tr>
-                  {encabezados(
-                    parametros,
-                    [
-                      { id: "numero", texto: msg("rot.numero"), ordenable: true },
-                      {
-                        id: "frecuencia",
-                        texto: msg("rot.frecuencia"),
-                        ordenable: true,
-                        alineacion: "derecha",
-                      },
-                      { id: "porcentaje", texto: msg("rot.porcentaje"), alineacion: "derecha" },
-                    ],
-                    orden,
-                  ).map((e) => (
-                    <th
-                      key={e.id}
-                      scope="col"
-                      aria-sort={e.sentido}
-                      className={cn(
-                        "px-3 py-2 font-medium",
-                        e.alineacion === "derecha" ? "a-la-derecha text-right" : "text-left",
-                      )}
-                    >
-                      <EncabezadoOrdenable e={e} />
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {ordenar(resultado.numeros, orden).map((f) => (
-                  <tr
-                    key={f.numero}
-                    id={`frecuencia-${dosDigitos(f.numero)}`}
-                    aria-current={f.numero === c.numero ? "true" : undefined}
-                    className={f.numero === c.numero ? "bg-accent/15" : undefined}
-                  >
-                    <th
-                      scope="row"
-                      className="cifras border-t border-border px-3 py-2 text-left font-semibold"
-                    >
-                      {dosDigitos(f.numero)}
-                    </th>
-                    <td className="cifras border-t border-border px-3 py-2 text-right">
-                      {f.frecuencia}
-                    </td>
-                    <td className="cifras border-t border-border px-3 py-2 text-right">
-                      {porcentaje(f.porcentaje)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
-      ) : (
-        <EmptyState
-          icono="chart-column"
-          titulo={msg("est.sin_sorteos", { modalidad: c.modalidad_nombre })}
-          explicacion={msg("vacio.estadisticas.explicacion")}
-        />
-      )}
+        ) : (
+          <EmptyState
+            icono="chart-column"
+            titulo={msg("est.sin_sorteos", { modalidad: c.modalidad_nombre })}
+            explicacion={msg("vacio.estadisticas.explicacion")}
+          />
+        )}
+      </FormularioEstadisticas>
     </div>
   );
 }

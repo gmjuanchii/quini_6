@@ -15,6 +15,7 @@ from django.db.models import Prefetch, Q
 from django.utils import timezone
 
 from dominio.numeros import conjunto_premio_extra
+from dominio.premios_periodo import CategoriaSorteo, PremiosSorteo
 from dominio.tipos import (
     ACIERTOS_CATEGORIA,
     MODALIDADES_PREMIO_EXTRA,
@@ -1163,9 +1164,37 @@ def _filtro_periodo(prefijo: str, desde: date | None, hasta: date | None) -> dic
     return filtro
 
 
+def _numeros_premio_extra(desde: date | None, hasta: date | None) -> dict[int, tuple[date, set]]:
+    """Concursos con Premio Extra y sus tres extracciones publicadas → (fecha, conjunto RN-31)."""
+    con_premio_extra = ModalidadConcurso.objects.filter(
+        modalidad=Modalidad.PREMIO_EXTRA.value, **_filtro_periodo("concurso__", desde, hasta)
+    ).values_list("concurso_id", flat=True)
+    versiones = VersionNumeros.objects.filter(
+        estado=EstadoVersion.PUBLICADA,
+        modalidad_concurso__modalidad__in=[m.value for m in MODALIDADES_PREMIO_EXTRA],
+        modalidad_concurso__concurso_id__in=con_premio_extra,
+    ).select_related("modalidad_concurso__concurso")
+    por_concurso: dict[int, dict] = {}
+    claves = MODALIDADES_PREMIO_EXTRA
+    for v in versiones:
+        concurso = v.modalidad_concurso.concurso
+        datos = por_concurso.setdefault(concurso.id, {"fecha": concurso.fecha_sorteo, "ext": {}})
+        datos["ext"][v.modalidad_concurso.modalidad] = v.numeros
+    return {
+        cid: (d["fecha"], conjunto_premio_extra(*(d["ext"][m.value] for m in claves)))
+        for cid, d in por_concurso.items()
+        if len(d["ext"]) == len(MODALIDADES_PREMIO_EXTRA)
+    }
+
+
 def sorteos_publicados(modalidad: Modalidad, desde: date | None, hasta: date | None):
     """RN-41: solo números ``PUBLICADA`` vigentes (incluidos los que están en revisión) de
-    concursos donde la modalidad es aplicable. Nunca Borrador ni Observado."""
+    concursos donde la modalidad es aplicable. Nunca Borrador ni Observado.
+
+    POZO EXTRA (rediseño 08/12/2026): su conjunto de números distintos de TRADICIONAL, LA SEGUNDA y
+    REVANCHA (RN-31, AC-1.14), solo si las tres extracciones están publicadas."""
+    if modalidad is Modalidad.PREMIO_EXTRA:
+        return list(_numeros_premio_extra(desde, hasta).values())
     versiones = VersionNumeros.objects.filter(
         estado=EstadoVersion.PUBLICADA,
         modalidad_concurso__modalidad=modalidad.value,
@@ -1175,7 +1204,13 @@ def sorteos_publicados(modalidad: Modalidad, desde: date | None, hasta: date | N
 
 
 def concursos_sin_informacion(modalidad: Modalidad, desde: date | None, hasta: date | None) -> int:
-    """RN-45: concursos del período con la modalidad aplicable y sin números publicados."""
+    """RN-45: concursos del período con la modalidad aplicable y sin números publicados (en POZO
+    EXTRA, sin alguna de sus tres extracciones publicada)."""
+    if modalidad is Modalidad.PREMIO_EXTRA:
+        total = ModalidadConcurso.objects.filter(
+            modalidad=modalidad.value, **_filtro_periodo("concurso__", desde, hasta)
+        ).count()
+        return total - len(_numeros_premio_extra(desde, hasta))
     return (
         ModalidadConcurso.objects.filter(
             modalidad=modalidad.value, **_filtro_periodo("concurso__", desde, hasta)
@@ -1183,3 +1218,35 @@ def concursos_sin_informacion(modalidad: Modalidad, desde: date | None, hasta: d
         .exclude(versiones_numeros__estado=EstadoVersion.PUBLICADA)
         .count()
     )
+
+
+def premios_publicados(desde: date | None, hasta: date | None) -> list[PremiosSorteo]:
+    """Premios ``PUBLICADA`` vigentes de todas las modalidades en el período (rediseño de
+    Estadísticas, 08/12/2026). Nunca Borrador ni Observado (RN-17)."""
+    versiones = (
+        VersionPremios.objects.filter(
+            estado=EstadoVersion.PUBLICADA,
+            **_filtro_periodo("modalidad_concurso__concurso__", desde, hasta),
+        )
+        .select_related("modalidad_concurso__concurso")
+        .prefetch_related("categorias")
+    )
+    return [
+        PremiosSorteo(
+            concurso=v.modalidad_concurso.concurso.numero,
+            fecha=v.modalidad_concurso.concurso.fecha_sorteo,
+            modalidad=Modalidad(v.modalidad_concurso.modalidad),
+            categorias=tuple(
+                CategoriaSorteo(
+                    codigo=c.categoria,
+                    ganadores=c.ganadores,
+                    importe_categoria=c.importe_categoria,
+                    importe_individual=c.importe_individual,
+                )
+                for c in v.categorias.all()
+            ),
+            sin_ganadores=v.sin_ganadores,
+            aciertos_ganadora=v.aciertos_categoria_ganadora,
+        )
+        for v in versiones
+    ]

@@ -2724,6 +2724,13 @@
           "consulta": {
             "$ref": "#/components/schemas/ConsultaEstadistica"
           },
+          "evolucion": {
+            "items": {
+              "$ref": "#/components/schemas/SerieDestinadoEst"
+            },
+            "title": "Evolucion",
+            "type": "array"
+          },
           "modalidades": {
             "items": {
               "$ref": "#/components/schemas/ModalidadEstadistica"
@@ -2747,6 +2754,16 @@
             },
             "title": "Numeros",
             "type": "array"
+          },
+          "premios": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PremiosPeriodoEst"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "primera_fecha": {
             "anyOf": [
@@ -2786,7 +2803,9 @@
           "sorteos_sin_informacion",
           "numeros",
           "numero_consultado",
-          "avisos"
+          "avisos",
+          "premios",
+          "evolucion"
         ],
         "title": "FrecuenciasDTO",
         "type": "object"
@@ -4264,6 +4283,112 @@
         "title": "PermisosDTO",
         "type": "object"
       },
+      "PremioDestacadoEst": {
+        "properties": {
+          "categoria": {
+            "title": "Categoria",
+            "type": "string"
+          },
+          "fecha": {
+            "format": "date",
+            "title": "Fecha",
+            "type": "string"
+          },
+          "importe": {
+            "title": "Importe",
+            "type": "string"
+          },
+          "sorteo": {
+            "title": "Sorteo",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "importe",
+          "categoria",
+          "sorteo",
+          "fecha"
+        ],
+        "title": "PremioDestacadoEst",
+        "type": "object"
+      },
+      "PremiosPeriodoEst": {
+        "description": "Rediseño (08/12/2026): resumen de premios de la modalidad consultada en el período.",
+        "properties": {
+          "cantidad_sorteos": {
+            "title": "Cantidad Sorteos",
+            "type": "integer"
+          },
+          "destinado": {
+            "title": "Destinado",
+            "type": "string"
+          },
+          "ganadores": {
+            "title": "Ganadores",
+            "type": "integer"
+          },
+          "maximo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PremioDestacadoEst"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "primera_fecha": {
+            "format": "date",
+            "title": "Primera Fecha",
+            "type": "string"
+          },
+          "promedio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promedio"
+          },
+          "repartido": {
+            "title": "Repartido",
+            "type": "string"
+          },
+          "sorteos": {
+            "items": {
+              "$ref": "#/components/schemas/SorteoVacanteEst"
+            },
+            "title": "Sorteos",
+            "type": "array"
+          },
+          "sorteos_vacantes": {
+            "title": "Sorteos Vacantes",
+            "type": "integer"
+          },
+          "ultima_fecha": {
+            "format": "date",
+            "title": "Ultima Fecha",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cantidad_sorteos",
+          "primera_fecha",
+          "ultima_fecha",
+          "ganadores",
+          "sorteos_vacantes",
+          "sorteos",
+          "destinado",
+          "repartido",
+          "maximo",
+          "promedio"
+        ],
+        "title": "PremiosPeriodoEst",
+        "type": "object"
+      },
       "PrepararLoteEntrada": {
         "properties": {
           "filtros": {
@@ -4380,6 +4505,30 @@
           "volver"
         ],
         "title": "PublicacionLoteDTO",
+        "type": "object"
+      },
+      "PuntoDestinadoEst": {
+        "properties": {
+          "destinado": {
+            "title": "Destinado",
+            "type": "string"
+          },
+          "fecha": {
+            "format": "date",
+            "title": "Fecha",
+            "type": "string"
+          },
+          "sorteo": {
+            "title": "Sorteo",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sorteo",
+          "fecha",
+          "destinado"
+        ],
+        "title": "PuntoDestinadoEst",
         "type": "object"
       },
       "Reanudar": {
@@ -4681,6 +4830,65 @@
           "icono"
         ],
         "title": "RevisionSorteoDTO",
+        "type": "object"
+      },
+      "SerieDestinadoEst": {
+        "description": "Monto destinado sorteo a sorteo de una modalidad; ``variacion`` del primero al último.",
+        "properties": {
+          "fin": {
+            "title": "Fin",
+            "type": "string"
+          },
+          "inicio": {
+            "title": "Inicio",
+            "type": "string"
+          },
+          "modalidad": {
+            "title": "Modalidad",
+            "type": "string"
+          },
+          "modalidad_nombre": {
+            "title": "Modalidad Nombre",
+            "type": "string"
+          },
+          "puntos": {
+            "items": {
+              "$ref": "#/components/schemas/PuntoDestinadoEst"
+            },
+            "title": "Puntos",
+            "type": "array"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "tendencia": {
+            "title": "Tendencia",
+            "type": "string"
+          },
+          "variacion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variacion"
+          }
+        },
+        "required": [
+          "modalidad",
+          "modalidad_nombre",
+          "slug",
+          "puntos",
+          "inicio",
+          "fin",
+          "variacion",
+          "tendencia"
+        ],
+        "title": "SerieDestinadoEst",
         "type": "object"
       },
       "Sesion": {
@@ -5212,6 +5420,30 @@
           "completitud"
         ],
         "title": "SorteoResumen",
+        "type": "object"
+      },
+      "SorteoVacanteEst": {
+        "properties": {
+          "fecha": {
+            "format": "date",
+            "title": "Fecha",
+            "type": "string"
+          },
+          "sorteo": {
+            "title": "Sorteo",
+            "type": "integer"
+          },
+          "vacante": {
+            "title": "Vacante",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sorteo",
+          "fecha",
+          "vacante"
+        ],
+        "title": "SorteoVacanteEst",
         "type": "object"
       },
       "Ultimos": {

@@ -1748,11 +1748,14 @@ export interface components {
             /** Cantidad Sorteos */
             cantidad_sorteos: number;
             consulta: components["schemas"]["ConsultaEstadistica"];
+            /** Evolucion */
+            evolucion: components["schemas"]["SerieDestinadoEst"][];
             /** Modalidades */
             modalidades: components["schemas"]["ModalidadEstadistica"][];
             numero_consultado: components["schemas"]["FrecuenciaNumero"] | null;
             /** Numeros */
             numeros: components["schemas"]["FrecuenciaNumero"][];
+            premios: components["schemas"]["PremiosPeriodoEst"] | null;
             /** Primera Fecha */
             primera_fecha: string | null;
             /** Sorteos Sin Informacion */
@@ -2321,6 +2324,51 @@ export interface components {
             administradores: components["schemas"]["AdministradorDTO"][];
             historial: components["schemas"]["PaginaCambiosPermiso"];
         };
+        /** PremioDestacadoEst */
+        PremioDestacadoEst: {
+            /** Categoria */
+            categoria: string;
+            /**
+             * Fecha
+             * Format: date
+             */
+            fecha: string;
+            /** Importe */
+            importe: string;
+            /** Sorteo */
+            sorteo: number;
+        };
+        /**
+         * PremiosPeriodoEst
+         * @description Rediseño (08/12/2026): resumen de premios de la modalidad consultada en el período.
+         */
+        PremiosPeriodoEst: {
+            /** Cantidad Sorteos */
+            cantidad_sorteos: number;
+            /** Destinado */
+            destinado: string;
+            /** Ganadores */
+            ganadores: number;
+            maximo: components["schemas"]["PremioDestacadoEst"] | null;
+            /**
+             * Primera Fecha
+             * Format: date
+             */
+            primera_fecha: string;
+            /** Promedio */
+            promedio: string | null;
+            /** Repartido */
+            repartido: string;
+            /** Sorteos */
+            sorteos: components["schemas"]["SorteoVacanteEst"][];
+            /** Sorteos Vacantes */
+            sorteos_vacantes: number;
+            /**
+             * Ultima Fecha
+             * Format: date
+             */
+            ultima_fecha: string;
+        };
         /** PrepararLoteEntrada */
         PrepararLoteEntrada: {
             /**
@@ -2363,6 +2411,18 @@ export interface components {
             vence_en: string | null;
             /** Volver */
             volver: string;
+        };
+        /** PuntoDestinadoEst */
+        PuntoDestinadoEst: {
+            /** Destinado */
+            destinado: string;
+            /**
+             * Fecha
+             * Format: date
+             */
+            fecha: string;
+            /** Sorteo */
+            sorteo: number;
         };
         /** Reanudar */
         Reanudar: {
@@ -2463,6 +2523,28 @@ export interface components {
             situacion: string;
             /** Texto */
             texto: string;
+        };
+        /**
+         * SerieDestinadoEst
+         * @description Monto destinado sorteo a sorteo de una modalidad; ``variacion`` del primero al último.
+         */
+        SerieDestinadoEst: {
+            /** Fin */
+            fin: string;
+            /** Inicio */
+            inicio: string;
+            /** Modalidad */
+            modalidad: string;
+            /** Modalidad Nombre */
+            modalidad_nombre: string;
+            /** Puntos */
+            puntos: components["schemas"]["PuntoDestinadoEst"][];
+            /** Slug */
+            slug: string;
+            /** Tendencia */
+            tendencia: string;
+            /** Variacion */
+            variacion: string | null;
         };
         /**
          * Sesion
@@ -2654,6 +2736,18 @@ export interface components {
             fecha: string;
             /** Numero */
             numero: number;
+        };
+        /** SorteoVacanteEst */
+        SorteoVacanteEst: {
+            /**
+             * Fecha
+             * Format: date
+             */
+            fecha: string;
+            /** Sorteo */
+            sorteo: number;
+            /** Vacante */
+            vacante: boolean;
         };
         /** Ultimos */
         Ultimos: {

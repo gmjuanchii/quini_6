@@ -15,7 +15,9 @@ test("sin cookie, el tema sigue al dispositivo (AC-12.1)", async ({ page }, info
   const oscuro = info.project.name === "oscuro";
   // Fondo oscuro (#0f172a) o claro (#f3f4f6) según prefers-color-scheme.
   // Enmendado por [005] HU-09 (contracts/tokens.md §§ 1 y 2): fondos claro cálido y grafito.
-  expect(await fondo(page)).toBe(oscuro ? "rgb(22, 22, 22)" : "rgb(250, 250, 249)");
+  // Resultados y Estadísticas (prototipo/interface-design) usan la paleta de ui/papel.css: papel
+  // (#eef0f5) y petróleo (#06282e).
+  expect(await fondo(page)).toBe(oscuro ? "rgb(6, 40, 46)" : "rgb(238, 240, 245)");
   await expect(page.getByRole("radio", { name: msg("tema.dispositivo") })).toBeChecked();
 });
 
@@ -25,7 +27,7 @@ test("elegir 'Claro' cambia al instante sin perder lo escrito y se conserva (AC-
   await page.getByLabel("Número", { exact: true }).fill("14");
   await page.getByRole("radio", { name: msg("tema.oscuro") }).check();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "oscuro");
-  expect(await fondo(page)).toBe("rgb(22, 22, 22)");
+  expect(await fondo(page)).toBe("rgb(6, 40, 46)"); // petróleo de ui/papel.css
   await page.getByRole("radio", { name: msg("tema.claro") }).check();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "claro");
   await expect(page.getByLabel("Número", { exact: true })).toHaveValue("14"); // no recargó

@@ -100,6 +100,7 @@ def test_ac_7_1_opciones_de_modalidad_completas(client, sorteos):
         "LA SEGUNDA",
         "REVANCHA",
         "SIEMPRE SALE",
+        "POZO EXTRA",  # rediseño (08/12/2026)
     ]
 
 

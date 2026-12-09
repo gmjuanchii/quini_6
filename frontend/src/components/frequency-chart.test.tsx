@@ -7,26 +7,29 @@ import { calcularGrafico, FrequencyChart } from "./frequency-chart";
 
 afterEach(cleanup);
 
+const href = (n: number) =>
+  `?modalidad=PRIMER_SORTEO&numero=${String(n).padStart(2, "0")}#frecuencias`;
+
 const porTres = Array.from({ length: 46 }, (_, n) => ({ numero: n, frecuencia: (n * 7) % 3 }));
 
 describe("calcularGrafico", () => {
   it("dimensiones y barras como Django", () => {
     const g = calcularGrafico(porTres, 7);
-    expect([g.ancho, g.alto, g.base, g.yTexto]).toEqual([460, 142, 120, 134]);
+    expect([g.ancho, g.alto, g.base, g.yTexto]).toEqual([460, 166, 150, 162]);
     expect(g.barras[0]).toEqual({
       numero: 0,
       frecuencia: 0,
       x: 1,
       xTexto: 5,
-      y: 120,
+      xMarca: 0,
+      y: 150,
       alto: 0,
       ancho: 8,
       consultado: false,
-      rotulo: true,
     });
-    expect(g.barras[1]).toMatchObject({ x: 11, y: 60, alto: 60, rotulo: false });
-    expect(g.barras[2]).toMatchObject({ y: 0, alto: 120 });
-    expect(g.barras[7]).toMatchObject({ consultado: true, rotulo: true, y: 60 });
+    expect(g.barras[1]).toMatchObject({ x: 11, y: 75, alto: 75 });
+    expect(g.barras[2]).toMatchObject({ y: 0, alto: 150 });
+    expect(g.barras[7]).toMatchObject({ consultado: true, y: 75 });
   });
 
   it("alto proporcional al máximo", () => {
@@ -39,9 +42,9 @@ describe("calcularGrafico", () => {
         .barras.slice(0, 3)
         .map((b) => [b.alto, b.y]),
     ).toEqual([
-      [40, 80],
-      [80, 40],
-      [120, 0],
+      [50, 100],
+      [100, 50],
+      [150, 0],
     ]);
   });
 
@@ -59,6 +62,7 @@ describe("FrequencyChart", () => {
         consultado={7}
         modalidad="Tradicional – Primer Sorteo"
         cantidadSorteos={3}
+        hrefNumero={href}
       />,
     );
     // [005] T121: dos orientaciones; la vertical es la primera.
@@ -73,6 +77,24 @@ describe("FrequencyChart", () => {
     expect(grafico.querySelectorAll("rect.barra")).toHaveLength(46);
     expect(grafico.querySelector("rect.barra--consultada")!.getAttribute("x")).toBe("71");
   });
+
+  it("09/12/2026: cada barra es un enlace que consulta su número", () => {
+    render(
+      <FrequencyChart
+        numeros={porTres}
+        consultado={null}
+        modalidad="Tradicional"
+        cantidadSorteos={3}
+        hrefNumero={href}
+      />,
+    );
+    // jsdom no da rol de enlace a los <a> de SVG: se verifica el marcado.
+    const enlaces = document.querySelectorAll("svg a.barra-enlace");
+    expect(enlaces).toHaveLength(92); // 46 por orientación
+    const siete = enlaces[7]!;
+    expect(siete.getAttribute("href")).toBe("?modalidad=PRIMER_SORTEO&numero=07#frecuencias");
+    expect(siete.querySelector("title")!.textContent).toBe("Consultar el 07: 1 aparición");
+  });
 });
 
 // [005] AC-7.5, R-15, T121: la misma información en dos orientaciones.
@@ -84,6 +106,7 @@ describe("FrequencyChart en dos orientaciones", () => {
         consultado={7}
         modalidad="Tradicional"
         cantidadSorteos={3}
+        hrefNumero={href}
       />,
     );
     const vertical = container.querySelector('svg[data-orientacion="vertical"]')!;
@@ -104,9 +127,9 @@ describe("FrequencyChart en dos orientaciones", () => {
 
   it("largo horizontal proporcional al máximo", () => {
     const g = calcularGrafico(porTres, null);
-    expect(g.filas[2]!.largo).toBe(300);
-    expect(g.filas[1]!.largo).toBe(150);
+    expect(g.filas[2]!.largo).toBe(286);
+    expect(g.filas[1]!.largo).toBe(143);
     expect(g.filas[0]!.largo).toBe(0);
-    expect(g.altoHorizontal).toBe(46 * 16 + 4);
+    expect(g.altoHorizontal).toBe(46 * 18 + 2);
   });
 });
