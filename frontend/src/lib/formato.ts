@@ -85,6 +85,22 @@ export function pesos(valor: string | Vacio): string {
   return `$ ${decimalAr(valor)}`;
 }
 
+/**
+ * Importe en millones, sin el signo de pesos, desde cadena decimal: `"354668162"` → `354,7`
+ * (ROUND_HALF_UP, como `formatear_millones` de `dominio/importes.py`). El texto completo sale del
+ * catálogo (`rot.est_millones`). Rediseño de Estadísticas (08/12/2026).
+ */
+export function millones(valor: string, decimales = 1): string {
+  const { negativo, entero, decimales: centavos } = dosDecimales(valor);
+  // centavos × 10^decimales / 10^8, redondeado con la mitad hacia arriba (sobre el valor absoluto).
+  const escalado = BigInt(entero + centavos) * 10n ** BigInt(decimales);
+  const r = (escalado + 50_000_000n) / 100_000_000n;
+  const digitos = r.toString().padStart(decimales + 1, "0");
+  const parteEntera = decimales ? digitos.slice(0, -decimales) : digitos;
+  const fraccion = decimales ? `,${digitos.slice(-decimales)}` : "";
+  return `${negativo && r !== 0n ? "-" : ""}${miles(parteEntera)}${fraccion}`;
+}
+
 /** Porcentaje desde cadena decimal: `"12.345"` → `12,35 %` (ROUND_HALF_UP, [001] RN-43). */
 export function porcentaje(valor: string | Vacio): string {
   if (esVacio(valor)) return "";

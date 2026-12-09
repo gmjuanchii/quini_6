@@ -2,21 +2,25 @@
  * FrequencyChart ([001] R-11; [003] AC-7.5, FR-024, R-18, CHK022): gráfico de barras en SVG
  * generado en el servidor (componente de servidor, sin Recharts ni JavaScript de cliente), con el
  * mismo cálculo que `estadisticas/views.py :: _grafico` y el mismo marcado que
- * `templates/estadisticas/_grafico.html`: `role="img"` con título y descripción, colores de los
- * tokens en ambos temas y el número consultado con el acento. [005] AC-7.5, R-15, T126: la misma
- * información en dos orientaciones (verticales desde 768 px, horizontales por debajo, con un viewBox
- * de 360 de ancho y rótulos de 12), calculadas por la misma función.
+ * `templates/estadisticas/_grafico.html`: `role="img"` con título y descripción y los colores de
+ * `ui/papel.css` en ambos temas. [005] AC-7.5, R-15, T126: la misma información en dos orientaciones
+ * (verticales desde 768 px, horizontales por debajo, con un viewBox de 360 de ancho y rótulos de 14),
+ * calculadas por la misma función.
+ *
+ * Rediseño (prototipo/interface-design, 08/12/2026): cada barra en su casillero, los 46 números
+ * rotulados y el consultado con el resaltador en su casillero y en su rótulo (ui/estadisticas.css).
  */
 import { dosDigitos } from "@/lib/formato";
-import { msg } from "@/lib/mensajes";
+import { msg, msgCantidad } from "@/lib/mensajes";
 
 export const ANCHO_BARRA = 10;
-export const ALTO_GRAFICO = 120;
-export const MARGEN_INFERIOR = 22;
+export const ALTO_GRAFICO = 150;
+export const MARGEN_INFERIOR = 16;
 export const ANCHO_HORIZONTAL = 360;
-export const ALTO_FILA = 16;
-export const INICIO_BARRA = 28;
-const LARGO_MAXIMO = ANCHO_HORIZONTAL - INICIO_BARRA - 32;
+export const ALTO_FILA = 18;
+export const INICIO_BARRA = 34;
+export const LARGO_MAXIMO = 286;
+const ALTO_BARRA_HORIZONTAL = 10;
 
 export type Frecuencia = { numero: number; frecuencia: number };
 
@@ -25,11 +29,11 @@ export type Barra = {
   frecuencia: number;
   x: number;
   xTexto: number;
+  xMarca: number;
   y: number;
   alto: number;
   ancho: number;
   consultado: boolean;
-  rotulo: boolean;
 };
 
 /** Python `round(x, 2)` para los valores de este gráfico (siempre positivos). */
@@ -51,33 +55,33 @@ export function calcularGrafico(numeros: Frecuencia[], consultado: number | null
       frecuencia: f.frecuencia,
       x: f.numero * ANCHO_BARRA + 1,
       xTexto: f.numero * ANCHO_BARRA + ANCHO_BARRA / 2,
+      xMarca: f.numero * ANCHO_BARRA,
       y: redondear2(ALTO_GRAFICO - alto),
       alto,
       ancho: ANCHO_BARRA - 2,
       consultado: f.numero === consultado,
-      rotulo: f.numero % 5 === 0 || f.numero === consultado,
     };
   });
-  const filas = numeros.map((f, i) => {
-    const largo = redondear1((LARGO_MAXIMO * f.frecuencia) / maximo);
-    return {
-      numero: f.numero,
-      frecuencia: f.frecuencia,
-      y: i * ALTO_FILA + 3,
-      yTexto: i * ALTO_FILA + 12,
-      largo,
-      xValor: INICIO_BARRA + largo + 4,
-      consultado: f.numero === consultado,
-    };
-  });
+  const filas = numeros.map((f, i) => ({
+    numero: f.numero,
+    frecuencia: f.frecuencia,
+    y: i * ALTO_FILA + 4,
+    yTexto: i * ALTO_FILA + 14,
+    yMarca: i * ALTO_FILA + 0.5,
+    largo: redondear1((LARGO_MAXIMO * f.frecuencia) / maximo),
+    consultado: f.numero === consultado,
+  }));
   return {
     barras,
     ancho: barras.length * ANCHO_BARRA,
     alto: ALTO_GRAFICO + MARGEN_INFERIOR,
     base: ALTO_GRAFICO,
-    yTexto: ALTO_GRAFICO + 14,
+    yTexto: ALTO_GRAFICO + 12,
+    // El resaltador cubre la columna entera del consultado, del borde superior a su rótulo.
+    yMarca: -4,
+    altoMarca: ALTO_GRAFICO + MARGEN_INFERIOR + 3,
     filas,
-    altoHorizontal: filas.length * ALTO_FILA + 4,
+    altoHorizontal: filas.length * ALTO_FILA + 2,
   };
 }
 
@@ -86,11 +90,14 @@ export function FrequencyChart({
   consultado,
   modalidad,
   cantidadSorteos,
+  hrefNumero,
 }: {
   numeros: Frecuencia[];
   consultado: number | null;
   modalidad: string;
   cantidadSorteos: number;
+  /** 09/12/2026: cada barra es un enlace que consulta su número y vuelve a `#frecuencias`. */
+  hrefNumero: (numero: number) => string;
 }) {
   const g = calcularGrafico(numeros, consultado);
   const descripcion =
@@ -101,8 +108,11 @@ export function FrequencyChart({
       ? msg("rot.est_grafico_resaltado", { numero: dosDigitos(consultado) })
       : "") +
     ".";
+  const titulo = msg("rot.est_grafico_titulo", { modalidad });
+  const barra = (numero: number, frecuencia: number) =>
+    msgCantidad("rot.est_barra_consultar", frecuencia, { numero: dosDigitos(numero), frecuencia });
   return (
-    <figure className="m-0 rounded-card border border-border bg-surface p-3" data-grafico="">
+    <figure className="est-grafico" data-grafico="">
       <svg
         viewBox={`0 0 ${g.ancho} ${g.alto}`}
         role="img"
@@ -111,48 +121,47 @@ export function FrequencyChart({
         preserveAspectRatio="xMidYMid meet"
         data-orientacion="vertical"
       >
-        <title id="grafico-titulo">{msg("rot.est_grafico_titulo", { modalidad })}</title>
+        <title id="grafico-titulo">{titulo}</title>
         <desc id="grafico-descripcion">{descripcion}</desc>
-        <line
-          x1="0"
-          y1={g.base}
-          x2={g.ancho}
-          y2={g.base}
-          className="stroke-border"
-          strokeWidth="0.5"
-        />
         {g.barras.map((b) => (
-          <g key={b.numero}>
+          <a key={b.numero} href={hrefNumero(b.numero)} className="barra-enlace">
+            <title>{barra(b.numero, b.frecuencia)}</title>
+            {b.consultado && (
+              <rect
+                className="marca"
+                x={b.xMarca}
+                y={g.yMarca}
+                width={ANCHO_BARRA}
+                height={g.altoMarca}
+                rx="2"
+              />
+            )}
             <rect
-              className={
-                b.consultado ? "barra barra--consultada fill-accent" : "barra fill-primary"
-              }
+              className={b.consultado ? "casillero casillero--consultado" : "casillero"}
+              x={b.x}
+              y="0"
+              width={b.ancho}
+              height={g.base}
+              rx="2"
+            />
+            <rect
+              className={b.consultado ? "barra barra--consultada" : "barra"}
               x={b.x}
               y={b.y}
               width={b.ancho}
               height={b.alto}
-              rx="1"
+              rx="2"
+            />
+            <text
+              x={b.xTexto}
+              y={g.yTexto}
+              textAnchor="middle"
+              fontSize="8.5"
+              className={b.consultado ? "rotulo rotulo--consultado" : "rotulo"}
             >
-              <title>
-                {msg("rot.est_barra", { numero: dosDigitos(b.numero), frecuencia: b.frecuencia })}
-              </title>
-            </rect>
-            {b.rotulo && (
-              <text
-                x={b.xTexto}
-                y={g.yTexto}
-                textAnchor="middle"
-                fontSize="9"
-                className={
-                  b.consultado
-                    ? "cifras fill-current font-bold text-accent-text"
-                    : "cifras fill-current text-muted-foreground"
-                }
-              >
-                {dosDigitos(b.numero)}
-              </text>
-            )}
-          </g>
+              {dosDigitos(b.numero)}
+            </text>
+          </a>
         ))}
       </svg>
       <svg
@@ -163,59 +172,52 @@ export function FrequencyChart({
         preserveAspectRatio="xMidYMin meet"
         data-orientacion="horizontal"
       >
-        <title id="grafico-titulo-h">{msg("rot.est_grafico_titulo", { modalidad })}</title>
+        <title id="grafico-titulo-h">{titulo}</title>
         <desc id="grafico-descripcion-h">{descripcion}</desc>
-        <line
-          x1={INICIO_BARRA}
-          y1="0"
-          x2={INICIO_BARRA}
-          y2={g.altoHorizontal}
-          className="stroke-border"
-          strokeWidth="0.5"
-        />
         {g.filas.map((f) => (
-          <g key={f.numero}>
+          <a key={f.numero} href={hrefNumero(f.numero)} className="barra-enlace">
+            <title>{barra(f.numero, f.frecuencia)}</title>
+            {f.consultado && (
+              <rect className="marca" x="0" y={f.yMarca} width="360" height="17" rx="3" />
+            )}
             <text
-              x={INICIO_BARRA - 6}
+              x="17"
               y={f.yTexto}
-              textAnchor="end"
-              fontSize="12"
-              className={
-                f.consultado
-                  ? "cifras fill-current font-bold text-accent-text"
-                  : "cifras fill-current text-muted-foreground"
-              }
+              textAnchor="middle"
+              fontSize="14"
+              className={f.consultado ? "rotulo rotulo--consultado" : "rotulo"}
             >
               {dosDigitos(f.numero)}
             </text>
             <rect
-              className={
-                f.consultado ? "barra barra--consultada fill-accent" : "barra fill-primary"
-              }
+              className={f.consultado ? "casillero casillero--consultado" : "casillero"}
+              x={INICIO_BARRA}
+              y={f.y}
+              width={LARGO_MAXIMO}
+              height={ALTO_BARRA_HORIZONTAL}
+              rx="2"
+            />
+            <rect
+              className={f.consultado ? "barra barra--consultada" : "barra"}
               x={INICIO_BARRA}
               y={f.y}
               width={f.largo}
-              height={ALTO_FILA - 6}
-              rx="1"
-            >
-              <title>
-                {msg("rot.est_barra", { numero: dosDigitos(f.numero), frecuencia: f.frecuencia })}
-              </title>
-            </rect>
+              height={ALTO_BARRA_HORIZONTAL}
+              rx="2"
+            />
             <text
-              x={f.xValor}
+              x="352"
               y={f.yTexto}
-              fontSize="12"
-              className="cifras fill-current text-muted-foreground"
+              textAnchor="end"
+              fontSize="14"
+              className={f.consultado ? "valor rotulo--consultado" : "valor"}
             >
               {f.frecuencia}
             </text>
-          </g>
+          </a>
         ))}
       </svg>
-      <figcaption className="mt-2 text-sm text-muted-foreground">
-        {msg("rot.est_grafico_pie")}
-      </figcaption>
+      <figcaption>{msg("rot.est_grafico_pie")}</figcaption>
     </figure>
   );
 }

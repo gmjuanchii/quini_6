@@ -7,7 +7,7 @@ import pytest
 
 from dominio.mensajes import MENSAJES
 from dominio.tipos import Modalidad
-from tests.fabricas import cargar_numeros, crear_concurso, marcar_en_revision
+from tests.fabricas import cargar_numeros, cargar_premios, crear_concurso, marcar_en_revision
 
 pytestmark = pytest.mark.django_db
 
@@ -51,7 +51,7 @@ class TestConsulta:
         assert "TRADICIONAL" in contenido
         assert "<svg" in contenido and 'role="img"' in contenido
         assert contenido.count('<tr id="frecuencia-') == 46
-        assert "8 sorteos considerados" in contenido
+        assert "(8 sorteos del" in contenido
         assert "01/01/2025" in contenido and "22/01/2025" in contenido
         assert _fila(contenido, 1) == "01 8 100,00 %"
         assert LEYENDA in contenido
@@ -63,7 +63,7 @@ class TestConsulta:
 
     def test_ac_6_3_periodo(self, client, sorteos):
         contenido = _get(client, desde="04/01/2025", hasta="10/01/2025")
-        assert "3 sorteos considerados" in contenido
+        assert "(3 sorteos del" in contenido
         assert _fila(contenido, 14) == "14 0 0,00 %"
 
     def test_ac_6_5_numero_sin_apariciones(self, client, sorteos):
@@ -110,7 +110,7 @@ class TestMensajes:
             anterior_numero="14",
         )
         assert MENSAJES["est.periodo_invalido"] in contenido
-        assert "3 sorteos considerados" in contenido
+        assert "(3 sorteos del" in contenido
         assert _fila(contenido, 14) == "14 3 100,00 %"
         assert 'name="anterior_modalidad" value="LA_SEGUNDA"' in contenido
         assert 'name="anterior_desde" value="04/01/2025"' in contenido
@@ -119,7 +119,7 @@ class TestMensajes:
     def test_ac_6_8_sin_consulta_anterior_usa_predeterminados(self, client, sorteos):
         contenido = _get(client, desde="10/01/2025", hasta="01/01/2025")
         assert MENSAJES["est.periodo_invalido"] in contenido
-        assert "8 sorteos considerados" in contenido
+        assert "(8 sorteos del" in contenido
 
     def test_campos_ocultos_con_la_consulta_mostrada(self, client, sorteos):
         contenido = _get(client, modalidad="LA_SEGUNDA", numero="7")
@@ -143,15 +143,29 @@ class TestDatos:
         b = crear_concurso(2, date(2025, 1, 2), modalidades=[PS])
         cargar_numeros(b, PS, frozenset({40, 41, 42, 43, 44, 45}), estado="BORRADOR")
         contenido = _get(client)
-        assert "1 sorteo considerado" in contenido
+        assert "(1 sorteo del" in contenido
         assert _fila(contenido, 1) == "01 1 100,00 %"
         assert _fila(contenido, 45) == "45 0 0,00 %"
 
-    def test_rn_46_premio_extra_no_se_ofrece(self, client, sorteos):
+    def test_premio_extra_cuenta_el_conjunto_de_las_tres_extracciones(self, client):
+        """Rediseño (08/12/2026): POZO EXTRA se ofrece (antes RN-46 lo excluía). Sus números son
+        el conjunto de TRADICIONAL, LA SEGUNDA y REVANCHA (RN-31, AC-5.26): un número repetido
+        entre extracciones cuenta una vez; sin las tres publicadas, el sorteo no se considera."""
+        a = crear_concurso(1, date(2025, 1, 1), modalidades=[PS, LS, RV, PE])
+        cargar_numeros(a, PS, frozenset({1, 2, 3, 4, 5, 6}))
+        cargar_numeros(a, LS, frozenset({1, 7, 8, 9, 10, 11}))
+        cargar_numeros(a, RV, frozenset({1, 12, 13, 14, 15, 16}))
+        b = crear_concurso(2, date(2025, 1, 4), modalidades=[PS, LS, RV, PE])
+        cargar_numeros(b, PS, frozenset({1, 2, 3, 4, 5, 6}))
         contenido = _get(client, modalidad="PREMIO_EXTRA")
-        assert "POZO EXTRA no se ofrece en las estadísticas" in contenido
-        assert 'value="PREMIO_EXTRA"' not in contenido
-        assert "8 sorteos considerados" in contenido
+        assert 'value="PREMIO_EXTRA" selected' in contenido
+        assert "POZO EXTRA no se ofrece" not in contenido
+        assert "(1 sorteo del" in contenido
+        assert MENSAJES["est.premio_extra_numeros"] in contenido
+        assert _fila(contenido, 1) == "01 1 100,00 %"
+        assert _fila(contenido, 16) == "16 1 100,00 %"
+        assert _fila(contenido, 17) == "17 0 0,00 %"
+        assert "El período incluye 1 sorteo sin información" in contenido
 
     def test_rn_47_sin_recomendaciones(self, client, sorteos):
         contenido = _get(client).lower()
@@ -165,4 +179,85 @@ def test_grafico_sin_decimales_localizados(client, sorteos):
     inicio = contenido.index('<svg viewBox="0 0 ')  # [003] el gráfico, no los íconos
     svg = contenido[inicio : contenido.index("</svg>", inicio)]
     assert not re.search(r'(?:x|y|width|height)="[\d.]*,', svg)
-    assert svg.count('class="barra') == 46
+    assert svg.count('<rect class="barra') == 46
+
+
+class TestPremiosDelPeriodo:
+    """Rediseño (08/12/2026): premios del período y evolución del monto destinado."""
+
+    @pytest.fixture
+    def premios(self, db):
+        for i, (ganadores, pozo) in enumerate([(0, "354668162.00"), (0, "459130389.00")]):
+            c = crear_concurso(3179 + i, date(2024, 7, 3 + i * 4), modalidades=[PS, LS])
+            cargar_numeros(c, PS, frozenset({1, 2, 3, 4, 5, 6}))
+            cargar_premios(
+                c,
+                PS,
+                {
+                    "PRIMER": {"ganadores": ganadores, "importe_categoria": pozo},
+                    "SEGUNDO": {
+                        "ganadores": 16,
+                        "importe_categoria": "12534416.00",
+                        "importe_individual": "783401.00",
+                    },
+                },
+            )
+            cargar_premios(c, LS, {"PRIMER": {"ganadores": 0, "importe_categoria": "6.00"}})
+
+    def test_resumen_y_grafico_de_la_modalidad(self, client, premios):
+        contenido = _get(client, desde="01/07/2024", hasta="31/07/2024")
+        assert "Resumen Informativo - TRADICIONAL" in contenido
+        assert "(Del 03/07/2024 al 07/07/2024)" in contenido
+        assert "con premios publicados" not in contenido
+        assert "Frecuencia de apariciones - TRADICIONAL" in contenido
+        assert "(2 sorteos del 03/07/2024 al 07/07/2024)" in contenido
+        assert "$ 838.867.383,00" in contenido  # destinado: pozos + segundos premios
+        assert "$ 25.068.832,00" in contenido  # repartido: 2 × 16 × 783.401
+        assert "Cantidad de pozos vacantes" in contenido
+        assert "de 2 sorteos" not in contenido
+        # Promedio: 25.068.832 repartidos entre 32 ganadores.
+        assert "Premio individual promedio" in contenido and "$ 783.401,00" in contenido
+        assert "Premio individual más bajo" not in contenido
+        assert "Segundo Premio, sorteo N.º 3179 del 03/07/2024" in contenido
+        assert contenido.count('class="serie serie--') == 2  # una línea en cada tamaño
+        assert "Subió 28,45 %" in contenido
+        assert 'aria-current="true">TRADICIONAL</a>' in contenido
+
+    def test_todas_las_modalidades(self, client, premios):
+        contenido = _get(client, evolucion="todas")
+        assert contenido.count('class="serie serie--') == 4
+        assert "serie--la-segunda" in contenido
+        assert 'aria-current="true">Todas las modalidades</a>' in contenido
+        assert '<input type="hidden" name="evolucion" value="todas">' in contenido
+        assert "Sin cambios" in contenido  # LA SEGUNDA: $ 6 en los dos sorteos
+
+    def test_sin_premios_publicados(self, client, sorteos):
+        contenido = _get(client)
+        assert "No hay premios publicados de TRADICIONAL en el período seleccionado" in contenido
+        assert "est-panel-premios" not in contenido
+
+    def test_mas_frecuentes_y_barras_que_consultan(self, client, premios):
+        """09/12/2026: los 6 números con más apariciones (empates por número) y las barras son
+        enlaces que consultan su número y vuelven a la hoja de frecuencias."""
+        contenido = _get(client, desde="01/07/2024", hasta="31/07/2024", evolucion="todas")
+        lista = re.search(r'<ol class="est-mas-frecuentes__lista".*?</ol>', contenido, re.S).group(
+            0
+        )
+        assert re.findall(r'aria-hidden="true">(\d\d)</span>', lista) == [
+            "01",
+            "02",
+            "03",
+            "04",
+            "05",
+            "06",
+        ]
+        assert "01: 2 apariciones (100,00 %)" in lista
+        enlace = (
+            "?modalidad=PRIMER_SORTEO&amp;desde=01%2F07%2F2024&amp;hasta=31%2F07%2F2024"
+            "&amp;evolucion=todas&amp;numero=07#frecuencias"
+        )
+        assert f'<a href="{enlace}" class="barra-enlace">' in contenido
+        assert 'id="frecuencias"' in contenido
+        assert 'formaction="/estadisticas/#frecuencias"' in contenido
+        assert "El alto de cada barra es proporcional a su cantidad de apariciones." in contenido
+        assert "La tabla siguiente" not in contenido

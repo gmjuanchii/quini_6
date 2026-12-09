@@ -17,17 +17,23 @@ MODALIDADES = (
     Modalidad.LA_SEGUNDA,
     Modalidad.REVANCHA,
     Modalidad.SIEMPRE_SALE,
+    # Rediseño (08/12/2026): POZO EXTRA vuelve a ofrecerse (antes RN-46 lo excluía); sus números son
+    # el conjunto de TRADICIONAL, LA SEGUNDA y REVANCHA de cada sorteo (RN-31).
+    Modalidad.PREMIO_EXTRA,
 )
 PREDETERMINADA = Modalidad.PRIMER_SORTEO
 FECHA_INVALIDA = MENSAJES["gral.fecha_invalida"]
 NUMERO_INVALIDO = MENSAJES["jugada.fuera_de_rango"]  # [003] AC-7.6
-PREMIO_EXTRA_NO = (
-    "POZO EXTRA no se ofrece en las estadísticas porque no tiene números sorteados propios. "
-    "Se muestra TRADICIONAL."
-)
 #: [003] AC-7.5: orden de la tabla (solo presentación, NFR-009); inválido → por número ascendente.
 COLUMNAS_ORDEN = ("numero", "frecuencia")
 ORDEN_PREDETERMINADO = "numero"
+#: Rediseño (08/12/2026): la evolución del monto destinado muestra la modalidad consultada o todas.
+EVOLUCION_TODAS = "todas"
+
+
+def evolucion_valida(valor: str | None) -> str:
+    """``todas`` o ``""`` (solo la modalidad consultada); cualquier otro valor vale ``""``."""
+    return EVOLUCION_TODAS if valor == EVOLUCION_TODAS else ""
 
 
 @dataclass(frozen=True)
@@ -124,8 +130,6 @@ class EstadisticasForm(forms.Form):
         return Consulta(modalidad, desde, hasta, numero), errores
 
     def consulta_actual(self) -> tuple[Consulta, list[str]]:
-        if (self.data.get("modalidad") or "") == Modalidad.PREMIO_EXTRA.value:
-            self.avisos.append(PREMIO_EXTRA_NO)
         consulta, errores = self._leer("")
         self._errores_por_campo(consulta, errores)
         return consulta, errores

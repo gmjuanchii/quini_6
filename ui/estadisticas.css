@@ -1,0 +1,885 @@
+/*
+ * Estadísticas (prototipo/interface-design, 08/12/2026). Paleta "papel, birome y resaltador" de
+ * ui/papel.css (la toma la raíz con :has(.pagina-estadisticas)) y la tipografía Archivo de Resultados.
+ *
+ * Firma — "la columna resaltada": el número consultado lleva el mismo resaltador en la bolilla de la
+ * ficha, en su casillero del gráfico (de punta a punta) y en su fila de la tabla. Cada barra vive en
+ * su casillero, como los números de la boleta.
+ *
+ * Composición: título y aviso → franja del período (sin tarjeta: los controles acompañan) → "mesa":
+ * la hoja (resumen, ficha del número y gráfico) y la planilla (tabla). Desde 72 rem la planilla va a
+ * la derecha y la hoja queda a la vista mientras se recorre la tabla.
+ * Mismo marcado en templates/estadisticas/*.html y frontend/src/app/estadisticas/.
+ */
+@layer components {
+  .pagina-estadisticas {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    font-family: "Archivo", var(--font-sans);
+  }
+
+  /* Encabezado: el título manda; el aviso, a su lado, en una línea. */
+  .est-encabezado {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.5rem;
+  }
+  .est-titulo {
+    margin: 0;
+    font-size: 2.125rem;
+    font-weight: 750;
+    font-stretch: 88%;
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  .est-encabezado .est-leyenda {
+    align-items: center;
+    width: fit-content;
+    padding-block: 0.5rem;
+  }
+
+  /* Rótulo de grupo, como el nombre de una modalidad en el extracto. */
+  .est-rotulo {
+    float: left;
+    width: 100%;
+    margin: 0 0 0.75rem;
+    padding: 0;
+    font-size: 0.9375rem;
+    font-weight: 750;
+    font-stretch: 112%;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+  }
+  .est-rotulo + * {
+    clear: both;
+  }
+  .est-nota {
+    margin: 0;
+    color: var(--q-muted-foreground);
+    font-size: 0.875rem;
+  }
+
+  /* Franja del período: sobre el papel, sin tarjeta. */
+  .est-consulta {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+  .est-periodo {
+    min-width: 0;
+    margin: 0;
+    padding: 0 0 1.25rem;
+    border: 0;
+    border-bottom: 1px solid var(--q-border);
+  }
+  .est-periodo__campos {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+  }
+  .est-periodo select {
+    width: auto;
+    max-width: 100%;
+  }
+
+  /* La mesa: hoja y planilla. */
+  .est-mesa {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+  }
+  .est-hoja,
+  .est-planilla {
+    border-radius: 0.875rem;
+    background-color: var(--q-surface);
+  }
+  .est-hoja {
+    container-type: inline-size;
+    min-width: 0;
+  }
+  .est-hoja > * {
+    padding-inline: 1.5rem;
+  }
+  .est-hoja > :first-child {
+    padding-top: 1.25rem;
+  }
+  .est-hoja > :last-child {
+    padding-bottom: 1.25rem;
+  }
+  .est-hoja__cabeza {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 1rem;
+  }
+  .est-modalidad {
+    margin: 0;
+    font-size: 1.0625rem;
+    font-weight: 750;
+    font-stretch: 112%;
+    letter-spacing: 0.01em;
+  }
+  .est-dato {
+    margin: 0;
+    color: var(--q-muted-foreground);
+  }
+  .est-hoja .est-huecos {
+    margin: 0.75rem 1.5rem 0;
+    padding: 0.625rem 0.875rem;
+  }
+
+  /* Ficha del número: el campo a la izquierda y, si hay consulta, la bolilla resaltada. */
+  .est-ficha {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 1.25rem 2.5rem;
+    margin-top: 1rem;
+    padding-block: 1rem;
+    border-block: 1px solid var(--q-border);
+  }
+  .est-hoja > .est-ficha:first-child {
+    margin-top: 0;
+    border-top: 0;
+  }
+  .est-ficha__consulta {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .est-ficha__fila {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .est-ficha .campo .est-numero {
+    width: 4.5rem;
+    padding: 0 0.5rem;
+    border: 1.5px solid var(--q-border-input);
+    color: var(--birome);
+    font-size: 1.375rem;
+    font-weight: 700;
+    font-stretch: 90%;
+    text-align: center;
+  }
+  .est-ficha .campo--error .est-numero {
+    border-width: 2px;
+    border-color: var(--q-danger-text);
+    color: var(--q-danger-text);
+  }
+  .est-ficha__resultado {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 0.5rem;
+    min-width: 0;
+    flex: 1 1 16rem;
+  }
+  .est-ficha__frase {
+    margin: 0;
+    color: var(--q-muted-foreground);
+  }
+  .est-ficha__cifras {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin: 0;
+  }
+  .est-bolilla {
+    display: grid;
+    place-items: center;
+    width: 4rem;
+    height: 3.25rem;
+    border-radius: 0.5rem;
+    background-color: var(--resaltador);
+    color: var(--sobre-resaltador);
+    font-size: 2rem;
+    font-weight: 700;
+    font-stretch: 90%;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+  .est-porcentaje {
+    font-size: 2.125rem;
+    font-weight: 750;
+    font-stretch: 88%;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    letter-spacing: -0.015em;
+  }
+
+  /* Gráfico: tinta de birome en sus casilleros; el consultado, resaltado de punta a punta. */
+  .est-grafico {
+    margin: 0;
+    padding-top: 1.25rem;
+  }
+  .est-grafico svg {
+    overflow: visible;
+  }
+  .est-grafico .casillero {
+    fill: var(--casillero);
+  }
+  .est-grafico .barra {
+    fill: var(--birome);
+  }
+  .est-grafico .marca {
+    fill: var(--resaltador);
+  }
+  .est-grafico .casillero--consultado {
+    fill: none;
+  }
+  .est-grafico .barra--consultada {
+    fill: var(--tinta-resaltada);
+  }
+  .est-grafico text {
+    fill: var(--q-muted-foreground);
+    font-stretch: 80%;
+    font-variant-numeric: tabular-nums;
+  }
+  .est-grafico .rotulo--consultado {
+    fill: var(--sobre-resaltador);
+    font-weight: 700;
+  }
+  .est-grafico .valor {
+    fill: var(--q-foreground);
+  }
+  /* 09/12/2026: cada barra es un enlace que consulta su número. */
+  .est-grafico .barra-enlace {
+    cursor: pointer;
+    outline: none;
+  }
+  .est-grafico .barra-enlace:is(:hover, :focus-visible) .casillero:not(.casillero--consultado) {
+    fill: var(--q-border);
+  }
+  .est-grafico .barra-enlace:focus-visible .casillero {
+    stroke: var(--q-ring);
+    stroke-width: 2;
+  }
+  .est-grafico .barra-enlace:is(:hover, :focus-visible) .rotulo:not(.rotulo--consultado) {
+    fill: var(--q-foreground);
+    font-weight: 700;
+  }
+  /* "Consultar" y las barras vuelven a la hoja de frecuencias (#frecuencias). */
+  #frecuencias {
+    scroll-margin-top: 1rem;
+  }
+  .est-grafico figcaption {
+    margin-top: 0.75rem;
+    color: var(--q-muted-foreground);
+    font-size: 0.875rem;
+  }
+
+  /* Planilla de frecuencias. */
+  .est-planilla {
+    width: 100%;
+    max-width: var(--container-datos);
+    /* Con el texto al 200 % los encabezados no entran en 360 px: la planilla se desplaza sola, sin
+       recortar columnas ni mover la página (SC-006). Sus enlaces de orden la hacen alcanzable con el
+       teclado. */
+    overflow-x: auto;
+  }
+  .est-tabla {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+  .est-tabla caption {
+    padding: 1rem 0.75rem 0.25rem;
+    font-size: 0.9375rem;
+    font-weight: 750;
+    font-stretch: 112%;
+    letter-spacing: 0.01em;
+    text-align: left;
+  }
+  .est-tabla thead th {
+    color: var(--q-muted-foreground);
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+  .est-tabla thead a {
+    color: var(--q-foreground);
+  }
+  .est-tabla tbody :is(th, td) {
+    height: 2.25rem;
+    padding: 0 0.75rem; /* como px-3 del encabezado ordenable */
+    border-top: 1px solid var(--q-border);
+  }
+  .est-tabla tbody th {
+    color: var(--birome);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    font-stretch: 90%;
+    text-align: left;
+  }
+  .est-tabla tbody td {
+    text-align: right;
+  }
+  .est-tabla tbody td + td {
+    color: var(--q-muted-foreground);
+  }
+  .est-tabla tbody tr:hover {
+    background-color: var(--q-muted);
+  }
+  .est-tabla tbody tr[aria-current="true"],
+  .est-tabla tbody tr[aria-current="true"] :is(th, td) {
+    background-color: var(--resaltador);
+    color: var(--sobre-resaltador);
+    font-weight: 700;
+  }
+  .est-tabla tbody tr:last-child :is(th, td):first-child {
+    border-bottom-left-radius: 0.875rem;
+  }
+  .est-tabla tbody tr:last-child :is(th, td):last-child {
+    border-bottom-right-radius: 0.875rem;
+  }
+
+  /* --- Premios del período y evolución (08/12/2026) -------------------------------------------
+     Dos hojas a todo el ancho antes de la mesa de números. En una hoja ancha (56 rem o más), el
+     resumen es una franja de tres columnas (importes · conteos · premios destacados) y la evolución
+     pone la lista de modalidades al lado del gráfico; en una angosta, todo se apila. */
+  .est-panel-premios {
+    /* Contenedor de las dos hojas: sus consultas @container miden la hoja entera. */
+    container-type: inline-size;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+  }
+  .est-premios__modalidad {
+    margin-left: 0.375rem;
+    color: var(--q-muted-foreground);
+  }
+  .est-hoja__nota {
+    margin-top: 0.5rem;
+  }
+
+  /* Los importes mandan: cifra grande, rótulo chico y apagado encima. */
+  .est-premios dl {
+    margin: 0;
+  }
+  .est-premios dt {
+    color: var(--q-muted-foreground);
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+  .est-premios dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .est-premios .est-importes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 1rem 2rem;
+    margin-top: 1rem;
+  }
+  .est-importe dd {
+    margin-top: 0.125rem;
+    font-size: 1.75rem;
+    font-weight: 750;
+    font-stretch: 88%;
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+    overflow-wrap: anywhere;
+  }
+  .est-importe + .est-importe dd {
+    color: var(--birome);
+  }
+
+  /* Conteos: un escalón abajo, en fila, separados por un filete. */
+  .est-premios .est-conteos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem 1.5rem;
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--q-border);
+  }
+  .est-conteos dd {
+    font-size: 1.375rem;
+    font-weight: 700;
+    font-stretch: 90%;
+  }
+  .est-conteos__vacantes {
+    grid-column: 1 / -1;
+  }
+  .est-conteos__vacantes dd {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  /* La tira de casilleros: un sorteo por casillero, lleno de tinta si el pozo mayor tuvo ganadores,
+     vacío (solo el borde) si quedó vacante. Como los casilleros de la boleta. */
+  .est-casilleros {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+  .est-casillero {
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 2px;
+    background-color: var(--birome);
+  }
+  .est-casillero--vacante {
+    background-color: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--q-border-input);
+  }
+  .est-casilleros__nota {
+    color: var(--q-muted-foreground);
+    font-size: 0.8125rem;
+    font-weight: 400;
+  }
+
+  /* Premios individuales destacados, con su procedencia. */
+  .est-premios .est-destacados {
+    display: grid;
+    gap: 1rem;
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--q-border);
+  }
+  .est-destacados dd {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    margin-top: 0.125rem;
+  }
+  .est-destacado__importe {
+    font-size: 1.25rem;
+    font-weight: 700;
+    font-stretch: 90%;
+  }
+  .est-destacado__procedencia {
+    color: var(--q-muted-foreground);
+    font-size: 0.875rem;
+  }
+  /* Los 6 números con más apariciones: bolillas que consultan su número; el globo aparece al pasar
+     o con el foco (sin scripts) y, oculto, igual lo leen los lectores de pantalla. */
+  .est-mas-frecuentes {
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--q-border);
+  }
+  .est-mas-frecuentes__titulo {
+    margin: 0 0 0.75rem;
+    color: var(--q-muted-foreground);
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+  .est-mas-frecuentes__lista {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .est-mas-frecuentes__lista li {
+    position: relative;
+  }
+  .est-mas-frecuentes__numero {
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 2.75rem;
+    border-radius: 0.5rem;
+    background-color: var(--q-muted);
+    box-shadow: inset 0 0 0 1px var(--q-border);
+    color: var(--birome);
+    font-size: 1.5rem;
+    font-weight: 700;
+    font-stretch: 90%;
+    font-variant-numeric: tabular-nums;
+    text-decoration: none;
+    transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .est-mas-frecuentes__numero:hover {
+    box-shadow: inset 0 0 0 1.5px var(--birome);
+  }
+  .est-mas-frecuentes__numero:active {
+    transform: scale(0.97);
+  }
+  .est-globo {
+    position: absolute;
+    bottom: calc(100% + 0.5rem);
+    left: 50%;
+    z-index: 10;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .est-mas-frecuentes__numero:is(:hover, :focus-visible) .est-globo {
+    width: auto;
+    height: auto;
+    padding: 0.375rem 0.625rem;
+    overflow: visible;
+    clip-path: none;
+    border-radius: 0.375rem;
+    background-color: var(--q-foreground);
+    color: var(--q-surface);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    font-stretch: 100%;
+    line-height: 1.3;
+    transform: translateX(-50%);
+  }
+  /* Los extremos alinean el globo con su bolilla para no salirse de la hoja angosta. */
+  .est-mas-frecuentes__lista li:first-child :is(:hover, :focus-visible) > .est-globo {
+    left: 0;
+    transform: none;
+  }
+  .est-mas-frecuentes__lista li:last-child :is(:hover, :focus-visible) > .est-globo {
+    right: 0;
+    left: auto;
+    transform: none;
+  }
+
+  .est-premios > .est-nota {
+    margin-top: 1rem;
+    font-size: 0.8125rem;
+  }
+
+  /* Evolución: encabezado con "Mostrar" a la derecha. */
+  .est-evolucion__cabeza {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+  }
+  .est-alternar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
+  }
+  .est-alternar__rotulo {
+    margin-right: 0.25rem;
+    color: var(--q-muted-foreground);
+    font-size: 0.875rem;
+  }
+  .est-alternar a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.5rem;
+    padding: 0 0.875rem;
+    border-radius: 0.5rem;
+    box-shadow: inset 0 0 0 1px var(--q-border);
+    color: var(--q-foreground);
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 150ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .est-alternar a:hover {
+    background-color: var(--q-muted);
+  }
+  .est-alternar a[aria-current="true"] {
+    background-color: var(--q-foreground);
+    box-shadow: none;
+    color: var(--q-surface);
+  }
+
+  .est-lineas {
+    margin: 0;
+    padding-top: 1rem;
+  }
+  .est-lineas svg {
+    max-width: 50rem;
+    overflow: visible;
+  }
+  .est-lineas text {
+    fill: var(--q-muted-foreground);
+    font-stretch: 80%;
+    font-variant-numeric: tabular-nums;
+  }
+  .est-lineas .guia {
+    stroke: var(--q-border);
+    stroke-width: 1;
+    shape-rendering: crispEdges;
+  }
+  .est-lineas .guia--cero {
+    stroke: var(--q-border-input);
+  }
+  .est-lineas .serie {
+    color: var(--birome);
+    transition: opacity 150ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .est-lineas .trazo {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.25;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .est-lineas--todas .trazo {
+    stroke-width: 1.5;
+  }
+  .est-lineas--todas .serie--consultada .trazo {
+    stroke-width: 3;
+  }
+  .est-lineas .area {
+    fill: currentColor;
+    opacity: 0.08;
+  }
+  .est-lineas circle {
+    fill: var(--q-surface);
+    stroke: currentColor;
+    stroke-width: 2;
+    transition: r 150ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .est-lineas circle:hover {
+    r: 5;
+  }
+  /* Al pasar por una línea (o por su fila de la lista), las demás se apagan. */
+  .est-lineas svg:has(.serie:hover) .serie:not(:hover) {
+    opacity: 0.25;
+  }
+  .est-evolucion:has(.est-series .serie--primer-sorteo:hover) .est-lineas .serie:not(.serie--primer-sorteo) {
+    opacity: 0.25;
+  }
+  .est-evolucion:has(.est-series .serie--la-segunda:hover) .est-lineas .serie:not(.serie--la-segunda) {
+    opacity: 0.25;
+  }
+  .est-evolucion:has(.est-series .serie--revancha:hover) .est-lineas .serie:not(.serie--revancha) {
+    opacity: 0.25;
+  }
+  .est-evolucion:has(.est-series .serie--siempre-sale:hover) .est-lineas .serie:not(.serie--siempre-sale) {
+    opacity: 0.25;
+  }
+  .est-evolucion:has(.est-series .serie--premio-extra:hover) .est-lineas .serie:not(.serie--premio-extra) {
+    opacity: 0.25;
+  }
+  .est-lineas figcaption {
+    margin-top: 0.75rem;
+    color: var(--q-muted-foreground);
+    font-size: 0.875rem;
+  }
+
+  /* Una tinta por modalidad (ui/papel.css); dos llevan además trazo cortado, para no depender solo
+     del color. */
+  :is(.est-lineas .serie, .est-series li).serie--primer-sorteo {
+    color: var(--tinta-primer-sorteo);
+  }
+  :is(.est-lineas .serie, .est-series li).serie--la-segunda {
+    color: var(--tinta-la-segunda);
+  }
+  :is(.est-lineas .serie, .est-series li).serie--revancha {
+    color: var(--tinta-revancha);
+  }
+  :is(.est-lineas .serie, .est-series li).serie--siempre-sale {
+    color: var(--tinta-siempre-sale);
+  }
+  :is(.est-lineas .serie, .est-series li).serie--premio-extra {
+    color: var(--tinta-premio-extra);
+  }
+  .est-lineas .serie--revancha .trazo {
+    stroke-dasharray: 7 4;
+  }
+  .est-lineas .serie--premio-extra .trazo {
+    stroke-dasharray: 2 4;
+  }
+
+  /* Lista de modalidades: de cuánto a cuánto y si subió o bajó, en texto. */
+  .est-series {
+    display: grid;
+    margin: 1rem 0 0;
+    padding-top: 0.25rem;
+    list-style: none;
+  }
+  /* Nombre y tendencia en una línea (si no entran, la tendencia baja) y el rango debajo. */
+  .est-series li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.125rem 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+  }
+  .est-series li + li {
+    border-top: 1px solid var(--q-border);
+  }
+  .est-series li[aria-current="true"] {
+    border-color: transparent;
+    background-color: var(--resaltador);
+  }
+  .est-series li[aria-current="true"] + li {
+    border-color: transparent;
+  }
+  .est-series__trazo {
+    flex: none;
+    width: 1.5rem;
+    height: 3px;
+    border-radius: 2px;
+    background-color: currentColor;
+  }
+  .est-series .serie--revancha .est-series__trazo {
+    background: repeating-linear-gradient(90deg, currentColor 0 7px, transparent 7px 11px);
+  }
+  .est-series .serie--premio-extra .est-series__trazo {
+    background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 6px);
+  }
+  .est-series__nombre {
+    white-space: nowrap;
+    color: var(--q-foreground);
+    font-size: 0.875rem;
+    font-weight: 750;
+    font-stretch: 112%;
+    letter-spacing: 0.01em;
+  }
+  .est-series__rango {
+    order: 1;
+    flex-basis: 100%;
+    padding-left: 2.25rem;
+    color: var(--q-muted-foreground);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .est-tendencia {
+    margin-left: auto;
+    color: var(--q-foreground);
+    font-size: 0.875rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .est-tendencia--sube::before {
+    content: "▲ " / "";
+  }
+  .est-tendencia--baja::before {
+    content: "▼ " / "";
+  }
+  .est-series li[aria-current="true"] :is(.est-series__nombre, .est-series__rango, .est-tendencia) {
+    color: var(--sobre-resaltador);
+  }
+  @container (40rem <= width < 56rem) {
+    .est-series li {
+      display: grid;
+      grid-template-columns: 1.5rem minmax(8rem, 12rem) minmax(0, 1fr) auto;
+    }
+    .est-series__rango {
+      order: 0;
+      padding-left: 0;
+    }
+  }
+
+  /* Hoja ancha: el resumen en franja y la lista al lado del gráfico. */
+  @container (min-width: 56rem) {
+    .est-premios {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr);
+      align-items: start;
+    }
+    .est-premios > .est-hoja__cabeza,
+    .est-premios > .est-mas-frecuentes,
+    .est-premios > .est-nota {
+      grid-column: 1 / -1;
+    }
+    .est-premios .est-importes {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .est-premios :is(.est-conteos, .est-destacados) {
+      align-self: stretch;
+      align-content: start; /* el filete llega abajo, pero las filas no se separan */
+      margin-top: 1rem;
+      padding-top: 0;
+      border-top: 0;
+      border-left: 1px solid var(--q-border);
+    }
+    .est-evolucion {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 21rem;
+      align-items: center;
+    }
+    .est-evolucion > .est-evolucion__cabeza {
+      grid-column: 1 / -1;
+    }
+    .est-evolucion > .est-series {
+      margin-top: 0;
+      padding-left: 0;
+    }
+  }
+
+  /* Desde 768 px: el período en una fila, con "Aplicar" en la línea base de los campos. */
+  @media (min-width: 48rem) {
+    .est-periodo__campos {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      column-gap: 1.5rem;
+    }
+    .est-periodo__aplicar {
+      padding-top: 1.875rem;
+    }
+  }
+
+  /* Desde 72 rem: la planilla a la derecha; la hoja queda a la vista al recorrerla. */
+  @media (min-width: 72rem) {
+    .est-mesa {
+      grid-template-columns: minmax(0, 1fr) 22rem;
+      gap: 2rem;
+    }
+  }
+  /* Fija solo si entra entera en la ventana: si no, su pie quedaría tapado hasta el final de la tabla. */
+  @media (min-width: 72rem) and (min-height: 44rem) {
+    .est-hoja {
+      position: sticky;
+      top: 1rem;
+    }
+  }
+
+  /* Hoja angosta (teléfono): menos relleno, el gráfico casi de borde a borde. */
+  @container (max-width: 30rem) {
+    .est-hoja > * {
+      padding-inline: 0.75rem;
+    }
+    .est-hoja .est-huecos {
+      margin-inline: 0.75rem;
+    }
+    .est-ficha {
+      gap: 1rem;
+    }
+    .est-bolilla {
+      width: 3.5rem;
+      height: 3rem;
+      font-size: 1.75rem;
+    }
+    .est-porcentaje {
+      font-size: 1.875rem;
+    }
+  }
+
+  @media (max-width: 47.99rem) {
+    .est-periodo__aplicar > * {
+      width: 100%;
+    }
+    .est-titulo {
+      font-size: 1.875rem;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .est-lineas .serie,
+  .est-lineas circle,
+  .est-alternar a {
+    transition: none;
+  }
+}
+
+/* Estado vacío dentro de la hoja: sin una segunda tarjeta. Fuera de capa para ganarle a las
+   utilidades de la variante "vacio" (ui/variantes.json), que siguen valiendo en las demás pantallas. */
+.est-hoja [data-estado-vacio] {
+  margin-top: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}

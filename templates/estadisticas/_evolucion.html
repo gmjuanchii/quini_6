@@ -1,0 +1,34 @@
+{% load ui %}{% comment %}
+Evolución del monto destinado (rediseño de Estadísticas, 08/12/2026): gráfico de líneas en SVG del
+servidor (estadisticas/graficos.py), una línea por modalidad, en dos tamaños como el de frecuencias
+(ancho desde 768 px, angosto por debajo). "Mostrar" alterna, con enlaces (sin scripts), entre la
+modalidad consultada y todas. La lista de abajo dice, en texto, de cuánto a cuánto fue cada modalidad
+y si subió o bajó: es la versión accesible de las líneas. Colores: tintas de modalidad de ui/papel.css.
+Mismo marcado que frontend/src/components/evolucion-chart.tsx.
+{% endcomment %}
+<section class="est-hoja est-evolucion" aria-labelledby="titulo-evolucion">
+  <div class="est-evolucion__cabeza">
+    <h2 id="titulo-evolucion" class="est-modalidad">{% msg "est.evolucion_titulo" %}</h2>
+    <div class="est-alternar" role="group" aria-labelledby="est-alternar-rotulo">
+      <span id="est-alternar-rotulo" class="est-alternar__rotulo">{% msg "est.evolucion_mostrar" %}</span>
+      <a href="{{ evolucion.href_modalidad }}#titulo-evolucion"{% if not evolucion.todas %} aria-current="true"{% endif %}>{{ consulta.modalidad.nombre }}</a>
+      <a href="{{ evolucion.href_todas }}#titulo-evolucion"{% if evolucion.todas %} aria-current="true"{% endif %}>{% msg "est.evolucion_todas" %}</a>
+    </div>
+  </div>
+  <figure class="est-lineas{% if evolucion.todas %} est-lineas--todas{% endif %}">
+    {% include "estadisticas/_evolucion_svg.html" with g=evolucion.ancho sufijo="ancho" clase="hidden md:block" %}
+    {% include "estadisticas/_evolucion_svg.html" with g=evolucion.angosto sufijo="angosto" clase="block md:hidden" %}
+    <figcaption>{% if evolucion.ancho.solo_picos %}{% msg "est.evolucion_pie_picos" %}{% else %}{% msg "est.evolucion_pie" %}{% endif %}</figcaption>
+  </figure>
+  {% msg "est.evolucion_resumen" as t_resumen %}
+  <ul class="est-series" aria-label="{{ t_resumen }}">
+    {% for s in evolucion.leyenda %}
+      <li class="serie--{{ s.slug }}"{% if s.consultada and evolucion.todas %} aria-current="true"{% endif %}>
+        <span class="est-series__trazo" aria-hidden="true"></span>
+        <span class="est-series__nombre">{{ s.nombre }}</span>
+        <span class="est-series__rango">{{ s.rango }}</span>
+        <span class="est-tendencia est-tendencia--{{ s.tendencia }}">{{ s.texto_tendencia }}</span>
+      </li>
+    {% endfor %}
+  </ul>
+</section>

@@ -441,10 +441,7 @@ MENSAJES: dict[str, str] = {
     ),
     "rot.est_grafico_resaltado": "; el {numero} aparece resaltado",
     "rot.est_barra": "{numero}: {frecuencia} apariciones",
-    "rot.est_grafico_pie": (
-        "Alto de cada barra proporcional a su cantidad de apariciones. La tabla siguiente tiene "
-        "los mismos datos."
-    ),
+    "rot.est_grafico_pie": "El alto de cada barra es proporcional a su cantidad de apariciones.",
     "rot.res_titulo": "Resultados del Quini 6",
     "rot.res_sorteo_del": "Sorteo N.º {numero} — sorteo del {fecha}",
     "rot.res_pendientes": "Resultados pendientes",
@@ -1046,6 +1043,59 @@ MENSAJES: dict[str, str] = {
     "nav.volver_resultados": "← Resultados",
     # [005] § 10: literales de plantillas catalogados sin cambiar la redacción.
     "rot.adm_correccion_insignia": "corrección en preparación",
+    # Rediseño de Estadísticas (08/12 y 09/12/2026): resumen, evolución y frecuencias ([005] § 13).
+    "est.premios_titulo": "Resumen Informativo - {modalidad}",
+    "rot.est_premios_periodo": "(Del {desde} al {hasta})",
+    "est.premios_destinado": "Destinado a premios",
+    "est.premios_repartido": "Repartido entre ganadores",
+    "est.premios_sorteos": "Sorteos",
+    "est.premios_ganadores": "Ganadores",
+    "est.premios_vacantes": "Cantidad de pozos vacantes",
+    "est.premios_casilleros": "Cada casillero es un sorteo: lleno, con ganadores; vacío, vacante.",
+    "rot.est_casillero_vacante": "N.º {sorteo} ({fecha}): vacante",
+    "rot.est_casillero_ganado": "N.º {sorteo} ({fecha}): con ganadores",
+    "est.premios_maximo": "Premio individual más alto",
+    "est.premios_promedio": "Premio individual promedio",
+    "est.premios_promedio_ayuda": "Lo repartido dividido por la cantidad de ganadores.",
+    "est.premios_procedencia": "{categoria}, sorteo N.º {sorteo} del {fecha}",
+    "est.premios_sin_ganadores": "Sin ganadores en el período",
+    "est.premios_mas_frecuentes": "Los 6 números que más salieron",
+    "rot.est_mas_frecuente": "{numero}: {frecuencia} apariciones ({porcentaje})",
+    "rot.est_mas_frecuente_uno": "{numero}: {frecuencia} aparición ({porcentaje})",
+    "est.premios_nota": (
+        "Lo destinado suma el pozo de cada sorteo: un pozo vacante se acumula y vuelve a "
+        "contarse en el sorteo siguiente. El pozo mayor es la categoría con más aciertos."
+    ),
+    "est.premios_sin_datos": "No hay premios publicados de {modalidad} en el período seleccionado",
+    "est.evolucion_titulo": "Evolución del monto destinado",
+    "est.evolucion_mostrar": "Mostrar",
+    "est.evolucion_todas": "Todas las modalidades",
+    "rot.est_evolucion_grafico": "Monto destinado a premios en cada sorteo: {modalidades}",
+    "rot.est_evolucion_desc": (
+        "Del {desde} al {hasta}. Eje vertical en millones de pesos, desde cero."
+    ),
+    "rot.est_evolucion_punto": "{modalidad}, N.º {sorteo} ({fecha}): {monto}",
+    "rot.est_millones": "$ {monto} M",
+    "est.evolucion_resumen": "Primer y último sorteo del período",
+    "est.evolucion_rango": "De {inicio} a {fin}",
+    "est.tendencia_sube": "Subió {porcentaje}",
+    "est.tendencia_baja": "Bajó {porcentaje}",
+    "est.tendencia_sube_sin_base": "Subió",
+    "est.tendencia_igual": "Sin cambios",
+    "est.evolucion_pie": "Cada punto es un sorteo; el eje vertical empieza en cero.",
+    "est.evolucion_pie_picos": (
+        "Cada punto marca un pico (el monto más alto antes de una baja) o el último "
+        "sorteo; el eje vertical empieza en cero."
+    ),
+    "est.premio_extra_numeros": (
+        "En POZO EXTRA cuenta el conjunto de números de TRADICIONAL, LA SEGUNDA y "
+        "REVANCHA de cada sorteo, sin repetir."
+    ),
+    "rot.est_frecuencia_titulo": "Frecuencia de apariciones - {modalidad}",
+    "rot.est_frecuencia_periodo": "({n} sorteos del {desde} al {hasta})",
+    "rot.est_frecuencia_periodo_uno": "({n} sorteo del {desde} al {hasta})",
+    "rot.est_barra_consultar": "Consultar el {numero}: {frecuencia} apariciones",
+    "rot.est_barra_consultar_uno": "Consultar el {numero}: {frecuencia} aparición",
 }
 
 

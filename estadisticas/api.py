@@ -14,6 +14,7 @@ from ninja import Router, Schema
 
 from dominio.estadisticas import PERIODO_INVALIDO, Frecuencias, calcular_frecuencias
 from dominio.mensajes import MENSAJES
+from dominio.premios_periodo import resumir_premios, series_destinado
 from estadisticas.forms import MODALIDADES, Consulta, EstadisticasForm
 from quini6.api_base import ProblemaAPI, nivel
 from resultados import consultas
@@ -42,6 +43,54 @@ class FrecuenciaNumero(Schema):
     porcentaje: str
 
 
+class PremioDestacadoEst(Schema):
+    importe: str
+    categoria: str
+    sorteo: int
+    fecha: date
+
+
+class SorteoVacanteEst(Schema):
+    sorteo: int
+    fecha: date
+    vacante: bool
+
+
+class PremiosPeriodoEst(Schema):
+    """Rediseño (08/12/2026): resumen de premios de la modalidad consultada en el período."""
+
+    cantidad_sorteos: int
+    primera_fecha: date
+    ultima_fecha: date
+    ganadores: int
+    sorteos_vacantes: int
+    sorteos: list[SorteoVacanteEst]
+    destinado: str
+    repartido: str
+    maximo: PremioDestacadoEst | None
+    #: Premio individual promedio (09/12/2026): repartido ÷ ganadores con importe conocido.
+    promedio: str | None
+
+
+class PuntoDestinadoEst(Schema):
+    sorteo: int
+    fecha: date
+    destinado: str
+
+
+class SerieDestinadoEst(Schema):
+    """Monto destinado sorteo a sorteo de una modalidad; ``variacion`` del primero al último."""
+
+    modalidad: str
+    modalidad_nombre: str
+    slug: str
+    puntos: list[PuntoDestinadoEst]
+    inicio: str
+    fin: str
+    variacion: str | None
+    tendencia: str
+
+
 class FrecuenciasDTO(Schema):
     consulta: ConsultaEstadistica
     modalidades: list[ModalidadEstadistica]
@@ -52,10 +101,65 @@ class FrecuenciasDTO(Schema):
     numeros: list[FrecuenciaNumero]
     numero_consultado: FrecuenciaNumero | None
     avisos: list[str]
+    #: Rediseño (08/12/2026): premios de la modalidad y evolución de todas las modalidades (la
+    #: interfaz elige mostrar la consultada o todas).
+    premios: PremiosPeriodoEst | None
+    evolucion: list[SerieDestinadoEst]
 
 
 def _numero(f) -> dict:
     return {"numero": f.numero, "frecuencia": f.frecuencia, "porcentaje": f"{f.porcentaje:.2f}"}
+
+
+def _destacado(p) -> dict | None:
+    if p is None:
+        return None
+    return {
+        "importe": str(p.importe),
+        "categoria": p.categoria,
+        "sorteo": p.concurso,
+        "fecha": p.fecha,
+    }
+
+
+def premios_de(consulta: Consulta) -> dict:
+    """Premios del período (``dominio/premios_periodo.py``): resumen y series del destinado."""
+    todos = consultas.premios_publicados(consulta.desde, consulta.hasta)
+    resumen = resumir_premios(s for s in todos if s.modalidad is consulta.modalidad)
+    premios = None
+    if resumen is not None:
+        premios = {
+            "cantidad_sorteos": resumen.cantidad_sorteos,
+            "primera_fecha": resumen.primera_fecha,
+            "ultima_fecha": resumen.ultima_fecha,
+            "ganadores": resumen.ganadores,
+            "sorteos_vacantes": resumen.sorteos_vacantes,
+            "sorteos": [
+                {"sorteo": v.concurso, "fecha": v.fecha, "vacante": v.vacante}
+                for v in resumen.sorteos
+            ],
+            "destinado": str(resumen.destinado),
+            "repartido": str(resumen.repartido),
+            "maximo": _destacado(resumen.maximo),
+            "promedio": None if resumen.promedio is None else str(resumen.promedio),
+        }
+    evolucion = [
+        {
+            "modalidad": s.modalidad.value,
+            "modalidad_nombre": s.modalidad.nombre,
+            "slug": s.modalidad.slug,
+            "puntos": [
+                {"sorteo": p.concurso, "fecha": p.fecha, "destinado": str(p.destinado)}
+                for p in s.puntos
+            ],
+            "inicio": str(s.inicio),
+            "fin": str(s.fin),
+            "variacion": None if s.variacion is None else str(s.variacion),
+            "tendencia": s.tendencia,
+        }
+        for s in series_destinado(todos)
+    ]
+    return {"premios": premios, "evolucion": evolucion}
 
 
 def frecuencias_de(consulta: Consulta, avisos: list[str]) -> dict:
@@ -86,6 +190,7 @@ def frecuencias_de(consulta: Consulta, avisos: list[str]) -> dict:
         "numeros": [_numero(f) for f in frecuencias.numeros] if frecuencias else [],
         "numero_consultado": numero,
         "avisos": list(avisos),
+        **premios_de(consulta),
     }
 
 

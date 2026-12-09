@@ -1,0 +1,107 @@
+/*
+ * Paleta "papel, birome y resaltador" de las páginas públicas de consulta (prototipo/interface-design).
+ * Claro: el papel del extracto, la tinta azul de birome y el resaltador amarillo sobre lo propio.
+ * Oscuro: petróleo y mango. Usa los mismos nombres de token que ui/tokens.css, así el encabezado, el
+ * pie y los componentes comunes la toman solos.
+ *
+ * - Resultados: <html class="pagina-resultados"> (templates/resultados/*.html).
+ * - Estadísticas (07/12/2026): un contenedor .pagina-estadisticas dentro de <main>; la raíz la toma
+ *   con :has(), que no necesita scripts y sirve igual en Django y en Next.js (cuyo <html> es común).
+ * Si la paleta se adopta en todo el sitio, estos bloques reemplazan a los de ui/tokens.css.
+ */
+@font-face {
+  font-family: "Archivo";
+  src: url("/static/fuentes/archivo-latin.woff2") format("woff2");
+  font-weight: 400 800;
+  font-stretch: 68% 112%;
+  font-display: swap;
+}
+
+:root.pagina-resultados,
+:root:has(.pagina-estadisticas) {
+  --q-background: #eef0f5;
+  --q-surface: #ffffff;
+  --q-muted: #f4f5f9;
+  --q-foreground: #191c2b;
+  --q-muted-foreground: #565c72;
+  --q-border: #dcdfe9;
+  --q-border-input: #777e95;
+  --q-shadow-1: 0 0 0 1px var(--q-border);
+  --birome: #1e40af;
+  --resaltador: #ffd93b;
+  --sobre-resaltador: #191c2b;
+  /* Casillero vacío de una bolilla (gráfico y planilla): apenas más oscuro que el papel. */
+  --casillero: #e6e9f1;
+  /* Tinta sobre el resaltador en el gráfico: la birome sigue siendo birome (6,3:1 sobre el amarillo). */
+  --tinta-resaltada: #1e40af;
+  /* Tintas de modalidad (08/12/2026): solo las líneas del gráfico de evolución de Estadísticas.
+     Biromes de colores sobre la hoja blanca, todas con más de 4,5:1. */
+  --tinta-primer-sorteo: #1e40af;
+  --tinta-la-segunda: #047857;
+  --tinta-revancha: #b91c1c;
+  --tinta-siempre-sale: #7e22ce;
+  --tinta-premio-extra: #4b5563;
+}
+
+:root.pagina-resultados[data-theme="oscuro"],
+:root[data-theme="oscuro"]:has(.pagina-estadisticas) {
+  --q-background: #06282e;
+  --q-surface: #0d3a41;
+  --q-muted: #093036;
+  --q-foreground: #eafaf8;
+  --q-muted-foreground: #a3cbca;
+  --q-border: #1f535a;
+  --q-border-input: #78abad;
+  --q-primary: #ffb65c;
+  --q-primary-solid: #ffb65c;
+  --q-primary-foreground: #2f1a00;
+  --q-primary-hover: #ffca87;
+  --q-ring: #ffb65c;
+  --q-info-soft: #1f535a;
+  --q-info-on-soft: #eafaf8;
+  --q-neutral-soft: #1f535a;
+  --q-neutral-on-soft: #eafaf8;
+  --birome: #ffffff;
+  --resaltador: #ffb65c;
+  --sobre-resaltador: #2f1a00;
+  --casillero: #16474e;
+  --tinta-resaltada: #2f1a00;
+  --tinta-primer-sorteo: #ffffff;
+  --tinta-la-segunda: #6ee7b7;
+  --tinta-revancha: #fca5a5;
+  --tinta-siempre-sale: #d8b4fe;
+  --tinta-premio-extra: #7dd3fc;
+}
+
+/* Tema oscuro del dispositivo: los mismos valores que el bloque anterior. */
+@media (prefers-color-scheme: dark) {
+  :root.pagina-resultados:not([data-theme="claro"]),
+  :root:not([data-theme="claro"]):has(.pagina-estadisticas) {
+    --q-background: #06282e;
+    --q-surface: #0d3a41;
+    --q-muted: #093036;
+    --q-foreground: #eafaf8;
+    --q-muted-foreground: #a3cbca;
+    --q-border: #1f535a;
+    --q-border-input: #78abad;
+    --q-primary: #ffb65c;
+    --q-primary-solid: #ffb65c;
+    --q-primary-foreground: #2f1a00;
+    --q-primary-hover: #ffca87;
+    --q-ring: #ffb65c;
+    --q-info-soft: #1f535a;
+    --q-info-on-soft: #eafaf8;
+    --q-neutral-soft: #1f535a;
+    --q-neutral-on-soft: #eafaf8;
+    --birome: #ffffff;
+    --resaltador: #ffb65c;
+    --sobre-resaltador: #2f1a00;
+    --casillero: #16474e;
+    --tinta-resaltada: #2f1a00;
+    --tinta-primer-sorteo: #ffffff;
+    --tinta-la-segunda: #6ee7b7;
+    --tinta-revancha: #fca5a5;
+    --tinta-siempre-sale: #d8b4fe;
+    --tinta-premio-extra: #7dd3fc;
+  }
+}

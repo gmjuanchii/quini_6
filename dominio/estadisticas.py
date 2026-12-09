@@ -40,6 +40,14 @@ class Frecuencias:
         return max((f.frecuencia for f in self.numeros), default=0)
 
 
+def mas_frecuentes(frecuencias: Frecuencias, cantidad: int = 6) -> tuple[FrecuenciaNumero, ...]:
+    """Los ``cantidad`` números con más apariciones (rediseño, 09/12/2026). Empates por número
+    ascendente, como el orden "Frecuencia" de la tabla; los que no salieron no cuentan. Solo
+    describe el período: no recomienda (RN-47)."""
+    con_apariciones = [f for f in frecuencias.numeros if f.frecuencia > 0]
+    return tuple(sorted(con_apariciones, key=lambda f: (-f.frecuencia, f.numero))[:cantidad])
+
+
 @dataclass(frozen=True)
 class SinSorteos:
     concursos_sin_informacion: int = 0

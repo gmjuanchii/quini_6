@@ -79,6 +79,28 @@ def formatear_porcentaje(valor: Decimal) -> str:
     return f"{_formatear_decimal(valor)} %"
 
 
+def formatear_millones(valor: Decimal, decimales: int = 1) -> str:
+    """Importe en millones, sin el signo de pesos: ``Decimal("354668162")`` → ``"354,7"``.
+
+    Rediseño de Estadísticas (08/12/2026): ejes y resúmenes del gráfico de evolución. ROUND_HALF_UP,
+    miles con punto y coma decimal (``decimales=0`` → ``"1.317"``). El texto completo sale del
+    catálogo (``rot.est_millones``).
+    """
+    _rechazar_float(valor)
+    if not isinstance(valor, Decimal):
+        valor = Decimal(valor)
+    paso = Decimal(1).scaleb(-decimales)
+    redondeado = (valor / Decimal(1_000_000)).quantize(paso, rounding=ROUND_HALF_UP)
+    signo = "-" if redondeado < 0 else ""
+    entero, _, fraccion = f"{abs(redondeado):.{decimales}f}".partition(".")
+    grupos = []
+    while len(entero) > 3:
+        grupos.insert(0, entero[-3:])
+        entero = entero[:-3]
+    grupos.insert(0, entero)
+    return f"{signo}{'.'.join(grupos)}" + (f",{fraccion}" if fraccion else "")
+
+
 def a_texto_decimal(valor: Decimal | None) -> str | None:
     """Representación sin pérdida para guardar en JSON (``"1500.50"``)."""
     if valor is None:

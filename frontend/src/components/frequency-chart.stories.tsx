@@ -13,6 +13,7 @@ const meta = {
     consultado: null,
     modalidad: "Tradicional – Primer Sorteo",
     cantidadSorteos: 30,
+    hrefNumero: (n: number) => `?numero=${String(n).padStart(2, "0")}#frecuencias`,
   },
 } satisfies Meta<typeof FrequencyChart>;
 export default meta;

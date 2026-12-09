@@ -209,3 +209,52 @@ Agregadas el 01/12/2026 (aprobadas por el responsable en `/speckit-implement`): 
 | `carga.rango_uno` | — | 1 carga ✓ |
 | `permisos.rango` | — | Cambios {desde} a {hasta} de {total} ✓ |
 | `permisos.rango_uno` | — | 1 cambio ✓ |
+
+## 13. Estadísticas: resumen informativo, evolución del monto destinado y frecuencias (rediseño del 08/12/2026, corregido el 09/12/2026)
+
+Agregadas el 08/12/2026 y corregidas el 09/12/2026 a pedido del responsable del proyecto (rama `rediseno-estadisticas`): resumen informativo del período, gráfico de líneas del monto destinado, POZO EXTRA en las estadísticas y encabezado de la hoja de frecuencias.
+
+| Clave | Antes | Texto |
+|-------|-------|-------|
+| `est.premios_titulo` | — | Resumen Informativo - {modalidad} ✓ (título de la hoja de premios; corregido el 09/12/2026) |
+| `rot.est_premios_periodo` | — | (Del {desde} al {hasta}) ✓ (junto al título) |
+| `est.premios_destinado` | — | Destinado a premios ✓ |
+| `est.premios_repartido` | — | Repartido entre ganadores ✓ |
+| `est.premios_sorteos` | — | Sorteos ✓ |
+| `est.premios_ganadores` | — | Ganadores ✓ |
+| `est.premios_vacantes` | — | Cantidad de pozos vacantes ✓ (sorteos con la categoría de más aciertos sin ganadores) |
+| `est.premios_casilleros` | — | Cada casillero es un sorteo: lleno, con ganadores; vacío, vacante. ✓ (aclaración de la tira de casilleros) |
+| `rot.est_casillero_vacante` | — | N.º {sorteo} ({fecha}): vacante ✓ (título de un casillero) |
+| `rot.est_casillero_ganado` | — | N.º {sorteo} ({fecha}): con ganadores ✓ (título de un casillero) |
+| `est.premios_maximo` | — | Premio individual más alto ✓ |
+| `est.premios_promedio` | — | Premio individual promedio ✓ (reemplaza al más bajo, 09/12/2026) |
+| `est.premios_promedio_ayuda` | — | Lo repartido dividido por la cantidad de ganadores. ✓ |
+| `est.premios_procedencia` | — | {categoria}, sorteo N.º {sorteo} del {fecha} ✓ |
+| `est.premios_sin_ganadores` | — | Sin ganadores en el período ✓ |
+| `est.premios_mas_frecuentes` | — | Los 6 números que más salieron ✓ (empates por número ascendente; solo describe el período (RN-47)) |
+| `rot.est_mas_frecuente` | — | {numero}: {frecuencia} apariciones ({porcentaje}) ✓ (texto del globo de cada número) |
+| `rot.est_mas_frecuente_uno` | — | {numero}: {frecuencia} aparición ({porcentaje}) ✓ |
+| `est.premios_nota` | — | Lo destinado suma el pozo de cada sorteo: un pozo vacante se acumula y vuelve a contarse en el sorteo siguiente. El pozo mayor es la categoría con más aciertos. ✓ |
+| `est.premios_sin_datos` | — | No hay premios publicados de {modalidad} en el período seleccionado ✓ |
+| `est.evolucion_titulo` | — | Evolución del monto destinado ✓ |
+| `est.evolucion_mostrar` | — | Mostrar ✓ (leyenda del grupo de enlaces) |
+| `est.evolucion_todas` | — | Todas las modalidades ✓ |
+| `rot.est_evolucion_grafico` | — | Monto destinado a premios en cada sorteo: {modalidades} ✓ (título del SVG) |
+| `rot.est_evolucion_desc` | — | Del {desde} al {hasta}. Eje vertical en millones de pesos, desde cero. ✓ (descripción del SVG) |
+| `rot.est_evolucion_punto` | — | {modalidad}, N.º {sorteo} ({fecha}): {monto} ✓ (título de cada punto) |
+| `rot.est_millones` | — | $ {monto} M ✓ (importe en millones) |
+| `est.evolucion_resumen` | — | Primer y último sorteo del período ✓ (nombre accesible de la lista de modalidades) |
+| `est.evolucion_rango` | — | De {inicio} a {fin} ✓ |
+| `est.tendencia_sube` | — | Subió {porcentaje} ✓ |
+| `est.tendencia_baja` | — | Bajó {porcentaje} ✓ |
+| `est.tendencia_sube_sin_base` | — | Subió ✓ (el primer sorteo destinó $ 0) |
+| `est.tendencia_igual` | — | Sin cambios ✓ |
+| `est.evolucion_pie` | — | Cada punto es un sorteo; el eje vertical empieza en cero. ✓ (hasta 40 sorteos por modalidad) |
+| `est.evolucion_pie_picos` | — | Cada punto marca un pico (el monto más alto antes de una baja) o el último sorteo; el eje vertical empieza en cero. ✓ (con más de 40 sorteos, 09/12/2026) |
+| `est.premio_extra_numeros` | — | En POZO EXTRA cuenta el conjunto de números de TRADICIONAL, LA SEGUNDA y REVANCHA de cada sorteo, sin repetir. ✓ |
+| `rot.est_frecuencia_titulo` | — | Frecuencia de apariciones - {modalidad} ✓ (título de la hoja de números, 09/12/2026) |
+| `rot.est_frecuencia_periodo` | — | ({n} sorteos del {desde} al {hasta}) ✓ (junto al título) |
+| `rot.est_frecuencia_periodo_uno` | — | ({n} sorteo del {desde} al {hasta}) ✓ |
+| `rot.est_barra_consultar` | — | Consultar el {numero}: {frecuencia} apariciones ✓ (nombre del enlace de cada barra) |
+| `rot.est_barra_consultar_uno` | — | Consultar el {numero}: {frecuencia} aparición ✓ |
+| `rot.est_grafico_pie` | Alto de cada barra proporcional a su cantidad de apariciones. La tabla siguiente tiene los mismos datos. | El alto de cada barra es proporcional a su cantidad de apariciones. ✓ (antes: «… La tabla siguiente tiene los mismos datos.») |
