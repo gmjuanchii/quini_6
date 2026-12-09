@@ -17,6 +17,7 @@ import { msg } from "@/lib/mensajes";
 import type { EstadoCuenta } from "../acciones";
 
 const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const TARJETA = "flex flex-col gap-5 rounded-card border border-border bg-surface p-6";
 
 function validar(form: HTMLFormElement): Record<string, string> {
   const datos = new FormData(form);
@@ -36,6 +37,7 @@ export function FormularioCuenta({
   pendiente,
   clave,
   csrf,
+  className = TARJETA,
 }: {
   accion: (anterior: EstadoCuenta, datos: FormData) => Promise<EstadoCuenta>;
   registro?: boolean;
@@ -43,6 +45,8 @@ export function FormularioCuenta({
   pendiente?: string;
   clave?: string;
   csrf: string;
+  /** Clases del formulario: la tarjeta (Crear cuenta) o, en la boleta de Ingresar, sin tarjeta. */
+  className?: string;
 }) {
   const [estado, enviar, enviando] = useActionState(accion, { errores: {} } as EstadoCuenta);
   const [previos, setPrevios] = useState<Record<string, string>>({});
@@ -57,7 +61,7 @@ export function FormularioCuenta({
       <form
         method="post"
         action={estado.reanudar.ruta}
-        className="flex flex-col gap-5 rounded-card border border-border bg-surface p-6"
+        className={className}
         data-volver-formulario=""
       >
         <Callout variante="success" rol="status" texto={msg("cuenta.volver_formulario_texto")} />
@@ -74,7 +78,7 @@ export function FormularioCuenta({
     <form
       action={enviar}
       noValidate
-      className="flex flex-col gap-5 rounded-card border border-border bg-surface p-6"
+      className={className}
       onBlur={(e) => {
         // [003] AC-6.4, FR-033: el mensaje junto al campo al salir de él (Django lo repite). Un
         // campo vacío no se marca al salir: "Falta…" se informa al enviar (y así el formulario no

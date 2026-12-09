@@ -1,0 +1,237 @@
+/*
+ * Ingresar (rediseño 09/12/2026, interface-design). Paleta "papel, birome y resaltador" de
+ * ui/papel.css: la raíz la toma con :has(.pagina-cuenta), sin scripts, en Django y en Next.js.
+ *
+ * Firma — "la boleta con talón": la pantalla es una boleta. El talón (birome en claro, petróleo en
+ * oscuro) lleva el título y la grilla de 46 casilleros con 6 marcados con el resaltador: lo propio,
+ * que es lo que se recupera al ingresar. La hoja, separada por la perforación, tiene el formulario y
+ * la alternativa "Crear cuenta". La grilla es decorativa (aria-hidden) y no muestra números (RN-47).
+ *
+ * Composición: desde 50 rem de ancho disponible, talón de 20 rem a la izquierda y hoja de 32 rem
+ * (formulario de 28 rem, ui/patrones.md § 3.3); más angosto, el talón arriba y la hoja debajo.
+ * Profundidad: solo cambio de superficie, sin sombras (como Resultados y Estadísticas).
+ * Mismo marcado en templates/cuentas/ingresar.html y frontend/src/app/ingresar/page.tsx.
+ */
+:root:has(.pagina-cuenta) {
+  --talon: #1e40af;
+  --sobre-talon: #ffffff;
+  --sobre-talon-suave: #d6defa; /* 6,52:1 sobre el talón */
+  --casillero-talon: rgb(255 255 255 / 0.16);
+}
+:root[data-theme="oscuro"]:has(.pagina-cuenta) {
+  --talon: #124a52;
+  --sobre-talon: #eafaf8; /* 9,18:1 */
+  --sobre-talon-suave: #a3cbca; /* 5,62:1 */
+  --casillero-talon: rgb(255 255 255 / 0.1);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="claro"]):has(.pagina-cuenta) {
+    --talon: #124a52;
+    --sobre-talon: #eafaf8;
+    --sobre-talon-suave: #a3cbca;
+    --casillero-talon: rgb(255 255 255 / 0.1);
+  }
+}
+
+@layer components {
+  .pagina-cuenta {
+    container-type: inline-size;
+    font-family: "Archivo", var(--font-sans);
+  }
+
+  .ingreso {
+    --perforacion: 0.75rem; /* radio de las muescas del corte */
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    max-width: 32rem;
+    margin-inline: auto;
+    overflow: hidden; /* recorta las muescas en semicírculos */
+    border-radius: 0.875rem;
+    background: var(--q-surface);
+  }
+
+  /* Talón: identidad y propósito. */
+  .ingreso__talon {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 1.5rem 1.25rem 1.75rem;
+    background: var(--talon);
+    color: var(--sobre-talon);
+  }
+  .ingreso__titulo {
+    margin: 0;
+    color: inherit;
+    font-size: 2.125rem;
+    font-weight: 750;
+    font-stretch: 88%;
+    line-height: 1.05;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  .ingreso__bajada {
+    margin: 0;
+    max-width: 26ch;
+    color: var(--sobre-talon-suave);
+    font-size: 0.9375rem;
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+  .ingreso__grilla {
+    display: grid;
+    grid-template-columns: repeat(23, minmax(0, 1fr));
+    gap: 3px;
+    margin-top: 1rem;
+  }
+  .ingreso__grilla > span {
+    aspect-ratio: 1;
+    border-radius: 2px;
+    background: var(--casillero-talon);
+  }
+  .ingreso__grilla > [data-marcado] {
+    background: var(--resaltador);
+  }
+
+  /* Hoja: el formulario. La perforación y las muescas van en su borde de corte. */
+  .ingreso__hoja {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    padding: 1.75rem 1.25rem 1.25rem;
+  }
+  .ingreso__hoja::before,
+  .ingreso__hoja::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+  }
+  /* Agujeros de la perforación: puntos del color del papel a lo largo del corte. */
+  .ingreso__hoja::before {
+    top: -3px;
+    left: calc(var(--perforacion) + 0.5rem);
+    right: calc(var(--perforacion) + 0.5rem);
+    height: 6px;
+    background: radial-gradient(circle, var(--q-background) 2.25px, transparent 2.75px) center / 12px 6px
+      repeat-x;
+  }
+  /* Muescas: medio círculo del papel en cada punta del corte. */
+  .ingreso__hoja::after {
+    top: calc(var(--perforacion) * -1);
+    left: calc(var(--perforacion) * -1);
+    right: calc(var(--perforacion) * -1);
+    height: calc(var(--perforacion) * 2);
+    background:
+      radial-gradient(circle, var(--q-background) var(--perforacion), transparent calc(var(--perforacion) + 0.5px))
+        left center / calc(var(--perforacion) * 2) 100% no-repeat,
+      radial-gradient(circle, var(--q-background) var(--perforacion), transparent calc(var(--perforacion) + 0.5px))
+        right center / calc(var(--perforacion) * 2) 100% no-repeat;
+  }
+
+  .ingreso__formulario {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  /* "¿Todavía sin cuenta? Crear cuenta": al pie de la hoja, tras un filete. */
+  .ingreso__alternativa {
+    margin: 0;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--q-border);
+  }
+
+  @container (min-width: 50rem) {
+    /* En pantalla ancha la boleta baja un poco: no queda pegada al encabezado. */
+    .ingreso {
+      margin-block: clamp(0rem, 5vh, 3rem);
+      grid-template-columns: 20rem minmax(0, 32rem);
+      max-width: 52rem;
+    }
+    .ingreso__talon {
+      padding: 2.25rem 2rem 2rem;
+    }
+    .ingreso__titulo {
+      font-size: 2.75rem;
+    }
+    .ingreso__grilla {
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+      gap: 5px;
+      margin-top: auto;
+      padding-top: 2rem;
+    }
+    .ingreso__hoja {
+      padding: 2.25rem 2rem 2rem;
+    }
+    .ingreso__hoja::before {
+      top: calc(var(--perforacion) + 0.5rem);
+      bottom: calc(var(--perforacion) + 0.5rem);
+      left: -3px;
+      right: auto;
+      width: 6px;
+      height: auto;
+      background: radial-gradient(circle, var(--q-background) 2.25px, transparent 2.75px) center / 6px 12px
+        repeat-y;
+    }
+    .ingreso__hoja::after {
+      top: calc(var(--perforacion) * -1);
+      bottom: calc(var(--perforacion) * -1);
+      left: calc(var(--perforacion) * -1);
+      right: auto;
+      width: calc(var(--perforacion) * 2);
+      height: auto;
+      background:
+        radial-gradient(circle, var(--q-background) var(--perforacion), transparent calc(var(--perforacion) + 0.5px))
+          center top / 100% calc(var(--perforacion) * 2) no-repeat,
+        radial-gradient(circle, var(--q-background) var(--perforacion), transparent calc(var(--perforacion) + 0.5px))
+          center bottom / 100% calc(var(--perforacion) * 2) no-repeat;
+    }
+  }
+}
+
+/*
+ * Fuera de capa, a propósito: anulan utilidades de Tailwind de componentes comunes (system.md, Reglas).
+ * - El botón "Mostrar" deja de ser una píldora con borde y queda dentro del campo, a su derecha,
+ *   con el alto completo del control (44 px).
+ * - La alternativa se alinea a la izquierda dentro de la hoja.
+ */
+/* Contraseña: "Mostrar" en la misma celda de la rejilla que el campo (sin posicionamiento). */
+.ingreso .campo-contrasena__fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0;
+}
+.ingreso .campo-contrasena__fila > :first-child {
+  grid-area: 1 / 1 / 2 / 3;
+}
+/* Lugar para "Mostrar" solo cuando existe (con scripts). */
+html.js .ingreso .campo-contrasena__fila input {
+  padding-right: 7.5rem;
+}
+.ingreso .campo-contrasena__fila > [data-mostrar-contrasena] {
+  grid-area: 1 / 2 / 2 / 3;
+  min-height: calc(var(--spacing-control) - 2px); /* dentro del borde del campo */
+  margin: 1px;
+  padding-inline: 0.875rem;
+  border: 0;
+  border-left: 1px solid var(--q-border);
+  border-radius: 0 calc(var(--radius-control) - 1px) calc(var(--radius-control) - 1px) 0;
+  background: transparent;
+  color: var(--q-muted-foreground);
+  font-size: 0.875rem;
+}
+.ingreso .campo-contrasena__fila > [data-mostrar-contrasena]:hover {
+  background: var(--q-muted);
+  color: var(--q-foreground);
+}
+.ingreso .campo--error .campo-contrasena__fila > [data-mostrar-contrasena] {
+  min-height: calc(var(--spacing-control) - 4px);
+  margin: 2px;
+}
+.ingreso__alternativa[data-alternativa] {
+  margin-top: 0;
+  justify-content: flex-start;
+  text-align: left;
+}

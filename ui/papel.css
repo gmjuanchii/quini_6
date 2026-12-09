@@ -7,6 +7,7 @@
  * - Resultados: <html class="pagina-resultados"> (templates/resultados/*.html).
  * - Estadísticas (07/12/2026): un contenedor .pagina-estadisticas dentro de <main>; la raíz la toma
  *   con :has(), que no necesita scripts y sirve igual en Django y en Next.js (cuyo <html> es común).
+ * - Ingresar (09/12/2026): un contenedor .pagina-cuenta, igual que Estadísticas (ui/cuenta.css).
  * Si la paleta se adopta en todo el sitio, estos bloques reemplazan a los de ui/tokens.css.
  */
 @font-face {
@@ -18,7 +19,8 @@
 }
 
 :root.pagina-resultados,
-:root:has(.pagina-estadisticas) {
+:root:has(.pagina-estadisticas),
+:root:has(.pagina-cuenta) {
   --q-background: #eef0f5;
   --q-surface: #ffffff;
   --q-muted: #f4f5f9;
@@ -44,7 +46,8 @@
 }
 
 :root.pagina-resultados[data-theme="oscuro"],
-:root[data-theme="oscuro"]:has(.pagina-estadisticas) {
+:root[data-theme="oscuro"]:has(.pagina-estadisticas),
+:root[data-theme="oscuro"]:has(.pagina-cuenta) {
   --q-background: #06282e;
   --q-surface: #0d3a41;
   --q-muted: #093036;
@@ -76,7 +79,8 @@
 /* Tema oscuro del dispositivo: los mismos valores que el bloque anterior. */
 @media (prefers-color-scheme: dark) {
   :root.pagina-resultados:not([data-theme="claro"]),
-  :root:not([data-theme="claro"]):has(.pagina-estadisticas) {
+  :root:not([data-theme="claro"]):has(.pagina-estadisticas),
+  :root:not([data-theme="claro"]):has(.pagina-cuenta) {
     --q-background: #06282e;
     --q-surface: #0d3a41;
     --q-muted: #093036;

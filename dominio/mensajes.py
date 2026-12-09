@@ -1096,6 +1096,10 @@ MENSAJES: dict[str, str] = {
     "rot.est_frecuencia_periodo_uno": "({n} sorteo del {desde} al {hasta})",
     "rot.est_barra_consultar": "Consultar el {numero}: {frecuencia} apariciones",
     "rot.est_barra_consultar_uno": "Consultar el {numero}: {frecuencia} aparición",
+    # Rediseño de Ingresar (09/12/2026): bajada del talón ([005] § 14).
+    "cuenta.ingresar_bajada": (
+        "Para ver las jugadas guardadas y compararlas con los resultados oficiales."
+    ),
 }
 
 

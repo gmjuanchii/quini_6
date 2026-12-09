@@ -13,6 +13,7 @@
 @import "../ui/papel.css";
 @import "../ui/resultados.css";
 @import "../ui/estadisticas.css";
+@import "../ui/cuenta.css";
 
 @source "../templates";
 @source "../ui/variantes.json";

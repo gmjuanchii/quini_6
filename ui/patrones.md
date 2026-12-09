@@ -475,7 +475,9 @@ Rejilla de dos tarjetas iguales (RN-07: una opción es una entidad), cada una co
 
 ### 5.5 Ingresar y Crear cuenta
 
-Formulario centrado de una columna, correcto tal como está (auditoría § 4.10); solo toman los tokens y los enlaces alternativos de 44 px (AC-1.8).
+Formulario centrado de una columna (auditoría § 4.10), con los enlaces alternativos de 44 px (AC-1.8).
+
+**Ingresar** (rediseño del 09/12/2026, a pedido del responsable; `.interface-design/system.md`): **boleta con talón** sobre la paleta papel (`ui/cuenta.css`, `.pagina-cuenta`). El talón lleva el `h1`, una bajada (`cuenta.ingresar_bajada`) y una grilla decorativa de 46 casilleros con 6 resaltados (`aria-hidden`, sin números: RN-47); la hoja, separada por la perforación, tiene el formulario de 28 rem, "Mostrar" dentro del campo de contraseña y la alternativa "Crear cuenta" al pie, tras un filete. Desde 50 rem de ancho disponible, talón (20 rem) a la izquierda; más angosto, arriba. Crear cuenta sigue con la tarjeta de una columna.
 
 ---
 
