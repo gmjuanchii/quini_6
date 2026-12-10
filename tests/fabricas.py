@@ -24,6 +24,8 @@ from resultados.models import (
 
 TODAS = ORDEN_MODALIDADES
 CLAVE = "clave-segura-123"
+#: Contraseña que cumple los requisitos de una cuenta nueva (dominio/contrasena.py).
+CLAVE_NUEVA = "Quini-6-segura"
 FUENTE = ("Extracto oficial de prueba", date(2025, 1, 10))
 
 

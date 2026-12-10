@@ -12,7 +12,7 @@ from tests.contrato_mensajes import SECCIONES_005 as SECCIONES_DEL_CONTRATO
 
 
 def test_cada_seccion_del_contrato_tiene_claves():
-    """La lectura por sección encuentra las tablas de las §§ 2 a 14 (ninguna queda vacía)."""
+    """La lectura por sección encuentra las tablas de las §§ 2 a 15 (ninguna queda vacía)."""
     vacias = [n for n in SECCIONES_DEL_CONTRATO if not leer_seccion(CATALOGO_005, n)]
     assert not vacias, vacias
 

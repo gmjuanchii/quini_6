@@ -42,7 +42,11 @@ def test_eliminar_jugada(cliente_a, usuario_a):
 
 
 def test_crear_cuenta(client):
-    datos = {"email": "nueva@prueba.local", "password": "clave-segura-123"}
+    datos = {
+        "email": "nueva@prueba.local",
+        "password": "Clave-segura-123",
+        "password2": "Clave-segura-123",
+    }
     _dos_veces(client, "/registrarse/", datos)
     assert Usuario.objects.filter(email="nueva@prueba.local").count() == 1
 

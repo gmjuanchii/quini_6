@@ -459,6 +459,64 @@
 
   function fechas() { return window.quini6.fechas; }
 
+  /**
+   * Requisitos de la contraseña nueva: los mismos de dominio/contrasena.py (categorías Unicode,
+   * largo en caracteres). El servidor siempre los repite.
+   */
+  function requisitos(texto, largo) {
+    return {
+      largo: Array.from(texto).length >= largo,
+      mayuscula: /\p{Lu}/u.test(texto),
+      minuscula: /\p{Ll}/u.test(texto),
+      numero: /\p{Nd}/u.test(texto),
+      simbolo: /[\p{P}\p{S}]/u.test(texto),
+    };
+  }
+
+  /** Largo mínimo que declara la regla "contrasena_segura" del campo. */
+  function largoDe(campo) {
+    var regla = reglasDe(campo).filter(function (r) { return r.regla === "contrasena_segura"; })[0];
+    return regla ? regla.largo : 0;
+  }
+
+  /**
+   * Crear cuenta: marca la lista de requisitos mientras se escribe (data-cumple, en verde) y
+   * "Las contraseñas coinciden" bajo la repetida. Si el campo tiene error, los que faltan se ven en
+   * rojo (solo CSS, .campo--error).
+   */
+  function marcarRequisitos(campo) {
+    var lista = document.querySelector('[data-requisitos="' + campo.id + '"]');
+    if (!lista) return;
+    var cumplidos = requisitos(campo.value, largoDe(campo));
+    lista.querySelectorAll("[data-requisito]").forEach(function (item) {
+      var cumple = Boolean(cumplidos[item.getAttribute("data-requisito")]);
+      item.toggleAttribute("data-cumple", cumple);
+      var estado = item.querySelector("[data-estado]");
+      if (estado) estado.textContent = cumple ? lista.dataset.textoCumplido : lista.dataset.textoPendiente;
+    });
+  }
+
+  function marcarCoincidencia(formulario) {
+    if (!formulario) return;
+    formulario.querySelectorAll("[data-coincidencia]").forEach(function (aviso) {
+      var original = document.getElementById(aviso.getAttribute("data-coincidencia"));
+      var repetida = aviso.closest("[data-campo]").querySelector("input");
+      var coincide = Boolean(original && repetida && repetida.value && repetida.value === original.value);
+      if (coincide === aviso.hasAttribute("data-coincide")) return;
+      aviso.toggleAttribute("data-coincide", coincide);
+      aviso.textContent = coincide ? aviso.dataset.texto : "";
+      // Si ya mostraba "no coinciden", se corrige en el momento.
+      if (coincide && repetida.getAttribute("aria-invalid") === "true") validarCampo(repetida);
+    });
+  }
+
+  document.addEventListener("input", function (evento) {
+    var campo = evento.target;
+    if (!campo || campo.tagName !== "INPUT" || !campo.id) return;
+    marcarRequisitos(campo);
+    marcarCoincidencia(campo.form);
+  });
+
   /** Primer mensaje que corresponde al valor del campo, o "" si es válido. */
   function errorDe(campo) {
     var valor = (campo.value || "").trim();
@@ -486,6 +544,12 @@
         if (!/^\d{1,2}$/.test(valor) || +valor > 45) return regla.texto;
       } else if (regla.regla === "correo") {
         if (!CORREO.test(valor)) return regla.texto;
+      } else if (regla.regla === "contrasena_segura") {
+        var cumplidos = requisitos(campo.value, regla.largo);
+        for (var nombre in cumplidos) if (!cumplidos[nombre]) return regla.texto;
+      } else if (regla.regla === "igual_a") {
+        var original = document.getElementById(regla.campo);
+        if (original && original.value !== campo.value) return regla.texto;
       }
     }
     return "";

@@ -16,13 +16,10 @@ import { msg } from "@/lib/mensajes";
 
 import { ingresar } from "./acciones";
 import { Alternativa } from "./_componentes/alternativa";
+import { CASILLEROS } from "./_componentes/casilleros";
 import { FormularioCuenta } from "./_componentes/formulario-cuenta";
 
 export const metadata: Metadata = { title: msg("rot.ingresar") };
-
-/** Casilleros marcados del talón: los mismos que `CASILLEROS_TALON` de cuentas/views.py. */
-const MARCADOS = new Set([4, 11, 19, 26, 33, 41]);
-const CASILLEROS = Array.from({ length: 46 }, (_, i) => MARCADOS.has(i));
 
 function uno(valor: string | string[] | undefined): string {
   return (Array.isArray(valor) ? valor[0] : valor) ?? "";

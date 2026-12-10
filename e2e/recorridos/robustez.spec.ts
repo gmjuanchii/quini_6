@@ -79,7 +79,8 @@ test("un correo de 80 caracteres no desborda a 360 px (FR-030)", async ({ page }
   const correo = `${local}@e2e.local`.slice(0, 80);
   await page.goto("/registrarse/");
   await page.getByLabel("Correo electrónico").fill(correo);
-  await page.getByLabel("Contraseña", { exact: true }).fill("clave-segura-123");
+  await page.getByLabel("Contraseña", { exact: true }).fill("Clave-segura-123");
+  await page.getByLabel(msg("rot.repetir_contrasena")).fill("Clave-segura-123");
   await page.getByRole("button", { name: "Crear cuenta" }).click();
   await page.waitForURL(/\/mis-jugadas\//);
   await sinDesplazamientoHorizontal(page);

@@ -9,7 +9,8 @@
 #   4. Quita del entorno las variables QUINI6_* / E2E_* heredadas (p. ej. QUINI6_DB_SQLITE de una
 #      corrida E2E): manda el .env.
 #   5. Arranca una instancia de cada proceso y verifica: una sola raíz por proceso, todas creadas en
-#      esta ejecución, el puerto 8000 es de este runserver y el CSS servido es el del disco.
+#      esta ejecución, el puerto 8000 es de este runserver, el CSS servido es el del disco y la
+#      página pide app.css y ui.js con ?v= (si no, el navegador reusa una copia vieja con F5).
 #
 # Uso: powershell -NoProfile -ExecutionPolicy Bypass -File .claude/skills/ejecutar-local/ejecutar.ps1 [-Detener]
 param([switch]$Detener)
@@ -174,6 +175,12 @@ if ((Get-FileHash $cssServido).Hash -ne (Get-FileHash 'static\css\app.css').Hash
     $errores += 'El CSS servido no coincide con static/css/app.css.'
 }
 Remove-Item $cssServido -ErrorAction SilentlyContinue
+# Sin la versión en la dirección, F5 reusa un ui.js o app.css viejo de la caché (quini6/estaticos.py).
+foreach ($recurso in 'css/app.css', 'js/ui.js') {
+    if ($respuesta.Content -notmatch [regex]::Escape("/static/${recurso}?v=")) {
+        $errores += "La página pide /static/$recurso sin ?v=: el navegador podría usar una copia vieja (ver quini6/estaticos.py)."
+    }
+}
 
 if ($errores.Count) {
     Write-Host "`nFALLÓ la verificación:" -ForegroundColor Red

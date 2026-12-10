@@ -97,7 +97,7 @@ MENSAJES: dict[str, str] = {
     "cuenta.falta_contrasena": "Falta la contraseña",
     "cuenta.falta_correo": "Falta el correo electrónico",
     "cuenta.ingresando": "Ingresando…",
-    "cuenta.ir_a_ingreso": "¿Ya hay una cuenta? Ingresar",
+    "cuenta.ir_a_ingreso": "¿Ya tienes una cuenta? Ingresar",
     "cuenta.ir_a_registro": "¿Todavía sin cuenta? Crear cuenta",
     "cuenta.mostrar": "Mostrar",
     "cuenta.ocultar": "Ocultar",
@@ -1100,6 +1100,20 @@ MENSAJES: dict[str, str] = {
     "cuenta.ingresar_bajada": (
         "Para ver las jugadas guardadas y compararlas con los resultados oficiales."
     ),
+    # Rediseño de Crear cuenta (09/12/2026): contraseña repetida y requisitos ([005] § 15).
+    "rot.repetir_contrasena": "Repetir contraseña",
+    "cuenta.falta_repetir_contrasena": "Falta repetir la contraseña",
+    "cuenta.contrasenas_distintas": "Las contraseñas no coinciden",
+    "cuenta.contrasenas_coinciden": "Las contraseñas coinciden",
+    "cuenta.contrasena_insegura": "La contraseña no cumple todos los requisitos",
+    "cuenta.requisitos_titulo": "La contraseña necesita:",
+    "cuenta.requisito_largo": "Al menos 10 caracteres",
+    "cuenta.requisito_mayuscula": "Una letra mayúscula",
+    "cuenta.requisito_minuscula": "Una letra minúscula",
+    "cuenta.requisito_numero": "Un número",
+    "cuenta.requisito_simbolo": "Un símbolo, como ! ? # $ % o -",
+    "cuenta.requisito_cumplido": "(cumplido)",
+    "cuenta.requisito_pendiente": "(pendiente)",
 }
 
 

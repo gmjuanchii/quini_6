@@ -97,3 +97,45 @@ test("ir a 'Crear cuenta' y volver conservando el destino (AC-6.7)", async ({ pa
   await expect(page).toHaveURL(/\/ingresar\/\?next=/);
   await expect(contrasena(page)).toHaveAttribute("autocomplete", "current-password");
 });
+
+// Rediseño de Crear cuenta (09/12/2026): contraseña repetida y requisitos que se marcan al escribir.
+const repetida = (page) => page.getByLabel(msg("rot.repetir_contrasena"));
+const requisito = (page, clave) =>
+  page.locator("[data-requisito]").filter({ hasText: msg(clave) });
+
+test("Crear cuenta marca los requisitos mientras se escribe y pide repetir la contraseña", async ({ page }, info) => {
+  test.skip(info.project.name === "sin-scripts", "La lista se marca al escribir con scripts");
+  await page.goto("/registrarse/");
+  await expect(contrasena(page)).toHaveAttribute("aria-describedby", /id_password_requisitos/);
+  await expect(page.locator("[data-requisito][data-cumple]")).toHaveCount(0);
+  await contrasena(page).fill("quini6");
+  await expect(requisito(page, "cuenta.requisito_minuscula")).toHaveAttribute("data-cumple", "");
+  await expect(requisito(page, "cuenta.requisito_numero")).toHaveAttribute("data-cumple", "");
+  await expect(requisito(page, "cuenta.requisito_mayuscula")).not.toHaveAttribute("data-cumple", "");
+  await expect(requisito(page, "cuenta.requisito_mayuscula")).toContainText(msg("cuenta.requisito_pendiente"));
+  await correo(page).fill(`nueva-${Date.now()}@e2e.local`);
+  await repetida(page).fill("otra");
+  await page.getByRole("button", { name: "Crear cuenta" }).click();
+  await expect(page.getByText(msg("cuenta.contrasena_insegura"))).toBeVisible();
+  await expect(page.getByText(msg("cuenta.contrasenas_distintas"))).toBeVisible();
+  await contrasena(page).fill("Quini-6-segura");
+  await expect(page.locator("[data-requisito][data-cumple]")).toHaveCount(5);
+  await repetida(page).fill("Quini-6-segura");
+  await expect(page.getByText(msg("cuenta.contrasenas_coinciden"))).toBeVisible();
+  await sinDesplazamientoHorizontal(page);
+  await sinIncidenciasGraves(page);
+  await page.getByRole("button", { name: "Crear cuenta" }).click();
+  await page.waitForURL(/\/mis-jugadas\//);
+});
+
+test("Crear cuenta sin scripts: la lista muestra qué faltó en la contraseña rechazada", async ({ page }, info) => {
+  test.skip(info.project.name !== "sin-scripts", "Solo sin scripts");
+  await page.goto("/registrarse/");
+  await correo(page).fill(`nueva-${Date.now()}@e2e.local`);
+  await contrasena(page).fill("quini6");
+  await repetida(page).fill("quini6");
+  await page.getByRole("button", { name: "Crear cuenta" }).click();
+  await expect(page.getByText(msg("cuenta.contrasena_insegura"))).toBeVisible();
+  await expect(requisito(page, "cuenta.requisito_numero")).toHaveAttribute("data-cumple", "");
+  await expect(requisito(page, "cuenta.requisito_mayuscula")).toContainText(msg("cuenta.requisito_pendiente"));
+});

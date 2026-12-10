@@ -266,3 +266,24 @@ Agregada el 09/12/2026 a pedido del responsable del proyecto (rama `rediseno-ing
 | Clave | Antes | Texto |
 |-------|-------|-------|
 | `cuenta.ingresar_bajada` | — | Para ver las jugadas guardadas y compararlas con los resultados oficiales. ✓ |
+
+## 15. Crear cuenta: contraseña repetida y requisitos (rediseño del 09/12/2026)
+
+Agregadas el 09/12/2026 a pedido del responsable del proyecto (rama `rediseno-registrarse`): la contraseña se escribe dos veces y cumple cinco requisitos ([001] NFR-005 enmendado, `dominio/contrasena.py`), que se marcan mientras se escribe. Reemplazan a `cuenta.contrasena_corta` y `rot.contrasena_ayuda` en Crear cuenta (las claves siguen en el catálogo).
+
+| Clave | Antes | Texto |
+|-------|-------|-------|
+| `rot.repetir_contrasena` | — | Repetir contraseña ✓ |
+| `cuenta.falta_repetir_contrasena` | — | Falta repetir la contraseña ✓ |
+| `cuenta.contrasenas_distintas` | — | Las contraseñas no coinciden ✓ |
+| `cuenta.contrasenas_coinciden` | — | Las contraseñas coinciden ✓ (bajo la contraseña repetida, con scripts) |
+| `cuenta.contrasena_insegura` | — | La contraseña no cumple todos los requisitos ✓ |
+| `cuenta.requisitos_titulo` | — | La contraseña necesita: ✓ |
+| `cuenta.requisito_largo` | — | Al menos 10 caracteres ✓ |
+| `cuenta.requisito_mayuscula` | — | Una letra mayúscula ✓ |
+| `cuenta.requisito_minuscula` | — | Una letra minúscula ✓ |
+| `cuenta.requisito_numero` | — | Un número ✓ |
+| `cuenta.requisito_simbolo` | — | Un símbolo, como ! ? # $ % o - ✓ |
+| `cuenta.requisito_cumplido` | — | (cumplido) ✓ (solo para lectores de pantalla) |
+| `cuenta.requisito_pendiente` | — | (pendiente) ✓ (solo para lectores de pantalla) |
+| `cuenta.ir_a_ingreso` | ¿Ya hay una cuenta? Ingresar | ¿Ya tienes una cuenta? Ingresar ✓ (pedido del responsable, 09/12/2026) |

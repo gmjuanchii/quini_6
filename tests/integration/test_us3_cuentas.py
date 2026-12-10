@@ -8,13 +8,16 @@ from django.utils import timezone
 
 from cuentas.models import Usuario
 from dominio.mensajes import MENSAJES, mensaje
-from tests.fabricas import CLAVE, crear_usuario
+from tests.fabricas import CLAVE, CLAVE_NUEVA, crear_usuario
 
 pytestmark = pytest.mark.django_db
 
 # [003] D-01, contracts/mensajes.md § 2: textos neutros del catálogo (antes con voseo).
 CORREO_EXISTENTE = MENSAJES["cuenta.correo_existente"]
 CREDENCIALES = "Correo electrónico o contraseña incorrectos"
+
+#: Rediseño de Crear cuenta (09/12/2026): contraseña segura y repetida.
+NUEVA = {"password": CLAVE_NUEVA, "password2": CLAVE_NUEVA}
 
 
 def _ingresar(client, email, password=CLAVE, next_=None):
@@ -27,7 +30,7 @@ def _ingresar(client, email, password=CLAVE, next_=None):
 
 class TestRegistro:
     def test_ac_3_1_registro_valido(self, client):
-        r = client.post("/registrarse/", {"email": "  Nueva@Prueba.Local ", "password": "12345678"})
+        r = client.post("/registrarse/", {"email": "  Nueva@Prueba.Local ", **NUEVA})
         assert r.status_code == 302
         assert r["Location"] == "/mis-jugadas/"
         usuario = Usuario.objects.get()
@@ -37,19 +40,37 @@ class TestRegistro:
         assert r.status_code == 200
 
     def test_ac_3_2_correo_invalido(self, client):
-        r = client.post("/registrarse/", {"email": "no-es-correo", "password": "12345678"})
+        r = client.post("/registrarse/", {"email": "no-es-correo", **NUEVA})
         assert r.status_code == 200
         assert MENSAJES["cuenta.correo_invalido"] in r.content.decode()  # [003] D-01
         assert not Usuario.objects.exists()
 
-    def test_ac_3_2_contrasena_corta(self, client):
-        r = client.post("/registrarse/", {"email": "a@prueba.local", "password": "1234567"})
-        assert "La contraseña debe tener al menos 8 caracteres." in r.content.decode()
+    def test_ac_3_2_contrasena_sin_requisitos(self, client):
+        """Rediseño de Crear cuenta (09/12/2026): la lista marca qué faltó en la enviada."""
+        datos = {"email": "a@prueba.local", "password": "corta", "password2": "corta"}
+        contenido = client.post("/registrarse/", datos).content.decode()
+        assert MENSAJES["cuenta.contrasena_insegura"] in contenido
+        assert 'data-requisito="minuscula" data-cumple' in contenido
+        assert 'data-requisito="mayuscula">' in contenido
+        assert 'data-campo="password" x-data' in contenido and "campo--error" in contenido
         assert not Usuario.objects.exists()
+
+    def test_contrasena_repetida_distinta(self, client):
+        datos = {"email": "a@prueba.local", "password": CLAVE_NUEVA, "password2": "otra"}
+        contenido = client.post("/registrarse/", datos).content.decode()
+        assert MENSAJES["cuenta.contrasenas_distintas"] in contenido
+        assert not Usuario.objects.exists()
+
+    def test_la_lista_describe_el_campo_y_empieza_sin_marcar(self, client):
+        contenido = client.get("/registrarse/").content.decode()
+        assert 'aria-describedby="id_password_requisitos"' in contenido
+        assert 'id="id_password_requisitos"' in contenido
+        assert "data-cumple" not in contenido
+        assert contenido.count("data-hueco") == 6
 
     def test_ac_3_3_correo_existente(self, client):
         crear_usuario("beto@prueba.local")
-        r = client.post("/registrarse/", {"email": "BETO@prueba.local", "password": "12345678"})
+        r = client.post("/registrarse/", {"email": "BETO@prueba.local", **NUEVA})
         contenido = r.content.decode()
         assert CORREO_EXISTENTE in contenido
         assert 'href="/ingresar/' in contenido
@@ -128,9 +149,7 @@ class TestIngreso:
         assert 'value="/mis-jugadas/nueva/?concurso=9001"' in contenido
         r = client.get("/registrarse/", {"next": destino})
         assert 'href="/ingresar/?next=/mis-jugadas/nueva/%3Fconcurso%3D9001"' in r.content.decode()
-        r = client.post(
-            "/registrarse/", {"email": "n@prueba.local", "password": "12345678", "next": destino}
-        )
+        r = client.post("/registrarse/", {"email": "n@prueba.local", **NUEVA, "next": destino})
         assert r["Location"] == destino
 
     def test_ac_3_10_sesion_vencida(self, client):

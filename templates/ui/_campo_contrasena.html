@@ -1,6 +1,7 @@
 {% load formularios ui %}{% comment %}
 PasswordField ([003] contracts/componentes.md, AC-6.2): campo de contraseña con "Mostrar"/"Ocultar"
 (aria-pressed) y anuncio del cambio en una región aria-live. Sin scripts, sin botón (siempre oculta).
+Opcional de Crear cuenta: ``coincide_con`` (id del campo que se repite: "Las contraseñas coinciden").
 {% endcomment %}<div class="campo flex flex-col gap-1.5{% if campo.errors %} campo--error{% endif %}" data-campo="{{ campo.html_name }}" x-data="campoContrasena">
   <label for="{{ campo.id_for_label }}" class="font-medium">{{ campo.label }}</label>
   {% if campo.help_text %}<p class="ayuda text-sm text-muted-foreground" id="{{ campo.auto_id }}_ayuda">{{ campo.help_text }}</p>{% endif %}
@@ -10,4 +11,6 @@ PasswordField ([003] contracts/componentes.md, AC-6.2): campo de contraseña con
   </div>
   <p class="visualmente-oculto" aria-live="polite" x-text="anuncio"></p>
   <p class="error flex items-start gap-1.5 text-sm font-medium text-danger-text" id="{{ campo.auto_id }}_error"{% if not campo.errors %} hidden{% endif %}>{% icono "circle-x" clase="mt-0.5 size-4 shrink-0" %}<span data-texto-error>{{ campo.errors|join:" " }}</span></p>
+  {# Crear cuenta: "Las contraseñas coinciden", solo con scripts (static/js/ui.js). #}
+  {% if coincide_con %}<p class="coincidencia" data-coincidencia="{{ coincide_con }}" data-texto="{% msg 'cuenta.contrasenas_coinciden' %}" aria-live="polite"></p>{% endif %}
 </div>

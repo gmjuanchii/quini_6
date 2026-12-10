@@ -46,7 +46,12 @@ def consultar_sesion(request):
 
 _CLAVE_DE_TEXTO = {texto: clave for clave, texto in MENSAJES.items()}
 #: Campo de la API ← campo de los formularios de Django.
-_CAMPOS = {"email": "correo", "password": "contrasena", "__all__": ""}
+_CAMPOS = {
+    "email": "correo",
+    "password": "contrasena",
+    "password2": "contrasena_repetida",
+    "__all__": "",
+}
 
 
 class Reanudar(Schema):
@@ -67,7 +72,8 @@ class Ingreso(Schema):
 class NuevaCuenta(Schema):
     correo: str = ""
     contrasena: str = ""
-    contrasena_repetida: str | None = None  # el formulario de [001] no la pide: se ignora
+    #: Rediseño de Crear cuenta (09/12/2026): obligatoria; sin ella, "Falta repetir la contraseña".
+    contrasena_repetida: str | None = None
 
 
 def _datos_sesion(request) -> dict:
@@ -93,10 +99,12 @@ def _invalido(form) -> ProblemaAPI:
     return ProblemaAPI(422, "api.detalle_validacion", tipo="validacion", errores=errores)
 
 
-def _formulario(form_clase, correo: str, contrasena: str):
+def _formulario(form_clase, correo: str, contrasena: str, repetida: str | None = None):
     datos = QueryDict(mutable=True)
     datos["email"] = correo
     datos["password"] = contrasena
+    if repetida is not None:
+        datos["password2"] = repetida
     return form_clase(datos)
 
 
@@ -136,7 +144,7 @@ def crear_cuenta(request, datos: NuevaCuenta):
     clave, anterior = idempotencia.anterior_api(request, "cuenta.crear")
     if anterior is not None and request.user.is_authenticated:
         return Status(201, _datos_sesion(request))
-    form = _formulario(RegistroForm, datos.correo, datos.contrasena)
+    form = _formulario(RegistroForm, datos.correo, datos.contrasena, datos.contrasena_repetida)
     if not form.is_valid():
         raise _invalido(form)
     resultado = servicios.registrar(form.cleaned_data["email"], form.cleaned_data["password"])

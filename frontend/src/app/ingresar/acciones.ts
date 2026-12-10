@@ -10,10 +10,13 @@ import { redirect } from "next/navigation";
 
 import { apiServidor } from "@/api/servidor";
 import type { EstadoFormulario } from "@/lib/acciones-estado";
+import { evaluar, type Requisito } from "@/lib/contrasena";
 
 export type EstadoCuenta = EstadoFormulario & {
   /** [003] R-12, AC-14.4: tras ingresar, el formulario que quedó pendiente (sin enviarlo). */
   reanudar?: { ruta: string; pendiente: string };
+  /** Crear cuenta: si Django rechazó la contraseña, qué requisitos cumplía (sin scripts). */
+  requisitos?: Record<Requisito, boolean>;
 };
 
 const DESTINO_PREDETERMINADO = "/mis-jugadas/";
@@ -58,7 +61,11 @@ export async function crearCuenta(_anterior: EstadoCuenta, datos: FormData): Pro
   const api = await apiServidor();
   const clave = texto(datos, "clave_idempotencia");
   const { error, response } = await api.POST("/api/v1/cuentas/", {
-    body: { correo: texto(datos, "email"), contrasena: texto(datos, "password") },
+    body: {
+      correo: texto(datos, "email"),
+      contrasena: texto(datos, "password"),
+      contrasena_repetida: texto(datos, "password2"),
+    },
     headers: clave ? { "Idempotency-Key": clave } : {},
   });
   if (!response.ok) {
@@ -67,7 +74,9 @@ export async function crearCuenta(_anterior: EstadoCuenta, datos: FormData): Pro
     const existente =
       problema.errores?.length === 1 && problema.detail === problema.errores[0]?.mensaje;
     const estado = existente ? { errores: {}, general: problema.detail } : errores(problema);
-    return { ...estado, valores: { email: texto(datos, "email") } };
+    // Como la plantilla de Django: la lista muestra qué faltó en la contraseña rechazada.
+    const requisitos = estado.errores.contrasena ? evaluar(texto(datos, "password")) : undefined;
+    return { ...estado, requisitos, valores: { email: texto(datos, "email") } };
   }
   revalidatePath("/", "layout");
   redirect(destinoSeguro(datos.get("next")));

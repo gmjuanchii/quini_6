@@ -1,5 +1,5 @@
 /**
- * "¿Todavía sin cuenta? Crear cuenta" / "¿Ya hay una cuenta? Ingresar" ([003] AC-6.7): el mismo
+ * "¿Todavía sin cuenta? Crear cuenta" / "¿Ya tienes una cuenta? Ingresar" ([003] AC-6.7): el mismo
  * marcado que `templates/cuentas/_alternativa.html` (pregunta y acción separadas del texto del
  * catálogo, como el filtro `pregunta_y_accion`).
  */

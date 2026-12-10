@@ -1,0 +1,13 @@
+{% load ui %}{% comment %}
+Requisitos de la contraseña nueva (rediseño de Crear cuenta, 09/12/2026; dominio/contrasena.py).
+Va debajo de "Repetir contraseña" y describe la primera contraseña (aria-describedby). Cada requisito es un casillero que se marca en verde con su
+tilde cuando se cumple (data-cumple); si la contraseña tiene error, los que faltan se ven en rojo con una
+cruz. El estado también se lee como texto ("(cumplido)" / "(pendiente)"), nunca solo por el color.
+Con scripts, static/js/ui.js lo actualiza mientras se escribe; sin scripts, lo marca el servidor con
+la contraseña rechazada. Mismo marcado que frontend/src/components/requisitos-contrasena.tsx.
+{% endcomment %}{% msg "cuenta.requisito_cumplido" as cumplido %}{% msg "cuenta.requisito_pendiente" as pendiente %}<div class="requisitos" id="{{ campo.auto_id }}_requisitos" data-requisitos="{{ campo.auto_id }}" data-texto-cumplido="{{ cumplido }}" data-texto-pendiente="{{ pendiente }}">
+  <p class="requisitos__titulo">{% msg "cuenta.requisitos_titulo" %}</p>
+  <ul class="requisitos__lista">{% for r in requisitos %}
+    <li class="requisito" data-requisito="{{ r.nombre }}"{% if r.cumple %} data-cumple{% endif %}><span class="requisito__casilla" aria-hidden="true"></span><span>{{ r.texto }} <span class="visualmente-oculto" data-estado>{% if r.cumple %}{{ cumplido }}{% else %}{{ pendiente }}{% endif %}</span></span></li>{% endfor %}
+  </ul>
+</div>

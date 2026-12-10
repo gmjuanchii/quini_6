@@ -84,11 +84,12 @@ def test_next_externo(client, externo):
 
 
 def test_contrasenas_hasheadas(client):
-    client.post("/registrarse/", {"email": "n@prueba.local", "password": "secreta-123"})
+    datos = {"email": "n@prueba.local", "password": "Secreta-123", "password2": "Secreta-123"}
+    client.post("/registrarse/", datos)
     usuario = Usuario.objects.get()
-    assert usuario.password != "secreta-123"
+    assert usuario.password != "Secreta-123"
     assert usuario.password.startswith(("pbkdf2_", "argon2", "bcrypt", "scrypt"))
-    assert usuario.check_password("secreta-123")
+    assert usuario.check_password("Secreta-123")
 
 
 def test_error_500_sin_detalles(client, settings, monkeypatch):
