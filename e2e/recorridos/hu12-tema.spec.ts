@@ -9,6 +9,13 @@ const fondo = (page: Page) =>
   page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 const tema = (page: Page) => page.locator("html").getAttribute("data-theme");
 
+/** El selector está en el panel de "Menú" (ui/patrones.md § 4.2): con scripts hay que abrirlo; sin
+ * scripts el botón no está y el panel ya se ve. */
+async function abrirMenu(page: Page) {
+  const menu = page.getByRole("button", { name: msg("nav.menu") });
+  if (await menu.isVisible()) await menu.click();
+}
+
 test("sin cookie, el tema sigue al dispositivo (AC-12.1)", async ({ page }, info) => {
   await page.goto("/resultados/");
   expect(await tema(page)).toBeNull();
@@ -18,6 +25,7 @@ test("sin cookie, el tema sigue al dispositivo (AC-12.1)", async ({ page }, info
   // Resultados y Estadísticas (prototipo/interface-design) usan la paleta de ui/papel.css: papel
   // (#eef0f5) y petróleo (#06282e).
   expect(await fondo(page)).toBe(oscuro ? "rgb(6, 40, 46)" : "rgb(238, 240, 245)");
+  await abrirMenu(page);
   await expect(page.getByRole("radio", { name: msg("tema.dispositivo") })).toBeChecked();
 });
 
@@ -25,6 +33,7 @@ test("elegir 'Claro' cambia al instante sin perder lo escrito y se conserva (AC-
   test.skip(info.project.name === "sin-scripts", "Con scripts");
   await page.goto("/estadisticas/");
   await page.getByLabel("Número", { exact: true }).fill("14");
+  await abrirMenu(page);
   await page.getByRole("radio", { name: msg("tema.oscuro") }).check();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "oscuro");
   expect(await fondo(page)).toBe("rgb(6, 40, 46)"); // petróleo de ui/papel.css
@@ -34,6 +43,7 @@ test("elegir 'Claro' cambia al instante sin perder lo escrito y se conserva (AC-
   await expect(page.getByRole("button", { name: msg("tema.guardar") })).toBeHidden();
   await page.goto("/resultados/");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "claro");
+  await abrirMenu(page);
   await page.getByRole("radio", { name: msg("tema.dispositivo") }).check();
   expect(await tema(page)).toBeNull();
   await page.reload();

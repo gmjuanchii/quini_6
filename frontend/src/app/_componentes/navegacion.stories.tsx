@@ -8,7 +8,11 @@ import { ThemeSelect } from "./theme-select";
 const meta = {
   title: "Estructura/NavBar",
   component: NavBar,
-  args: { sesion: { correo: null, es_administrador: false, vence_en: null }, ruta: "/resultados/" },
+  args: {
+    sesion: { correo: null, es_administrador: false, vence_en: null },
+    ruta: "/resultados/",
+    tema: "dispositivo",
+  },
 } satisfies Meta<typeof NavBar>;
 export default meta;
 type Historia = StoryObj<typeof meta>;

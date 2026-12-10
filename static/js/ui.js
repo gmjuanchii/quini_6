@@ -645,7 +645,8 @@
 })();
 
 /* ---------------------------------------------------------------------------------------------
- * [003] HU-05: menú "Menú" de pantallas chicas (AC-5.4) y menú de cuenta (AC-5.3).
+ * [003] HU-05: botón "Menú" (AC-5.4; desde el 09/12/2026 en todos los anchos, con el tema y la
+ * ayuda, ui/patrones.md § 4.2) y menú de cuenta (AC-5.3).
  * ------------------------------------------------------------------------------------------- */
 (function () {
   "use strict";

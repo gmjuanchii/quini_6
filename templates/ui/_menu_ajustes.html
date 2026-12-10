@@ -1,0 +1,15 @@
+{% load ui %}{% comment %}
+Panel del botón "Menú" (ui/patrones.md § 4.2, 09/12/2026): selector de tema y ayuda con preguntas
+frecuentes. Con scripts se despliega con "Menú" (flotante desde 1024 px); sin scripts queda visible al
+final del encabezado. Mismo marcado que frontend/src/app/_componentes/menu-ajustes.tsx.
+{% endcomment %}<div class="menu-ajustes__caja">
+  {% include "ui/_selector_tema.html" %}
+  <section class="ayuda-q" aria-labelledby="ayuda-titulo">
+    <p id="ayuda-titulo" class="ayuda-q__titulo">{% msg "ayuda.titulo" %}</p>
+    <details><summary>{% msg "ayuda.que_es" %}{% icono "chevron-down" clase="size-4 shrink-0" %}</summary><p>{% msg "ayuda.que_es_texto" %}</p></details>
+    <details><summary>{% msg "ayuda.sorteo" %}{% icono "chevron-down" clase="size-4 shrink-0" %}</summary><p>{% msg "ayuda.sorteo_texto" %}</p></details>
+    <details><summary>{% msg "ayuda.estadisticas" %}{% icono "chevron-down" clase="size-4 shrink-0" %}</summary><p>{% msg "ayuda.estadisticas_texto" %}</p></details>
+    <details><summary>{% msg "ayuda.cuenta" %}{% icono "chevron-down" clase="size-4 shrink-0" %}</summary><p>{% msg "ayuda.cuenta_texto" %}</p></details>
+    <details><summary>{% msg "ayuda.fuente" %}{% icono "chevron-down" clase="size-4 shrink-0" %}</summary><p>{% msg "ayuda.fuente_texto" %}</p></details>
+  </section>
+</div>

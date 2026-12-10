@@ -44,7 +44,10 @@ test("una sola sesión para Django y Next.js; salir alcanza a ambas (AC-14.1, AC
   // Salir desde Next.js (formulario POST que atiende Django) cierra la sesión en ambas.
   await irA(page, EXTRACCIONES, "next");
   if (info.project.name !== "sin-scripts") {
-    if (await page.locator("[data-boton-menu]").isVisible()) await page.locator("[data-boton-menu]").click();
+    // "Menú" se ve en todos los anchos: solo hace falta abrirlo si las secciones están plegadas.
+    if (await page.getByRole("navigation", { name: "Navegación principal" }).isHidden()) {
+      await page.locator("[data-boton-menu]").click();
+    }
     await page.getByRole("button", { name: msg("nav.cuenta", { correo: correo! }) }).click();
   }
   await page.getByRole("button", { name: msg("nav.salir") }).click();

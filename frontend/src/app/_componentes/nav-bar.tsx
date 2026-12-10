@@ -8,8 +8,10 @@ import { boton } from "@/components/ui/variantes";
 import type { ClaveMensaje } from "@/lib/mensajes";
 import { msg } from "@/lib/mensajes";
 import type { Sesion } from "@/lib/sesion";
+import type { Tema } from "@/lib/tema";
 
 import { AccountMenu } from "./account-menu";
+import { MenuAjustes } from "./menu-ajustes";
 import { NavegacionMovil } from "./navegacion-movil";
 
 type Seccion = { href: string; clave: ClaveMensaje; activa: (ruta: string) => boolean };
@@ -39,7 +41,7 @@ const ADMINISTRACION: Seccion[] = [
 export const CLASE_ENLACE =
   "flex min-h-control min-w-control items-center rounded-full border border-transparent px-3 font-medium whitespace-nowrap text-foreground no-underline transition-colors hover:bg-muted active:bg-border aria-[current=page]:border-border-input aria-[current=page]:bg-muted";
 
-export function NavBar({ sesion, ruta }: { sesion: Sesion; ruta: string }) {
+export function NavBar({ sesion, ruta, tema }: { sesion: Sesion; ruta: string; tema: Tema }) {
   const secciones = [
     ...PUBLICAS,
     ...(sesion.correo ? REGISTRADAS : []),
@@ -53,6 +55,7 @@ export function NavBar({ sesion, ruta }: { sesion: Sesion; ruta: string }) {
         logotipo={<EnlaceInicio />}
         textoMenu={msg("nav.menu")}
         etiquetaNavegacion={msg("nav.principal")}
+        ajustes={<MenuAjustes tema={tema} ruta={ruta} />}
       >
         <ul
           data-secciones=""

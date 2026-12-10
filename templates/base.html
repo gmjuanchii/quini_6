@@ -22,13 +22,15 @@
 </head>
 <body>
   <a class="saltar" href="#contenido">{% msg "nav.saltar" %}</a>
-  {# [003] NavBar (contracts/componentes.md; AC-5.1 a AC-5.5, AC-5.7, FR-014 a FR-018). #}
+  {% comment %}[003] NavBar (contracts/componentes.md; AC-5.1 a AC-5.5, AC-5.7, FR-014 a FR-018). "Menú"
+  se ve en todos los anchos (ui/patrones.md § 4.2, 09/12/2026): por debajo de 1024 px despliega las
+  secciones, la cuenta, el tema y la ayuda; desde 1024 px, solo el panel de tema y ayuda. En el teléfono,
+  "order" lleva las secciones y el panel debajo del botón.{% endcomment %}
   <header class="encabezado-q border-b border-border bg-background">
-    <div class="contenedor flex min-h-16 flex-wrap items-center gap-x-6 gap-y-2 py-2" x-data="navegacion" @keydown.escape="cerrar(true)">
+    <div class="contenedor relative flex min-h-16 flex-wrap items-center gap-x-6 gap-y-2 py-2" x-data="navegacion" @keydown.escape="cerrar(true)" @click.outside="cerrar(false)">
       {# [005] AC-1.9, FR-007: el nombre del enlace es el texto visible ("QUINI_6"); el isotipo "Q6" queda oculto para los lectores y la marca no se traduce. #}
       <a href="/" translate="no" class="flex min-h-control items-center rounded-control text-primary no-underline">{% msg "nav.logotipo" as t_logotipo %}{% marca "logotipo" clase="h-8 w-auto" nombre_accesible=t_logotipo %}</a>
-      <button data-variante="secundario" type="button" data-boton-menu class="nav-q__boton {% clases 'boton' variante='secundario' extra='ml-auto lg:hidden' %}" aria-controls="nav-principal" aria-expanded="false" :aria-expanded="abierto ? 'true' : 'false'" x-ref="boton" @click="alternar()"><span x-show="!abierto">{% icono "menu" %}</span><span x-show="abierto" x-cloak>{% icono "x" %}</span><span>{% msg "nav.menu" %}</span></button>
-      <nav id="nav-principal" aria-label="{% msg 'nav.principal' %}" class="nav-q w-full lg:flex lg:w-auto lg:flex-1 lg:flex-wrap lg:items-center lg:gap-6" :class="{ 'abierta': abierto }">
+      <nav id="nav-principal" aria-label="{% msg 'nav.principal' %}" class="nav-q order-1 w-full lg:order-none lg:flex lg:w-auto lg:flex-1 lg:flex-wrap lg:items-center lg:gap-6" :class="{ 'abierta': abierto }">
         <ul data-secciones class="flex flex-col gap-1 py-2 lg:flex-row lg:flex-wrap lg:py-0" role="list">
           {% with clase_enlace="flex min-h-control min-w-control items-center rounded-full border border-transparent px-3 font-medium whitespace-nowrap text-foreground no-underline transition-colors hover:bg-muted active:bg-border aria-[current=page]:border-border-input aria-[current=page]:bg-muted" %}
           <li><a href="/resultados/" class="{{ clase_enlace }}"{% if seccion_activa == "resultados" %} aria-current="page"{% endif %}>{% msg "nav.resultados" %}</a></li>
@@ -48,6 +50,10 @@
           {% endif %}
         </div>
       </nav>
+      <button data-variante="secundario" type="button" data-boton-menu class="nav-q__boton solo-con-scripts {% clases 'boton' variante='secundario' extra='ml-auto lg:ml-0' %}" aria-controls="nav-principal menu-ajustes" aria-expanded="false" :aria-expanded="abierto ? 'true' : 'false'" x-ref="boton" @click="alternar()"><span x-show="!abierto">{% icono "menu" %}</span><span x-show="abierto" x-cloak>{% icono "x" %}</span><span>{% msg "nav.menu" %}</span></button>
+      <div id="menu-ajustes" class="menu-ajustes order-2 lg:order-none" :data-abierto="abierto">
+        {% include "ui/_menu_ajustes.html" %}
+      </div>
     </div>
   </header>
 
@@ -69,11 +75,10 @@
   <template id="plantilla-no-avanza">{% msg "form.no_avanza" n="{n}" as texto_no_avanza %}{% include "ui/_aviso.html" with variante="danger" rol="alert" texto=texto_no_avanza %}</template>
   {# [005] AC-1.4: con un solo campo con error, el texto en singular. #}<template id="plantilla-no-avanza-uno">{% msg "form.no_avanza_uno" as texto_no_avanza_uno %}{% include "ui/_aviso.html" with variante="danger" rol="alert" texto=texto_no_avanza_uno %}</template>
 
-  {# [003] AC-10.2: pie legal con contraste ≥ 4,5:1 y 14 px (texto secundario), en ambos temas. #}
+  {# [003] AC-10.2: pie legal con contraste ≥ 4,5:1 y 14 px (texto secundario), en ambos temas. El selector de tema pasó al menú del encabezado (09/12/2026). #}
   <footer class="mt-12 border-t border-border bg-surface">
     <div class="contenedor flex flex-col gap-4 py-6">
       <p class="m-0 text-sm text-muted-foreground" data-pie-legal>{% msg "pie.legal" %}</p>
-      {% include "ui/_selector_tema.html" %}
     </div>
   </footer>
   <script>

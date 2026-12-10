@@ -63,7 +63,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
       </head>
       <body>
         <SkipLink />
-        <NavBar sesion={sesion} ruta={ruta} />
+        <NavBar sesion={sesion} ruta={ruta} tema={tema} />
         <main id="contenido" className="contenedor principal" tabIndex={-1}>
           {/* [005] AC-2.8, R-23: "Cargando…" solo al pasar de una pantalla a otra con scripts; no
               envuelve el contenido (la carga inicial y sin scripts llegan completas). */}
@@ -73,7 +73,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
           <Avisos avisos={avisos} />
           {children}
         </main>
-        <Pie tema={tema} ruta={ruta} />
+        <Pie />
         <Toaster etiquetaRegion={msg("aviso.region")} />
         <Suspense fallback={null}>
           <AvisosAlNavegar />

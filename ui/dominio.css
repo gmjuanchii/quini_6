@@ -731,3 +731,86 @@
     transform: translateY(0.5rem);
   }
 }
+
+/*
+ * Menú del encabezado (ui/patrones.md § 4.2, 09/12/2026): panel de tema y ayuda que despliega "Menú"
+ * en todos los anchos. Sin scripts queda visible al final del encabezado (NFR-007); con scripts se
+ * abre con el botón y, desde 1024 px, flota bajo el encabezado, alineado a la derecha. Lo usan
+ * templates/ui/_menu_ajustes.html (data-abierto con Alpine) y menu-ajustes.tsx (data-abierto).
+ */
+@layer components {
+  .menu-ajustes {
+    width: 100%;
+  }
+  html.js .menu-ajustes:not([data-abierto]) {
+    display: none;
+  }
+  .menu-ajustes__caja {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    border-top: 1px solid var(--color-border);
+    padding-block: 0.75rem;
+  }
+  @media (min-width: 1024px) {
+    html.js .menu-ajustes {
+      position: absolute;
+      top: 100%;
+      right: 0;
+      z-index: 40;
+      width: min(24rem, 100%);
+      padding-top: 0.25rem;
+    }
+    html.js .menu-ajustes__caja {
+      max-height: calc(100dvh - 6rem);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-control);
+      background: var(--color-surface);
+      padding: 0.75rem;
+      box-shadow: var(--shadow-2);
+    }
+  }
+
+  /* Ayuda: preguntas frecuentes plegadas (<details> nativo, funciona sin scripts). */
+  .ayuda-q {
+    display: flex;
+    flex-direction: column;
+  }
+  .ayuda-q__titulo {
+    margin: 0 0 0.25rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  .ayuda-q summary {
+    display: flex;
+    min-height: var(--spacing-control);
+    cursor: pointer;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    border-radius: var(--radius-control);
+    padding-inline: 0.5rem;
+    font-size: 0.875rem;
+    list-style: none;
+  }
+  .ayuda-q summary::-webkit-details-marker {
+    display: none;
+  }
+  .ayuda-q summary:hover {
+    background: var(--color-muted);
+  }
+  .ayuda-q summary > svg {
+    transition: rotate var(--duration-fast) var(--ease-standard);
+  }
+  .ayuda-q details[open] > summary > svg {
+    rotate: 180deg;
+  }
+  .ayuda-q details > p {
+    margin: 0;
+    padding: 0.25rem 0.5rem 0.5rem;
+    font-size: 0.875rem;
+    color: var(--color-muted-foreground);
+  }
+}
