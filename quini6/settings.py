@@ -147,7 +147,9 @@ LOGIN_URL = "/ingresar/"
 AUTH_PASSWORD_VALIDATORS = [
     {
         "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
-        "OPTIONS": {"min_length": 8},
+        # [001] NFR-005, enmienda del 09/12/2026: las cuentas nuevas, además, cumplen los requisitos
+        # de dominio/contrasena.py (RegistroForm).
+        "OPTIONS": {"min_length": 10},
     },
 ]
 
@@ -189,7 +191,7 @@ STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {
         "BACKEND": (
-            "django.contrib.staticfiles.storage.StaticFilesStorage"
+            "quini6.estaticos.EstaticosConVersion"  # ?v= para que F5 no reuse un ui.js viejo
             if DEBUG
             else "whitenoise.storage.CompressedManifestStaticFilesStorage"
         )

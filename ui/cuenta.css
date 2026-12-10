@@ -235,3 +235,223 @@ html.js .ingreso .campo-contrasena__fila input {
   justify-content: flex-start;
   text-align: left;
 }
+
+/*
+ * Crear cuenta (rediseño 09/12/2026): la misma boleta, con la contraseña repetida y sus requisitos.
+ * Mismo marcado en templates/cuentas/registrarse.html y frontend/src/app/registrarse/page.tsx.
+ *
+ * Firma — "completar la boleta": la grilla del talón trae 6 huecos (casilleros con borde, sin
+ * llenar) y cada requisito que se cumple marca uno con el resaltador: 5 requisitos de la lista y
+ * la contraseña repetida que coincide. Es decorativa (aria-hidden) y se calcula solo con CSS
+ * (:has() y :nth-child(… of …) sobre la lista), igual en Django y en Next.js. El estado legible
+ * está en la lista, en verde con su tilde y como texto ("(cumplido)").
+ */
+:root:has(.pagina-cuenta) {
+  --hueco-talon: rgb(255 255 255 / 0.62);
+  --sobre-exito: #ffffff;
+}
+:root[data-theme="oscuro"]:has(.pagina-cuenta) {
+  --hueco-talon: rgb(234 250 248 / 0.5);
+  --sobre-exito: #06282e;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="claro"]):has(.pagina-cuenta) {
+    --hueco-talon: rgb(234 250 248 / 0.5);
+    --sobre-exito: #06282e;
+  }
+}
+
+@layer components {
+  /* Huecos de la grilla: casilleros por marcar (borde interior, sin relleno). */
+  .ingreso__grilla > [data-hueco] {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--hueco-talon);
+    transition:
+      background-color 160ms cubic-bezier(0.23, 1, 0.32, 1),
+      box-shadow 160ms cubic-bezier(0.23, 1, 0.32, 1),
+      transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  /* Lista de requisitos: un bloque tonal debajo de las dos contraseñas, sin borde. */
+  .requisitos {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.75rem 0.875rem 0.875rem;
+    border-radius: 0.5rem;
+    background: var(--q-muted);
+  }
+  .requisitos__titulo {
+    margin: 0;
+    color: var(--q-muted-foreground);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+  .requisitos__lista {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.375rem 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .requisito,
+  .coincidencia {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    margin: 0;
+    color: var(--q-muted-foreground);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    transition: color 160ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  @container (min-width: 20rem) {
+    .requisitos__lista {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .requisito[data-requisito="simbolo"] {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /* El casillero de cada requisito: vacío, con tilde (cumplido) o con cruz (falta, con el campo en error). */
+  .requisito__casilla,
+  .coincidencia::before {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    margin-top: 0.125rem;
+    border-radius: 3px;
+    background: var(--q-surface);
+    box-shadow: inset 0 0 0 1.5px var(--q-border-input);
+    transition:
+      background-color 160ms cubic-bezier(0.23, 1, 0.32, 1),
+      box-shadow 160ms cubic-bezier(0.23, 1, 0.32, 1),
+      transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .requisito__casilla {
+    position: relative;
+  }
+  /* Tilde: un ángulo de dos bordes girado. */
+  .requisito__casilla::after,
+  .coincidencia::after {
+    content: "";
+    position: absolute;
+    width: 0.3125rem;
+    height: 0.5625rem;
+    border: solid var(--sobre-exito);
+    border-width: 0 2px 2px 0;
+    opacity: 0;
+    transform: rotate(45deg) scale(0.6);
+    transition:
+      opacity 120ms cubic-bezier(0.23, 1, 0.32, 1),
+      transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .requisito__casilla::after {
+    top: 0.125rem;
+    left: 0.34375rem;
+  }
+
+  .requisito[data-cumple] {
+    color: var(--q-success-text);
+    font-weight: 500;
+  }
+  .requisito[data-cumple] .requisito__casilla,
+  .coincidencia[data-coincide]::before {
+    background: var(--q-success-icon);
+    box-shadow: none;
+  }
+  .requisito[data-cumple] .requisito__casilla::after,
+  .coincidencia[data-coincide]::after {
+    opacity: 1;
+    transform: rotate(45deg) scale(1);
+  }
+
+  /* Con la contraseña en error (la lista va fuera de su campo, debajo de la repetida), lo que
+     falta: borde y cruz en rojo, y el texto también. */
+  form:has([data-campo="password"].campo--error) .requisito:not([data-cumple]) {
+    color: var(--q-danger-text);
+    font-weight: 500;
+  }
+  form:has([data-campo="password"].campo--error) .requisito:not([data-cumple]) .requisito__casilla {
+    box-shadow: inset 0 0 0 1.5px var(--q-danger-icon);
+  }
+  form:has([data-campo="password"].campo--error) .requisito:not([data-cumple]) .requisito__casilla::after {
+    top: 0.1875rem;
+    left: 0.4375rem;
+    width: 0;
+    height: 0.625rem;
+    border-width: 0 0 0 2px;
+    border-color: var(--q-danger-icon);
+    opacity: 1;
+    transform: rotate(45deg);
+    box-shadow: none;
+  }
+  form:has([data-campo="password"].campo--error) .requisito:not([data-cumple]) .requisito__casilla::before {
+    content: "";
+    position: absolute;
+    top: 0.1875rem;
+    left: 0.4375rem;
+    height: 0.625rem;
+    border-left: 2px solid var(--q-danger-icon);
+    transform: rotate(-45deg);
+  }
+
+  /* "Las contraseñas coinciden": vacío (sin alto) hasta que coinciden. */
+  .coincidencia:empty {
+    display: block;
+    min-height: 0;
+  }
+  .coincidencia:empty::before,
+  .coincidencia:empty::after {
+    content: none;
+  }
+  .coincidencia[data-coincide] {
+    color: var(--q-success-text);
+    font-weight: 500;
+  }
+  .coincidencia::before {
+    content: "";
+  }
+  .coincidencia::after {
+    top: 0.25rem;
+    left: 0.34375rem;
+  }
+}
+
+/*
+ * Marcas del talón: el hueco k se llena si se cumplen al menos k de los 6 (5 de la lista + la
+ * coincidencia). :nth-child(k of [data-cumple]) existe solo si hay k requisitos cumplidos.
+ */
+.ingreso--registro:has(.requisito:nth-child(1 of [data-cumple])) .ingreso__grilla > :nth-child(1 of [data-hueco]),
+.ingreso--registro:has(.requisito:nth-child(2 of [data-cumple])) .ingreso__grilla > :nth-child(2 of [data-hueco]),
+.ingreso--registro:has(.requisito:nth-child(3 of [data-cumple])) .ingreso__grilla > :nth-child(3 of [data-hueco]),
+.ingreso--registro:has(.requisito:nth-child(4 of [data-cumple])) .ingreso__grilla > :nth-child(4 of [data-hueco]),
+.ingreso--registro:has(.requisito:nth-child(5 of [data-cumple])) .ingreso__grilla > :nth-child(5 of [data-hueco]),
+.ingreso--registro:has([data-coincide]) .ingreso__grilla > :nth-child(1 of [data-hueco]),
+.ingreso--registro:has([data-coincide]):has(.requisito:nth-child(1 of [data-cumple])) .ingreso__grilla > :nth-child(2 of [data-hueco]),
+.ingreso--registro:has([data-coincide]):has(.requisito:nth-child(2 of [data-cumple])) .ingreso__grilla > :nth-child(3 of [data-hueco]),
+.ingreso--registro:has([data-coincide]):has(.requisito:nth-child(3 of [data-cumple])) .ingreso__grilla > :nth-child(4 of [data-hueco]),
+.ingreso--registro:has([data-coincide]):has(.requisito:nth-child(4 of [data-cumple])) .ingreso__grilla > :nth-child(5 of [data-hueco]),
+.ingreso--registro:has([data-coincide]):has(.requisito:nth-child(5 of [data-cumple])) .ingreso__grilla > :nth-child(6 of [data-hueco]) {
+  background: var(--resaltador);
+  box-shadow: none;
+  transform: scale(1.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ingreso__grilla > [data-hueco],
+  .requisito__casilla,
+  .requisito__casilla::after,
+  .coincidencia::before,
+  .coincidencia::after {
+    transition: none;
+  }
+  .ingreso--registro .ingreso__grilla > [data-hueco] {
+    transform: none !important;
+  }
+}

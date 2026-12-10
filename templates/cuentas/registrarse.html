@@ -1,19 +1,38 @@
 {% extends "base.html" %}
-{% load ui %}
+{% load static ui %}
+{% comment %}
+Crear cuenta ([001] AC-3.1 a AC-3.3; [003] HU-06: contraseña nueva sugerida por el gestor AC-6.5).
+Rediseño del 09/12/2026 (interface-design): la misma boleta con talón que Ingresar. El talón lleva el
+título, la bajada y la grilla de 46 casilleros con 6 huecos por marcar: se marcan con el resaltador a
+medida que la contraseña cumple sus cinco requisitos y la repetida coincide (solo CSS, :has() sobre la
+lista; aria-hidden, sin números: RN-47). La hoja tiene el formulario con la lista de requisitos y la
+contraseña repetida. Estilos: ui/cuenta.css. Mismo marcado que frontend/src/app/registrarse/page.tsx.
+{% endcomment %}
 {% block titulo %}Crear cuenta{% endblock %}
+{% block precarga %}<link rel="preload" href="{% static 'fuentes/archivo-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
+  {% endblock %}
 {% block contenido %}
-{# [003] HU-06: tarjeta centrada (AC-6.1), contraseña nueva sugerida por el gestor (AC-6.5). #}
-<div class="mx-auto w-full max-w-[28rem]" data-tarjeta-cuenta>
-  <h1 class="mb-2 text-center">Crear cuenta</h1>
-  <p class="mb-6 text-center text-muted-foreground">Solo se pide un correo electrónico y una contraseña.</p>
-  <form method="post" action="{% accion_formulario "/registrarse/" %}" class="flex flex-col gap-5 rounded-card border border-border bg-surface p-6" novalidate data-validar-formulario data-trabajando>
-    {% if error %}<div class="{% clases 'aviso' variante='danger' %}" role="alert">{% icono "circle-x" %}<p class="min-w-0 flex-1">{{ error }} <a href="/ingresar/{% if next %}?next={{ next_codificado }}{% endif %}">Ingresar</a></p></div>{% endif %}
-    {% csrf_token %}{% campo_idempotencia %}
-    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-    {% include "_campo.html" with campo=form.email %}
-    {% include "ui/_campo_contrasena.html" with campo=form.password %}
-    {% msg "form.trabajando_crear_cuenta" as trabajando %}{% include "ui/_boton.html" with texto="Crear cuenta" texto_trabajando=trabajando extra="w-full" %}
-  </form>
-  {% msg "cuenta.ir_a_ingreso" as alternativa %}{% if next %}{% with href="/ingresar/?next="|add:next_codificado %}{% include "cuentas/_alternativa.html" with texto=alternativa href=href %}{% endwith %}{% else %}{% include "cuentas/_alternativa.html" with texto=alternativa href="/ingresar/" %}{% endif %}
+<div class="pagina-cuenta">
+<div class="ingreso ingreso--registro" data-tarjeta-cuenta>
+  <div class="ingreso__talon">
+    <h1 class="ingreso__titulo">Crear cuenta</h1>
+    <p class="ingreso__bajada">{% msg "rot.crear_cuenta_intro" %}</p>
+    <div class="ingreso__grilla" aria-hidden="true">{% for hueco in casilleros %}<span{% if hueco %} data-hueco{% endif %}></span>{% endfor %}</div>
+  </div>
+  <div class="ingreso__hoja">
+    <form method="post" action="{% accion_formulario "/registrarse/" %}" class="ingreso__formulario" novalidate data-validar-formulario data-trabajando>
+      {% if error %}<div class="{% clases 'aviso' variante='danger' %}" role="alert">{% icono "circle-x" %}<p class="min-w-0 flex-1">{{ error }} <a href="/ingresar/{% if next %}?next={{ next_codificado }}{% endif %}">Ingresar</a></p></div>{% endif %}
+      {% csrf_token %}{% campo_idempotencia %}
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+      {% include "_campo.html" with campo=form.email %}
+      {% include "ui/_campo_contrasena.html" with campo=form.password only %}
+      {% include "ui/_campo_contrasena.html" with campo=form.password2 coincide_con=form.password.auto_id only %}
+      {# La lista va después de las dos contraseñas; describe la primera (aria-describedby). #}
+      {% include "ui/_requisitos_contrasena.html" with campo=form.password requisitos=requisitos only %}
+      {% msg "form.trabajando_crear_cuenta" as trabajando %}{% include "ui/_boton.html" with texto="Crear cuenta" texto_trabajando=trabajando extra="w-full" %}
+    </form>
+    {% msg "cuenta.ir_a_ingreso" as alternativa %}{% if next %}{% with href="/ingresar/?next="|add:next_codificado %}{% include "cuentas/_alternativa.html" with texto=alternativa href=href extra="ingreso__alternativa" %}{% endwith %}{% else %}{% include "cuentas/_alternativa.html" with texto=alternativa href="/ingresar/" extra="ingreso__alternativa" %}{% endif %}
+  </div>
+</div>
 </div>
 {% endblock %}

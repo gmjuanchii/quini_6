@@ -1,7 +1,7 @@
 # Sistema visual — páginas públicas de consulta (prototipo/interface-design)
 
-Alcance: Resultados (`/resultados/`, 04/12/2026), Estadísticas (`/estadisticas/`, 08/12/2026) e Ingresar
-(`/ingresar/`, 09/12/2026). El resto
+Alcance: Resultados (`/resultados/`, 04/12/2026), Estadísticas (`/estadisticas/`, 08/12/2026), Ingresar
+(`/ingresar/`, 09/12/2026) y Crear cuenta (`/registrarse/`, 09/12/2026). El resto
 del sitio sigue con los tokens base de `ui/tokens.css`. Precedencia del proyecto: constitución >
 CLAUDE.md > specs > `ui/patrones.md` (§ 5.1 y § 5.2 describen estas pantallas) > este archivo.
 
@@ -125,6 +125,26 @@ Contraste medido (mínimo 6,33:1): birome/resaltador 6,33 · rótulo muted/hoja 
   alto del control menos el borde, filete izquierdo `--q-border`, texto muted 0,875 rem; el campo
   reserva 7,5 rem a la derecha solo con scripts. Clase de enganche `.campo-contrasena__fila`.
 - **Alternativa**: dentro de la hoja, alineada a la izquierda, tras un filete de 1 px.
+
+## Crear cuenta: completar la boleta (09/12/2026, `ui/cuenta.css`)
+
+- **Composición**: la misma boleta de Ingresar (`.ingreso.ingreso--registro`); la hoja suma "Repetir
+  contraseña" debajo de "Contraseña" y, debajo de las dos, la lista de requisitos (rojo de lo que
+  falta: `form:has([data-campo="password"].campo--error)`, porque la lista ya no está dentro del campo).
+- **Firma**: 6 casilleros de la grilla del talón (mismos lugares que los marcados de Ingresar) son
+  **huecos** (`[data-hueco]`: borde interior 1,5 px `--hueco-talon`, sin relleno). El hueco k se llena
+  con `--resaltador` (y `scale(1.08)`) cuando se cumplen k de los 6: 5 requisitos + la coincidencia.
+  Solo CSS: `:has(.requisito:nth-child(k of [data-cumple]))` y `:has([data-coincide])`, sin scripts
+  propios ni acoplar el talón al formulario.
+- **Lista de requisitos** (`.requisitos`): bloque tonal `--q-muted`, radio 0,5 rem, relleno
+  0,75/0,875 rem, sin borde; título 0,8125 rem / 600 muted; ítems 0,875 rem en una columna, dos desde
+  20 rem de contenedor (el símbolo, a todo el ancho). Casillero de 1 rem, radio 3 px, borde interior
+  1,5 px `--q-border-input`; cumplido: relleno `--q-success-icon` con tilde `--sobre-exito` y texto
+  `--q-success-text` / 500. Con el campo en error (`.campo--error`), lo que falta: borde y cruz
+  `--q-danger-icon`, texto `--q-danger-text`. El verde y el rojo son estado, no acento.
+- **Coincidencia** (`.coincidencia`): el mismo casillero con tilde, vacío (sin alto) hasta coincidir.
+- **Movimiento**: 160 ms `cubic-bezier(0.23, 1, 0.32, 1)` en color, sombra y `transform`; nada con
+  `prefers-reduced-motion`.
 
 ## Tintas de modalidad (única excepción a "un solo color con significado")
 

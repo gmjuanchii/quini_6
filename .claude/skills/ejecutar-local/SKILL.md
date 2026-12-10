@@ -30,7 +30,8 @@ El script, en orden:
 6. Arranca runserver, los dos trabajadores y `css:watch`, ocultos y con registro en `.<proceso>.log` /
    `.<proceso>.err.log` en la raíz.
 7. Verifica: una sola instancia de cada uno, todas creadas en esta ejecución, el puerto 8000 es de
-   este runserver, `/` responde 200 y el CSS servido es idéntico al del disco.
+   este runserver, `/` responde 200, el CSS servido es idéntico al del disco y la página pide
+   `app.css` y `ui.js` con `?v=` (la versión que pone `quini6/estaticos.py` con `DEBUG`).
 
 Si termina con **LISTO**, informá al usuario en una respuesta corta: la dirección, la rama, el commit
 y cuántos cambios sin commit incluye. Si termina con **FALLÓ** o con una excepción, leé el
@@ -40,7 +41,13 @@ y cuántos cambios sin commit incluye. Si termina con **FALLÓ** o con una excep
 
 runserver recarga Python y plantillas solo, pero **los trabajadores no** y el CSS de una clase
 nueva depende de `css:watch`. Antes de decirle al usuario que vuelva a probar, ejecutá de nuevo el
-script (es idempotente). Si una página sigue viéndose vieja, sugerí recargar con Ctrl+F5.
+script (es idempotente).
+
+Con F5 alcanza: en local, cada `.js` y `.css` se pide con `?v=<fecha de modificación>`, así que un
+cambio cambia la dirección y el navegador no reusa la copia vieja. Si aun así algo se ve viejo y en
+incógnito no, buscá un estático pedido sin `{% static %}` (no lleva la versión) antes de culpar a la
+caché; Ctrl+F5 solo sirve para confirmarlo, no es la solución. Las fuentes no llevan versión a
+propósito (deben coincidir con su `preload`).
 
 ## Detener
 

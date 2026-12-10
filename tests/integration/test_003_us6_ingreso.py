@@ -101,7 +101,7 @@ def test_ac_6_4_credenciales_incorrectas_sin_revelar_cual(client):
 
 def test_ac_6_4_correo_invalido_junto_al_campo(client):
     contenido = client.post(
-        "/registrarse/", {"email": "ana@", "password": "x" * 8}
+        "/registrarse/", {"email": "ana@", "password": "x" * 8, "password2": "x" * 8}
     ).content.decode()
     error = re.search(r'<p\b[^>]*id="id_email_error"[^>]*>(.*?)</p>', contenido, re.S)
     assert _texto(error.group(1)) == MENSAJES["cuenta.correo_invalido"]

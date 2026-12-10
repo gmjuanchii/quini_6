@@ -5,7 +5,7 @@
  * `templates/ui/_campo_contrasena.html`. "Mostrar"/"Ocultar" con `aria-pressed` y el anuncio del
  * cambio en una región `aria-live`. Sin scripts el botón no se muestra y la contraseña queda oculta.
  */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { Icono } from "@/components/icono";
 import { boton } from "@/components/ui/variantes";
@@ -19,6 +19,8 @@ export function PasswordField({
   autocompletar,
   ayuda,
   error,
+  descritoPor,
+  children,
 }: {
   id: string;
   nombre: string;
@@ -26,11 +28,16 @@ export function PasswordField({
   autocompletar: "current-password" | "new-password";
   ayuda?: string;
   error?: string;
+  /** Otros textos que describen el campo (p. ej. los requisitos de Crear cuenta). */
+  descritoPor?: string;
+  /** Debajo del error: requisitos o "Las contraseñas coinciden" (Crear cuenta). */
+  children?: ReactNode;
 }) {
   const [visible, setVisible] = useState(false);
   const [anuncio, setAnuncio] = useState("");
   const describe =
-    [ayuda && `${id}_ayuda`, error && `${id}_error`].filter(Boolean).join(" ") || undefined;
+    [ayuda && `${id}_ayuda`, descritoPor, error && `${id}_error`].filter(Boolean).join(" ") ||
+    undefined;
   return (
     <div className={cn("campo flex flex-col gap-1.5", error && "campo--error")} data-campo={nombre}>
       <label htmlFor={id} className="font-medium">
@@ -81,6 +88,7 @@ export function PasswordField({
         <Icono nombre="circle-x" className="mt-0.5 size-4 shrink-0" />
         <span data-texto-error="">{error}</span>
       </p>
+      {children}
     </div>
   );
 }

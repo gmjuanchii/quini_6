@@ -15,7 +15,7 @@ from django.test import Client
 from dominio.mensajes import MENSAJES
 from quini6.formulario_pendiente import firmar
 from tests.api.conftest import token_csrf
-from tests.fabricas import CLAVE, crear_usuario
+from tests.fabricas import CLAVE, CLAVE_NUEVA, crear_usuario
 
 pytestmark = pytest.mark.django_db
 
@@ -103,7 +103,11 @@ def test_salir(cliente):
 
 def test_crear_cuenta_ingresa_e_idempotencia(cliente):
     clave = str(uuid.uuid4())
-    datos = {"correo": "nueva@cuentas.local", "contrasena": "contraseña-larga"}
+    datos = {
+        "correo": "nueva@cuentas.local",
+        "contrasena": CLAVE_NUEVA,
+        "contrasena_repetida": CLAVE_NUEVA,
+    }
     respuesta = _post(cliente, "/api/v1/cuentas/", datos, clave)
     assert respuesta.status_code == 201
     assert respuesta.json()["correo"] == "nueva@cuentas.local"
@@ -113,15 +117,32 @@ def test_crear_cuenta_ingresa_e_idempotencia(cliente):
 
 def test_crear_cuenta_errores(cliente):
     crear_usuario("ana@cuentas.local")
-    existente = _post(
-        cliente, "/api/v1/cuentas/", {"correo": "ana@cuentas.local", "contrasena": "x" * 9}
-    )
+    nueva = {"contrasena": CLAVE_NUEVA, "contrasena_repetida": CLAVE_NUEVA}
+    existente = _post(cliente, "/api/v1/cuentas/", {"correo": "ana@cuentas.local", **nueva})
     assert existente.status_code == 422
     assert existente.json()["detail"] == MENSAJES["cuenta.correo_existente"]
-    corta = _post(cliente, "/api/v1/cuentas/", {"correo": "b@cuentas.local", "contrasena": "corta"})
-    assert ("contrasena", MENSAJES["cuenta.contrasena_corta"]) in {
-        (e["campo"], e["mensaje"]) for e in corta.json()["errores"]
+    debil = {"correo": "b@cuentas.local", "contrasena": "corta", "contrasena_repetida": "corta"}
+    errores = {
+        (e["campo"], e["codigo"])
+        for e in _post(cliente, "/api/v1/cuentas/", debil).json()["errores"]
     }
+    assert ("contrasena", "cuenta.contrasena_insegura") in errores
+
+
+def test_crear_cuenta_exige_repetir_la_contrasena(cliente):
+    """Rediseño de Crear cuenta (09/12/2026): sin repetirla o distinta, no se crea la cuenta."""
+    sin = {"correo": "c@cuentas.local", "contrasena": CLAVE_NUEVA}
+    distinta = {**sin, "contrasena_repetida": CLAVE_NUEVA + "x"}
+    for datos, clave in (
+        (sin, "cuenta.falta_repetir_contrasena"),
+        (distinta, "cuenta.contrasenas_distintas"),
+    ):
+        respuesta = _post(cliente, "/api/v1/cuentas/", datos)
+        assert respuesta.status_code == 422
+        assert ("contrasena_repetida", clave) in {
+            (e["campo"], e["codigo"]) for e in respuesta.json()["errores"]
+        }
+    assert not get_user_model().objects.filter(email="c@cuentas.local").exists()
 
 
 def test_todas_exigen_csrf(cliente):

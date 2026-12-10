@@ -17,6 +17,9 @@ def widget_accesible(campo, rotulo: str = ""):
     ids = []
     if campo.help_text:
         ids.append(f"{campo.auto_id}_ayuda")
+    # Otros textos que lo describen, declarados por el formulario (p. ej. los requisitos de la
+    # contraseña de Crear cuenta).
+    ids.extend(getattr(campo.field, "descrito_por", None) or [])
     attrs = {}
     if campo.errors:
         ids.append(f"{campo.auto_id}_error")

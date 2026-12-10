@@ -22,7 +22,8 @@ DESTINO_PREDETERMINADO = "/mis-jugadas/"
 CORREO_EXISTENTE = MENSAJES["cuenta.correo_existente"]
 CREDENCIALES = MENSAJES["cuenta.credenciales_incorrectas"]
 #: Rediseño de Ingresar (09/12/2026): casilleros marcados de la grilla decorativa del talón (46,
-#: como la boleta). Sin números a la vista (RN-47); mismos lugares en ingresar/page.tsx.
+#: como la boleta). Sin números a la vista (RN-47); mismos lugares en ingresar/page.tsx. En Crear
+#: cuenta son los 6 huecos que se marcan a medida que la contraseña cumple sus requisitos.
 CASILLEROS_TALON = [i in {4, 11, 19, 26, 33, 41} for i in range(46)]
 
 
@@ -59,7 +60,10 @@ def registrarse(request):
         else:
             login(request, resultado, backend="django.contrib.auth.backends.ModelBackend")
             return redirect(_next(request) or DESTINO_PREDETERMINADO)
-    return render(request, "cuentas/registrarse.html", _contexto(request, form, error=error))
+    contexto = _contexto(
+        request, form, error=error, casilleros=CASILLEROS_TALON, requisitos=form.requisitos()
+    )
+    return render(request, "cuentas/registrarse.html", contexto)
 
 
 @no_store
