@@ -66,12 +66,33 @@ test("en el teléfono, 'Menú' se abre con Intro y se cierra con Escape (AC-5.4)
   await sinDesplazamientoHorizontal(page);
 });
 
+test("'Menú' abre el tema y la ayuda en cualquier ancho (ui/patrones.md § 4.2)", async ({ page }, info) => {
+  test.skip(info.project.name === "sin-scripts", "Con scripts");
+  await page.goto("/resultados/");
+  const menu = page.getByRole("button", { name: msg("nav.menu") });
+  const tema = page.getByRole("group", { name: msg("tema.titulo"), exact: true });
+  const pregunta = page.getByText(msg("ayuda.que_es"), { exact: true });
+  await expect(menu).toBeVisible();
+  await expect(pregunta).toBeHidden();
+  await menu.click();
+  await expect(menu).toHaveAttribute("aria-expanded", "true");
+  await expect(tema).toBeVisible();
+  await pregunta.click();
+  await expect(page.getByText(msg("ayuda.que_es_texto"))).toBeVisible();
+  await sinIncidenciasGraves(page);
+  await sinDesplazamientoHorizontal(page);
+  await page.keyboard.press("Escape");
+  await expect(pregunta).toBeHidden();
+  await expect(menu).toBeFocused();
+});
+
 test("sin scripts, las secciones y 'Salir' quedan visibles (componentes.md § 4)", async ({ page }, info) => {
   test.skip(info.project.name !== "sin-scripts", "Versión básica");
   await ingresarComo(page, "usuaria", "/resultados/");
   await expect(nav(page).getByRole("link", { name: "Mis jugadas" })).toBeVisible();
   await expect(page.getByRole("button", { name: msg("nav.salir") })).toBeVisible();
   await expect(page.getByRole("button", { name: msg("nav.menu") })).toBeHidden();
+  await expect(page.getByText(msg("ayuda.titulo"), { exact: true })).toBeVisible();
 });
 
 test("caminos de regreso en las páginas internas (AC-5.6)", async ({ page }) => {

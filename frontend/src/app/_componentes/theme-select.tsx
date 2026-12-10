@@ -19,15 +19,15 @@ const OPCIONES: { valor: Tema; clave: ClaveMensaje; icono: NombreIcono }[] = [
 ];
 
 const CLASE_OPCION =
-  "inline-flex min-h-control cursor-pointer items-center gap-2 rounded-control px-2 text-sm text-foreground hover:bg-muted has-[:checked]:bg-info-soft has-[:checked]:text-info-on-soft has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring";
+  "flex min-h-control cursor-pointer items-center gap-2 rounded-control px-2 text-sm text-foreground hover:bg-muted has-[:checked]:bg-info-soft has-[:checked]:text-info-on-soft has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring";
 
 export function ThemeSelect({ actual, ruta }: { actual: Tema; ruta: string }) {
   return (
     <form method="post" action="/preferencias/tema/" className="m-0">
       <CampoCsrf />
       <input type="hidden" name="next" value={ruta} />
-      <fieldset className="m-0 flex flex-wrap items-center gap-x-4 gap-y-2 border-0 p-0">
-        <legend className="float-left mr-2 p-0 text-sm font-medium">{msg("tema.titulo")}</legend>
+      <fieldset className="m-0 flex flex-col gap-1 border-0 p-0">
+        <legend className="mb-1 p-0 text-sm font-semibold">{msg("tema.titulo")}</legend>
         {OPCIONES.map((o) => (
           <label key={o.valor} className={CLASE_OPCION}>
             <OpcionTema valor={o.valor} marcada={actual === o.valor} />

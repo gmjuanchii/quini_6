@@ -73,12 +73,29 @@ def test_sin_sesion_ingresar_y_crear_cuenta(client):
     assert 'href="/mis-jugadas/"' not in nav
 
 
-def test_ac_5_4_boton_menu_para_pantallas_chicas(client):
+def test_ac_5_4_boton_menu_en_todos_los_anchos(client):
+    """[003] AC-5.4; desde el 09/12/2026 "Menú" también abre el tema y la ayuda en pantallas
+    anchas (ui/patrones.md § 4.2)."""
     contenido = client.get("/resultados/").content.decode()
     boton = re.search(r"<button\b[^>]*data-boton-menu[^>]*>", contenido).group(0)
-    assert 'aria-controls="nav-principal"' in boton
+    assert 'aria-controls="nav-principal menu-ajustes"' in boton
     assert 'aria-expanded="false"' in boton
+    assert "lg:hidden" not in boton
     assert MENSAJES["nav.menu"] in contenido
+
+
+@pytest.mark.parametrize("perfil", ["client", "cliente_a"])
+def test_el_menu_tiene_el_tema_y_la_ayuda(request, perfil):
+    contenido = request.getfixturevalue(perfil).get("/estadisticas/").content.decode()
+    encabezado = re.search(r"<header\b.*?</header>", contenido, re.S).group(0)
+    panel = re.search(r'<div\b[^>]*id="menu-ajustes".*', encabezado, re.S).group(0)
+    texto = _sin_etiquetas(panel)
+    assert MENSAJES["tema.titulo"] in texto
+    assert MENSAJES["ayuda.titulo"] in texto
+    for clave in ("ayuda.que_es", "ayuda.sorteo", "ayuda.estadisticas", "ayuda.cuenta"):
+        assert MENSAJES[clave] in texto
+        assert MENSAJES[f"{clave}_texto"] in texto
+    assert len(re.findall(r"<details>\s*<summary>", panel)) == 5
 
 
 def test_ac_5_5_saltar_al_contenido_es_el_primer_enlace(client):

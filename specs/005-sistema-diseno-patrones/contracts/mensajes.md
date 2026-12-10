@@ -287,3 +287,21 @@ Agregadas el 09/12/2026 a pedido del responsable del proyecto (rama `rediseno-re
 | `cuenta.requisito_cumplido` | — | (cumplido) ✓ (solo para lectores de pantalla) |
 | `cuenta.requisito_pendiente` | — | (pendiente) ✓ (solo para lectores de pantalla) |
 | `cuenta.ir_a_ingreso` | ¿Ya hay una cuenta? Ingresar | ¿Ya tienes una cuenta? Ingresar ✓ (pedido del responsable, 09/12/2026) |
+
+## 16. Menú del encabezado: tema y ayuda (09/12/2026)
+
+Agregadas el 09/12/2026 a pedido del responsable del proyecto (rama `menu-ajustes-ayuda`): el botón "Menú" se ve en todos los anchos y despliega el selector de tema (que deja el pie) y una sección de ayuda con preguntas frecuentes (`ui/patrones.md` § 4.2).
+
+| Clave | Antes | Texto |
+|-------|-------|-------|
+| `ayuda.titulo` | — | Ayuda ✓ (título de la sección de ayuda del menú) |
+| `ayuda.que_es` | — | ¿Qué es QUINI_6? ✓ |
+| `ayuda.que_es_texto` | — | Un sitio para consultar los resultados, los premios y las estadísticas del Quini 6. Para consultar no hace falta una cuenta. QUINI_6 no vende apuestas ni realiza pagos. ✓ |
+| `ayuda.sorteo` | — | ¿Cómo se consulta un sorteo? ✓ |
+| `ayuda.sorteo_texto` | — | En Resultados están el último sorteo y la lista de los anteriores, con un buscador por número o por fecha. Cada sorteo muestra los números de cada modalidad y sus premios. ✓ |
+| `ayuda.estadisticas` | — | ¿Qué muestran las estadísticas? ✓ |
+| `ayuda.estadisticas_texto` | — | Cuántas veces salió cada número, los premios repartidos y la evolución del monto destinado en el período elegido. Describen sorteos pasados: no anticipan resultados. ✓ |
+| `ayuda.cuenta` | — | ¿Para qué sirve una cuenta? ✓ |
+| `ayuda.cuenta_texto` | — | Para guardar jugadas en Mis jugadas y compararlas con los resultados oficiales de cada sorteo. ✓ |
+| `ayuda.fuente` | — | ¿De dónde salen los resultados? ✓ |
+| `ayuda.fuente_texto` | — | Del extracto oficial que se indica en cada resultado. La información es de consulta: ante cualquier diferencia, vale el extracto oficial. ✓ |

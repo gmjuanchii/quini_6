@@ -96,11 +96,15 @@ def test_nfr_008_no_se_guarda_en_el_servidor(cliente_a, usuario_a):
     ]
 
 
-def test_ac_12_2_selector_en_el_pie_para_visitantes(client):
+def test_ac_12_2_selector_en_el_menu_del_encabezado_para_visitantes(client):
+    """Desde el 09/12/2026 el selector está en el panel de "Menú" (ui/patrones.md § 4.2), no en el
+    pie."""
     contenido = client.get("/resultados/").content.decode()
+    menu = re.search(r'<div\b[^>]*id="menu-ajustes".*?</header>', contenido, re.S).group(0)
     pie = re.search(r"<footer\b.*?</footer>", contenido, re.S).group(0)
+    assert RUTA not in pie
     accion = re.escape(f"{RUTA}?_interfaz=django")  # [003] R-20
-    formulario = re.search(rf'<form\b[^>]*action="{accion}"[^>]*>(.*?)</form>', pie, re.S)
+    formulario = re.search(rf'<form\b[^>]*action="{accion}"[^>]*>(.*?)</form>', menu, re.S)
     assert formulario and 'method="post"' in formulario.group(0)
     cuerpo = formulario.group(1)
     assert "csrfmiddlewaretoken" in cuerpo

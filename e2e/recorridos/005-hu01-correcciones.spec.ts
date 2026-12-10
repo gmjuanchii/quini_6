@@ -52,9 +52,13 @@ test("AC-1.2: ninguna palabra partida entre 768 y 1280 px con sesión de adminis
     await page.setViewportSize({ width: ancho, height: 800 });
     await page.goto(`${BASE}/`);
     await palabrasSinPartir(page, "body > header nav a, main th");
+    // "Menú" se ve en todos los anchos (ui/patrones.md § 4.2, 09/12/2026); las secciones, solo
+    // desde 1024 px sin abrirlo.
     const menu = page.getByRole("button", { name: msg("nav.menu") });
-    if (ancho < 1024) await expect(menu, `"Menú" visible a ${ancho} px`).toBeVisible();
-    else await expect(menu, `"Menú" oculto a ${ancho} px`).toBeHidden();
+    await expect(menu, `"Menú" visible a ${ancho} px`).toBeVisible();
+    const seccion = page.getByRole("navigation", { name: msg("nav.principal") }).getByRole("link", { name: msg("nav.resultados") });
+    if (ancho < 1024) await expect(seccion, `secciones plegadas a ${ancho} px`).toBeHidden();
+    else await expect(seccion, `secciones a la vista a ${ancho} px`).toBeVisible();
     await sinDesplazamientoHorizontal(page);
   }
   // Un correo escrito por una persona pasa de línea sin desplazamiento horizontal.

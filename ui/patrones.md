@@ -330,7 +330,7 @@ Tamaños: `md` (44 px) siempre; `sm` (36 px) solo desde 768 px.
 
 ### 4.2 Navegación global
 
-Encabezado sobre el fondo de la página con borde inferior; logotipo a la izquierda (nombre accesible = texto visible "QUINI_6"; el isotipo "Q6" con `aria-hidden`, AC-1.9); secciones con `white-space: nowrap`; **horizontal desde 1024 px**, botón "Menú" por debajo (spec, Clarifications `/speckit-plan`); la sección actual con un único indicador (píldora de fondo `muted` con borde `border-input`, ≥ 3:1, y `aria-current="page"`). El encabezado **no es fijo**: se desplaza con la página, así que no tapa el elemento con foco ni el título de un ancla.
+Encabezado sobre el fondo de la página con borde inferior; logotipo a la izquierda (nombre accesible = texto visible "QUINI_6"; el isotipo "Q6" con `aria-hidden`, AC-1.9); secciones con `white-space: nowrap`; **horizontal desde 1024 px**, plegadas en el botón "Menú" por debajo (spec, Clarifications `/speckit-plan`). **"Menú" se ve en todos los anchos** (pedido del responsable, 09/12/2026): al final del encabezado, abre un panel con el selector de tema (que deja el pie) y la ayuda (preguntas frecuentes en `<details>`); por debajo de 1024 px despliega además las secciones y la cuenta, arriba del panel; desde 1024 px el panel flota bajo el encabezado, alineado a la derecha, con sombra. Escape o un clic afuera lo cierran; sin scripts el botón no está y el panel queda visible al final del encabezado (`ui/_menu_ajustes.html` / `menu-ajustes.tsx`); la sección actual con un único indicador (píldora de fondo `muted` con borde `border-input`, ≥ 3:1, y `aria-current="page"`). El encabezado **no es fijo**: se desplaza con la página, así que no tapa el elemento con foco ni el título de un ancla.
 
 ### 4.3 Contenido largo
 

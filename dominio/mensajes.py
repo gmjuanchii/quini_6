@@ -1114,6 +1114,33 @@ MENSAJES: dict[str, str] = {
     "cuenta.requisito_simbolo": "Un símbolo, como ! ? # $ % o -",
     "cuenta.requisito_cumplido": "(cumplido)",
     "cuenta.requisito_pendiente": "(pendiente)",
+    # Menú del encabezado con tema y ayuda (09/12/2026, [005] § 16).
+    "ayuda.titulo": "Ayuda",
+    "ayuda.que_es": "¿Qué es QUINI_6?",
+    "ayuda.que_es_texto": (
+        "Un sitio para consultar los resultados, los premios y las estadísticas del Quini 6. "
+        "Para consultar no hace falta una cuenta. QUINI_6 no vende apuestas ni realiza pagos."
+    ),
+    "ayuda.sorteo": "¿Cómo se consulta un sorteo?",
+    "ayuda.sorteo_texto": (
+        "En Resultados están el último sorteo y la lista de los anteriores, con un buscador por "
+        "número o por fecha. Cada sorteo muestra los números de cada modalidad y sus premios."
+    ),
+    "ayuda.estadisticas": "¿Qué muestran las estadísticas?",
+    "ayuda.estadisticas_texto": (
+        "Cuántas veces salió cada número, los premios repartidos y la evolución del monto "
+        "destinado en el período elegido. Describen sorteos pasados: no anticipan resultados."
+    ),
+    "ayuda.cuenta": "¿Para qué sirve una cuenta?",
+    "ayuda.cuenta_texto": (
+        "Para guardar jugadas en Mis jugadas y compararlas con los resultados oficiales de "
+        "cada sorteo."
+    ),
+    "ayuda.fuente": "¿De dónde salen los resultados?",
+    "ayuda.fuente_texto": (
+        "Del extracto oficial que se indica en cada resultado. La información es de consulta: "
+        "ante cualquier diferencia, vale el extracto oficial."
+    ),
 }
 
 

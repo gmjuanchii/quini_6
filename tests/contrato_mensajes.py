@@ -132,8 +132,8 @@ def normalizar(texto: str) -> str:
     return texto.replace(" ", " ")
 
 
-#: [005] T173: las secciones con tablas del catálogo 005 (§§ 2 a 15), todas aplicadas.
-SECCIONES_005 = range(2, 16)
+#: [005] T173: las secciones con tablas del catálogo 005 (§§ 2 a 16), todas aplicadas.
+SECCIONES_005 = range(2, 17)
 
 
 def catalogo_esperado() -> dict[str, str]:
