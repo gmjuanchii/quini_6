@@ -88,18 +88,13 @@ def _comparar(candidatos: list[tuple[Fuente, Dato, bool, bool]]) -> DatoConsolid
     if por_mayoria is not None:
         return por_mayoria
     if distintos and es_importe and not omisiones:
-        # RN-30, D-28: coinciden si difieren en menos de $ 1,00; si no, se toleran diferencias
-        # menores al 1 % de los importes sin centavos. El valor es el prioritario sin centavos.
-        valor = Valor(_sin_centavos(referencia))
-        fuentes = tuple(f for f, _ in valores)
-        nota = Discrepancia(TipoDiscrepancia.CENTAVOS, tuple(valores))
-        if all(_coinciden_en_pesos(referencia, v) for _, v in valores[1:]):
-            # Sin nota solo si el importe prioritario es el publicado (no tenía centavos).
-            sin_nota = valor.v == referencia
-            return DatoConsolidado(valor, fuentes, diferencia_tolerada=None if sin_nota else nota)
-        if _dentro_de_tolerancia([(f, _sin_centavos(v)) for f, v in valores]):
-            # Diferencia menor al 1 %: valor prioritario sin centavos y nota informativa.
-            return DatoConsolidado(valor, fuentes, diferencia_tolerada=nota)
+        # RN-30, D-28, D-37: coinciden si difieren en menos de $ 1,00 o si, sin centavos, todos
+        # difieren menos del 1 % del prioritario. Entonces no hay diferencia: vale el importe de
+        # la fuente de mayor prioridad tal como lo publicó, respaldado por todas y sin nota.
+        sin_centavos = [(f, _sin_centavos(v)) for f, v in valores]
+        coinciden = all(_coinciden_en_pesos(referencia, v) for _, v in valores[1:])
+        if coinciden or _dentro_de_tolerancia(sin_centavos):
+            return DatoConsolidado(Valor(referencia), tuple(f for f, _ in valores))
     tipo = TipoDiscrepancia.VALOR_DISTINTO if distintos else TipoDiscrepancia.OMISION
     todos = sorted(valores + omisiones, key=lambda par: prioridad(par[0]))
     discrepancia = Discrepancia(tipo, tuple(todos))
@@ -133,11 +128,9 @@ def _mayoria(todos: list[tuple[Fuente, object]], es_importe: bool) -> DatoConsol
     empate = len(ordenados) > 1 and len(ordenados[1]) == len(grupo)
     if grupo[0][1] is None or len(grupo) < 2 or empate or len(grupo) == len(todos):
         return None  # sin mayoría, o todas coinciden y no hay nada que desempatar
-    crudos = [v for _, v in grupo]
-    # Sin centavos solo si las fuentes de la mayoría no publican el mismo importe.
-    valor = crudos[0] if not _distintos(crudos) else _sin_centavos(crudos[0])
+    # D-37: el valor de la fuente de mayor prioridad de la mayoría, tal como lo publicó.
     return DatoConsolidado(
-        Valor(valor),
+        Valor(grupo[0][1]),
         tuple(f for f, _ in grupo),
         diferencia_tolerada=Discrepancia(TipoDiscrepancia.MAYORIA, tuple(todos)),
     )
@@ -202,7 +195,8 @@ def _coinciden_en_pesos(a: Decimal, b: Decimal) -> bool:
 
 
 def _sin_centavos(importe: Decimal) -> Decimal:
-    """[002] RN-30, D-28: el importe sin centavos (se quitan, no se redondean)."""
+    """[002] RN-30, D-28: el importe sin centavos (se quitan, no se redondean). Solo para medir
+    la diferencia; el consolidado conserva el importe publicado (D-37)."""
     return importe.quantize(_UN_PESO, rounding=ROUND_DOWN)
 
 
@@ -311,6 +305,28 @@ def _numeros_pozo_extra(modalidades: dict[Modalidad, ModalidadConsolidada]) -> D
     )
 
 
+def _corroborado(dato: DatoConsolidado) -> bool:
+    """Lo informan dos o más fuentes, sin discrepancia (RN-32)."""
+    return isinstance(dato.dato, Valor) and len(dato.fuentes) >= 2 and dato.discrepancia is None
+
+
+def _aciertos_respaldados(categorias: dict) -> dict:
+    """[002] D-35: los aciertos de la categoría ganadora de Pozo Extra que informa una sola fuente
+    no quedan "Sin corroborar" si los ganadores y el importe de esa categoría (el individual o,
+    si está vacante, el pozo destinado) sí están corroborados: lo respaldan."""
+    ganadora = categorias.get("GANADORA")
+    if ganadora is None or not ganadora.aciertos.sin_corroborar:
+        return categorias
+    ganadores = ganadora.ganadores
+    if not _corroborado(ganadores):
+        return categorias
+    importe = ganadora.pozo_destinado if ganadores.dato.v == 0 else ganadora.importe_individual
+    if not _corroborado(importe):
+        return categorias
+    aciertos = replace(ganadora.aciertos, sin_corroborar=False)
+    return {**categorias, "GANADORA": replace(ganadora, aciertos=aciertos)}
+
+
 def _consolidar_modalidad(modalidad, fuentes_datos, fichas) -> ModalidadConsolidada:
     informada = any(modalidad in datos.modalidades for _, datos in fuentes_datos)
     if modalidad in MODALIDADES_PROPIAS:
@@ -389,7 +405,10 @@ def consolidar(
     extra = modalidades[Modalidad.PREMIO_EXTRA]
     if extra.informada:
         numeros_extra = _numeros_pozo_extra(modalidades)  # RN-12, D-19
-        modalidades[Modalidad.PREMIO_EXTRA] = replace(extra, numeros=numeros_extra)
+        categorias = _aciertos_respaldados(extra.categorias)  # D-35
+        modalidades[Modalidad.PREMIO_EXTRA] = replace(
+            extra, numeros=numeros_extra, categorias=categorias
+        )
     observaciones = tuple(o for _, d in fuentes_datos for o in d.observaciones)
     sorteo = SorteoConsolidado(
         numero=numero,

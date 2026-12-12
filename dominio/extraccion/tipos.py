@@ -415,6 +415,7 @@ class DatosFuente:
 class TipoDiscrepancia(Enum):
     VALOR_DISTINTO = "VALOR_DISTINTO"
     OMISION = "OMISION"
+    #: [002] D-37: ya no se genera; queda para leer las extracciones guardadas antes.
     CENTAVOS = "CENTAVOS"
     #: [002] RN-07, D-21: dos de tres fuentes coinciden; es una nota informativa.
     MAYORIA = "MAYORIA"
@@ -444,7 +445,8 @@ class Discrepancia:
 @dataclass(frozen=True)
 class DatoConsolidado:
     """``discrepancia``: diferencia que deja el sorteo "Con inconsistencias" (RN-27).
-    ``diferencia_tolerada``: diferencia de importes menor al 1 %, solo informativa (RN-30).
+    ``diferencia_tolerada``: nota informativa que no deja el sorteo "Con inconsistencias"
+    (desempate de 2 de 3, D-21; en extracciones anteriores a D-37, diferencia de importes).
     ``calculo``: texto del cálculo si el sistema calculó el valor (RN-12, RN-18); un dato
     calculado no tiene fuentes."""
 

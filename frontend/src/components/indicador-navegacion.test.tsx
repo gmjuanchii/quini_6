@@ -57,4 +57,17 @@ describe("IndicadorNavegacion", () => {
     fireEvent.click(screen.getByRole("link", { name: "Estadísticas" }), { ctrlKey: true });
     expect(screen.queryByRole("status")).toBeNull();
   });
+
+  it("un clic en una descarga (download) no lo muestra: no cambia la dirección", () => {
+    render(
+      <>
+        <a href="/administracion/extracciones/1/csv/" download>
+          Descargar CSV
+        </a>
+        <IndicadorNavegacion marcador={marcador} />
+      </>,
+    );
+    fireEvent.click(screen.getByRole("link", { name: "Descargar CSV" }));
+    expect(screen.queryByRole("status")).toBeNull();
+  });
 });

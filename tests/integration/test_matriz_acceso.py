@@ -59,6 +59,8 @@ RUTAS_ADMIN = [
     # prueba tests/integration/test_004_lote.py (un lote es de la sesión que lo preparó).
     ("POST", f"{A}/publicaciones/"),
     ("POST", f"{A}/publicaciones/1/confirmar/"),
+    ("POST", f"{A}/eliminaciones/"),  # [004] HU-10
+    ("POST", f"{A}/eliminaciones/1/confirmar/"),
     # [004] T189: eliminar sorteo (HU-09)
     ("GET", f"{A}/1/eliminar/"),
     ("POST", f"{A}/1/eliminar/"),

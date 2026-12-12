@@ -14,7 +14,7 @@ Marca **(relevar)**: dato que se confirma al implementar contra la página real 
 |-----------|--------|-----|
 | 1.ª | F2 — numerosganadores.com.ar | Se consulta siempre que cubre el sorteo. Ante una diferencia prevalece su valor, salvo en importes con una diferencia del 1 % o más (RN-30) |
 | 2.ª | F3 — quiniya.com.ar | Se consulta siempre que cubre el sorteo |
-| 3.ª | F1 — quini-6-resultados.com.ar | Respaldo y desempate: solo si, con F2 y F3, el sorteo queda "No recuperado", le falta un dato esperado, difieren en un dato o una publica un dato inválido (D-21). Si no, su intento es "No requerida". Si dos de tres fuentes coinciden, ese valor resuelve la diferencia. Su listado se sigue leyendo para identificar los sorteos |
+| 3.ª | F1 — quini-6-resultados.com.ar | Respaldo y desempate: solo si, con F2 y F3, el sorteo queda "No recuperado", le falta un dato esperado, algún dato queda "Sin corroborar" (D-34), difieren en un dato o una publica un dato inválido (D-21). Si no, su intento es "No requerida", con la dirección de F1 para ese sorteo. Si dos de tres fuentes coinciden, ese valor resuelve la diferencia. Su listado se sigue leyendo para identificar los sorteos |
 
 Los identificadores F1, F2 y F3 se conservan del relevamiento y no indican la prioridad.
 

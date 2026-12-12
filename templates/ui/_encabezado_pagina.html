@@ -13,6 +13,6 @@ en una línea de 14 px con desplazamiento propio (nunca el de la página). Lo ar
       <div class="flex flex-wrap items-center gap-x-3 gap-y-2"><h1 class="m-0 min-w-0 max-w-full break-words">{{ titulo }}</h1>{% if insignia.etiqueta %}{% include "ui/_insignia_estado.html" with etiqueta=insignia.etiqueta id="encabezado" %}{% elif insignia %}{% include "ui/_insignia.html" with i=insignia %}{% endif %}</div>
       {% if datos %}{% include "ui/_lista_datos.html" with datos=datos en_linea=True %}{% endif %}
     </div>
-    {% if acciones %}<div class="flex flex-col gap-2 md:flex-row md:flex-wrap md:justify-end">{% for a in acciones %}{% include "ui/_boton.html" with href=a.href texto=a.texto variante=a.variante|default:"secundario" icono=a.icono extra="w-full md:w-auto" only %}{% endfor %}</div>{% endif %}
+    {% if acciones %}<div class="flex flex-col gap-2 md:flex-row md:flex-wrap md:justify-end">{% for a in acciones %}{% include "ui/_boton.html" with href=a.href texto=a.texto variante=a.variante|default:"secundario" icono=a.icono descarga=a.descarga extra="w-full md:w-auto" only %}{% endfor %}</div>{% endif %}
   </div>{% endif %}
 </div>

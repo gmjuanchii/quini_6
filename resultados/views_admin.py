@@ -172,7 +172,7 @@ def _formulario_filtros(filtros_o_errores, anios: list[int]) -> dict:
         valores, errores = filtros_o_errores.a_parametros(), {}
         aplicados = filtros_o_errores.aplicados
 
-    def campo(nombre, clave, tipo, opciones=None):
+    def campo(nombre, clave, tipo, opciones=None, todos=None):
         datos = {
             "nombre": nombre,
             "etiqueta": MENSAJES[clave],
@@ -182,6 +182,8 @@ def _formulario_filtros(filtros_o_errores, anios: list[int]) -> dict:
         }
         if opciones is not None:
             datos["opciones"] = opciones
+        if todos is not None:
+            datos["todos"] = todos
         return datos
 
     return {
@@ -207,7 +209,14 @@ def _formulario_filtros(filtros_o_errores, anios: list[int]) -> dict:
             {
                 "leyenda": MENSAJES["filtros.grupo_situacion"],
                 "campos": [
-                    campo("estado", "listado.estado", "select", consultas.opciones_estado()),
+                    # D-24: la opción vacía es el valor por defecto, "No publicados".
+                    campo(
+                        "estado",
+                        "listado.estado",
+                        "select",
+                        consultas.opciones_estado(),
+                        MENSAJES["listado.no_publicados"],
+                    ),
                     campo("revision", "listado.revision", "select", consultas.opciones_revision()),
                 ],
             },
@@ -230,7 +239,7 @@ def contexto_listado(request) -> dict:
     (FR-032); los filtros y la página quedan en la dirección (FR-031)."""
     from urllib.parse import urlencode
 
-    from dominio.filtros_sorteos import ErroresFiltros, FiltrosSorteos, leer_filtros
+    from dominio.filtros_sorteos import ESTADO_TODOS, ErroresFiltros, FiltrosSorteos, leer_filtros
     from resultados import lotes
 
     anios = consultas.anios_con_sorteos()
@@ -283,6 +292,8 @@ def contexto_listado(request) -> dict:
         "rango": {"desde": desde, "hasta": desde + len(sorteos) - 1, "total": pagina.total},
         "hay_sorteos": bool(anios),
         "volver": volver,
+        # D-24: "Quitar filtros" muestra todos los sorteos (sin ``estado`` volvería el defecto).
+        "sin_filtros": f"{BASE}/?estado={ESTADO_TODOS}",
         # [004] AC-8.1, AC-8.10: botón del lote con los filtros vigentes, lote en curso y aviso.
         "filtros_ocultos": parametros,
         "lote_en_curso": lotes.lote_en_curso(),
@@ -867,6 +878,97 @@ def confirmar_publicacion(request, id: int):
             _contexto_lote(request, lote, errores),
         )
     return redirect(_url_lote(resultado))
+
+
+# --- [004] HU-10: eliminar varios sorteos (D-25, RN-27) -----------------------------------
+
+
+def _url_eliminacion(lote) -> str:
+    return f"{BASE}/eliminaciones/{lote.pk}/"
+
+
+def numeros_elegidos(valores) -> list[int]:
+    """Los números de las casillas marcadas, sin repetidos (lo que no es un número se ignora)."""
+    return sorted({int(v) for v in valores if str(v).strip().isdigit()})
+
+
+@administrador_requerido
+@reanudable("elim_lote.preparar")
+@require_POST
+@con_idempotencia("elim_lote.preparar")
+def preparar_eliminacion(request):
+    """[004] FR-042, FR-043: prepara la eliminación de los sorteos marcados
+    (``alcance=seleccion``) o de todos los filtrados → 303 a la confirmación. Sin ninguno marcado
+    → 303 al listado con ``elim_lote.ninguno_seleccionado``."""
+    from dominio.filtros_sorteos import CAMPOS, ErroresFiltros, leer_filtros
+    from resultados import eliminaciones
+
+    filtros = leer_filtros(request.POST, consultas.anios_con_sorteos())
+    if isinstance(filtros, ErroresFiltros):
+        valores = {c: request.POST.get(c, "") for c in CAMPOS}
+        return redirect(_direccion_listado(valores), permanent=False)
+    numeros = None
+    if request.POST.get("alcance") == "seleccion":
+        numeros = numeros_elegidos(request.POST.getlist("numeros"))
+        if not numeros:
+            messages.error(request, MENSAJES["elim_lote.ninguno_seleccionado"])
+            return redirect(_direccion_listado(filtros.a_parametros()))
+    lote = eliminaciones.preparar(request.user, request.session.session_key, filtros, numeros)
+    return redirect(_url_eliminacion(lote))
+
+
+def _contexto_eliminacion(request, lote, error: str = "") -> dict:
+    from resultados import eliminaciones
+
+    return {
+        **eliminaciones.detalle(lote, request.GET.get("pagina")),
+        "volver": _direccion_listado(dict(lote.filtros or {})),
+        "error": error,
+        "url": _url_eliminacion(lote),
+        "parametros_paginacion": {},
+    }
+
+
+@administrador_requerido
+@require_http_methods(["GET"])
+def eliminacion(request, id: int):
+    """[004] AC-10.3, AC-10.5, AC-10.6: confirmación (``PREPARADA``), avance (``EN_CURSO``,
+    fragmento sondeable cada 3 s) o resumen (``TERMINADA``). Vencida o de otra sesión → 404."""
+    from resultados import eliminaciones
+
+    lote = eliminaciones.de_sesion(id, request.session.session_key)
+    if lote is None:
+        raise Http404
+    contexto = _contexto_eliminacion(request, lote)
+    if request.headers.get("HX-Request") and lote.estado != lote.Estado.PREPARADA:
+        return render(request, "resultados/admin/_avance_eliminacion.html", contexto)
+    return render(request, "resultados/admin/eliminacion_lote.html", contexto)
+
+
+@administrador_requerido
+@reanudable("elim_lote.confirmar")
+@require_POST
+@con_idempotencia("elim_lote.confirmar")
+def confirmar_eliminacion(request, id: int):
+    """[004] AC-10.4, AC-10.7: confirma (idempotente). Vencida → 303 al listado con
+    ``lote.vencido``; ninguno se puede eliminar → 200 con el error."""
+    from resultados import eliminaciones, lotes
+
+    lote = eliminaciones.de_sesion(id, request.session.session_key)
+    if lote is None:
+        messages.error(request, MENSAJES["lote.vencido"])
+        return redirect(f"{BASE}/")
+    resultado = eliminaciones.confirmar(request.user, lote)
+    if isinstance(resultado, lotes.ErrorLote):
+        if resultado.clave == "lote.vencido":
+            messages.error(request, resultado.texto)
+            return redirect(f"{BASE}/")
+        return render(
+            request,
+            "resultados/admin/eliminacion_lote.html",
+            _contexto_eliminacion(request, lote, resultado.texto),
+        )
+    return redirect(_url_eliminacion(resultado))
 
 
 # --- [004] HU-09: eliminar un sorteo (contracts/rutas.md § 5, R-25) -------------------------

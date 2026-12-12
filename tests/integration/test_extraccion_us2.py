@@ -1,5 +1,6 @@
 """[002] Historia 2: varias fuentes con respaldo (T068, T093; RN-07, RN-08, RN-09, RN-10, NFR-005,
-NFR-006). Prioridad F2 → F3 → F1: F1 solo se consulta si falta algún dato (AC-2.11)."""
+NFR-006). Prioridad F2 → F3 → F1: F1 solo se consulta si falta algún dato o alguno queda
+"Sin corroborar" (AC-2.11, D-34)."""
 
 from datetime import date
 
@@ -75,11 +76,15 @@ def con_fallas(cliente_admin):
 
 
 def test_ac_2_2_fuente_que_no_responde(cliente_admin, con_fallas):
-    _, extraccion = con_fallas
+    cliente, extraccion = con_fallas
     assert resultado(extraccion, 3422, F3) == "NO_DISPONIBLE"
-    assert resultado(extraccion, 3422, F1) == "NO_REQUERIDA"  # F2 aportó todo (AC-2.11)
+    # D-34 (sorteo 3020): con una sola prioritaria todo queda "Sin corroborar": se consulta F1.
+    assert u(F1, 3422) in cliente.pedidas
+    assert resultado(extraccion, 3422, F1) == "OBTENIDO"
+    tradicional = extraccion.sorteos.get(numero=3422).consolidado["modalidades"]["PRIMER_SORTEO"]
+    assert tradicional["numeros"]["fuentes"] == ["F2", "F1"]  # corroborados por F1
     texto = detalle(cliente_admin, extraccion, 3422)
-    assert "No disponible" in texto and "No requerida" in texto
+    assert "No disponible" in texto and "No requerida" not in texto
     # D-23: la fuente que respondió figura en "Fuentes consultadas", no junto a cada dato.
     assert "numerosganadores.com.ar" in texto and "Obtenido" in texto
     assert "(numerosganadores.com.ar)" not in texto
@@ -107,8 +112,10 @@ def test_ac_2_5_incompleto_indica_que_falta_y_se_completa(cliente_admin, con_fal
     texto = detalle(cliente_admin, extraccion, 3425)
     assert "Incompleto" in texto and "Falta: Revancha" in texto
     revancha = extraccion.sorteos.get(numero=3425).consolidado["modalidades"]["REVANCHA"]
-    assert revancha["informada"] and revancha["numeros"]["fuentes"] == ["F3"]
-    assert resultado(extraccion, 3425, F1) == "NO_REQUERIDA"  # F3 completó lo que faltaba
+    assert revancha["informada"] and "F3" in revancha["numeros"]["fuentes"]
+    # D-34: lo que solo aportó F3 quedaba "Sin corroborar": F1 lo corrobora.
+    assert resultado(extraccion, 3425, F1) == "OBTENIDO"
+    assert "F1" in revancha["numeros"]["fuentes"]
 
 
 def test_ac_2_8_y_2_9_demora_403_y_anti_robots(cliente_admin, con_fallas):
@@ -148,6 +155,10 @@ def test_ac_4_8_y_2_11_f2_y_f3_siempre_y_f1_solo_si_hace_falta(cliente_admin):
         assert u(fuente, 3422) in cliente.pedidas
     assert u(F1, 3422) not in cliente.pedidas
     assert resultado(extraccion, 3422, F1) == "NO_REQUERIDA"
+    # D-34: aunque no se consulte, su intento lleva la dirección y el detalle la enlaza.
+    intento = extraccion.sorteos.get(numero=3422).intentos.get(fuente="F1")
+    assert intento.url == u(F1, 3422) and intento.consultado_en is None
+    assert f'href="{u(F1, 3422)}"' in detalle(cliente_admin, extraccion, 3422)
     assert extraccion.resumen["fuentes"][2]["fuente"] == "F1"  # orden de prioridad (RN-07)
 
 
@@ -172,13 +183,15 @@ def test_ac_2_6_fuera_de_cobertura_no_es_falla(cliente_admin):
         cliente.responder(url_sorteo(F2, numero), 200, pagina(F2, numero, fecha))
     cliente.responder(url_sorteo(F2, 2699), 200, pagina(F2, 2699, date(2020, 2, 26)))
     cliente.responder(url_sorteo(F2, 2702), 200, pagina(F2, 2702, date(2020, 3, 8)))
+    cliente.responder(url_sorteo(F1, 2700, antiguos[2700]), 200, pagina(F1, 2700, antiguos[2700]))
     extraccion = extraer(cliente_admin, cliente, "01/03/2020", "04/03/2020")
     assert (extraccion.numero_desde, extraccion.numero_hasta) == (2700, 2701)
     intento = extraccion.sorteos.get(numero=2700).intentos.get(fuente="F3")
     assert intento.resultado == "FUERA_DE_COBERTURA" and intento.url == ""
     assert intento.consultado_en is None
-    # I-08 (D-21): la fecha la informa F2, así que F1 lo cubre; no hizo falta consultarla.
-    assert resultado(extraccion, 2700, F1) == "NO_REQUERIDA"
+    # I-08 (D-21): la fecha la informa F2, así que F1 lo cubre; como F2 es la única prioritaria
+    # que lo cubre, sus datos quedan "Sin corroborar" y se consulta F1 con esa fecha (D-34).
+    assert resultado(extraccion, 2700, F1) == "OBTENIDO"
     assert url_sorteo(F3, 2700) not in cliente.pedidas
     assert "Fuera de cobertura" in detalle(cliente_admin, extraccion, 2700)
     fuentes = {f["fuente"]: f for f in extraccion.resumen["fuentes"]}

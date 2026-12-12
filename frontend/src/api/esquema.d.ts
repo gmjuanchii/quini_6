@@ -164,6 +164,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/sorteos/eliminaciones/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preparar Eliminacion
+         * @description [004] FR-042, FR-043, contracts/api.md § 6. ⟳ ``Idempotency-Key``. No modifica ningún
+         *     sorteo; filtros inválidos o ``numeros`` vacío → ``422`` por campo.
+         */
+        post: operations["resultados_api_admin_preparar_eliminacion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sorteos/eliminaciones/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ver Eliminacion
+         * @description [004] AC-10.3, AC-10.5, AC-10.6: ``404 lote.vencido`` si venció o es de otra sesión.
+         */
+        get: operations["resultados_api_admin_ver_eliminacion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sorteos/eliminaciones/{id}/confirmar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirmar Eliminacion
+         * @description [004] AC-10.4, AC-10.7. ⟳ ``Idempotency-Key``: ``202`` al confirmar, ``200`` si ya estaba
+         *     confirmada; ``422 elim_lote.ninguno``; ``404 lote.vencido``.
+         */
+        post: operations["resultados_api_admin_confirmar_eliminacion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/sorteos/listado/": {
         parameters: {
             query?: never;
@@ -1338,6 +1400,13 @@ export interface components {
             /** Premios */
             premios: number;
         };
+        /** ConteosEliminacionDTO */
+        ConteosEliminacionDTO: {
+            /** Eliminar */
+            eliminar: number;
+            /** Fuera */
+            fuera: number;
+        };
         /** ConteosLoteDTO */
         ConteosLoteDTO: {
             /** Bloques */
@@ -1462,6 +1531,33 @@ export interface components {
             tipo: string;
             /** Valores */
             valores: components["schemas"]["ValorDeFuente"][];
+        };
+        /**
+         * EliminacionLoteDTO
+         * @description [004] HU-10, contracts/api.md § 6.
+         */
+        EliminacionLoteDTO: {
+            avance: components["schemas"]["AvanceLoteDTO"];
+            conteos: components["schemas"]["ConteosEliminacionDTO"];
+            /** Creada En */
+            creada_en: string;
+            /** Creada Por */
+            creada_por: string;
+            /** Estado */
+            estado: string;
+            /** Estado Texto */
+            estado_texto: string;
+            filtros: components["schemas"]["FiltrosSorteosDTO"];
+            /** Id */
+            id: number;
+            resultado: components["schemas"]["ResultadoEliminacionDTO"] | null;
+            /** Seleccion */
+            seleccion: boolean;
+            sorteos: components["schemas"]["PaginaSorteosEliminacion"];
+            /** Vence En */
+            vence_en: string | null;
+            /** Volver */
+            volver: string;
         };
         /**
          * EliminacionSorteoDTO
@@ -2260,6 +2356,21 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** PaginaSorteosEliminacion */
+        PaginaSorteosEliminacion: {
+            /** Elementos */
+            elementos: components["schemas"]["SorteoEliminacionDTO"][];
+            /** Pagina */
+            pagina: number;
+            /** Paginas */
+            paginas: number;
+            /** Tiene Anterior */
+            tiene_anterior: boolean;
+            /** Tiene Siguiente */
+            tiene_siguiente: boolean;
+            /** Total */
+            total: number;
+        };
         /** PaginaSorteosFuera */
         PaginaSorteosFuera: {
             /** Elementos */
@@ -2369,6 +2480,21 @@ export interface components {
              */
             ultima_fecha: string;
         };
+        /**
+         * PrepararEliminacionEntrada
+         * @description [004] HU-10: ``numeros`` = los sorteos marcados; sin ``numeros``, todos los filtrados.
+         */
+        PrepararEliminacionEntrada: {
+            /**
+             * Filtros
+             * @default {}
+             */
+            filtros: {
+                [key: string]: string;
+            };
+            /** Numeros */
+            numeros?: number[] | null;
+        };
         /** PrepararLoteEntrada */
         PrepararLoteEntrada: {
             /**
@@ -2432,6 +2558,13 @@ export interface components {
             };
             /** Ruta */
             ruta: string;
+        };
+        /** ResultadoEliminacionDTO */
+        ResultadoEliminacionDTO: {
+            /** Eliminados */
+            eliminados: number;
+            /** Fuera */
+            fuera: number;
         };
         /** ResultadoLoteDTO */
         ResultadoLoteDTO: {
@@ -2637,6 +2770,20 @@ export interface components {
             modalidades: components["schemas"]["ModalidadBreve"][];
             /** Numero */
             numero: number;
+        };
+        /** SorteoEliminacionDTO */
+        SorteoEliminacionDTO: {
+            /**
+             * Fecha
+             * Format: date
+             */
+            fecha: string;
+            /** Motivo */
+            motivo: string;
+            /** Numero */
+            numero: number;
+            /** Se Elimina */
+            se_elimina: boolean;
         };
         /** SorteoEliminadoDTO */
         SorteoEliminadoDTO: {
@@ -3046,6 +3193,85 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PanelSorteo"];
+                };
+            };
+        };
+    };
+    resultados_api_admin_preparar_eliminacion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrepararEliminacionEntrada"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EliminacionLoteDTO"];
+                };
+            };
+        };
+    };
+    resultados_api_admin_ver_eliminacion: {
+        parameters: {
+            query?: {
+                pagina?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EliminacionLoteDTO"];
+                };
+            };
+        };
+    };
+    resultados_api_admin_confirmar_eliminacion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EliminacionLoteDTO"];
+                };
+            };
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EliminacionLoteDTO"];
                 };
             };
         };

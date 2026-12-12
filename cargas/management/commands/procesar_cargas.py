@@ -9,6 +9,9 @@ instancia**, aparte de ``procesar_extracciones`` (una carga no espera detrás de
 ``PREPARADA`` vencidos y publica hasta 200 bloques del lote ``EN_CURSO`` más antiguo (uno por
 transacción), alternando con los archivos de las cargas; reanuda el lote interrumpido desde su
 primer bloque pendiente.
+
+[004] HU-10 (RN-27, D-25): también descarta las eliminaciones ``PREPARADA`` vencidas y elimina
+hasta 50 sorteos de la eliminación en lote ``EN_CURSO`` más antigua (uno por transacción).
 """
 
 import time
@@ -22,7 +25,10 @@ ESPERA_ENTRE_REVISIONES = 2
 
 
 class Command(BaseCommand):
-    help = "Procesa las cargas de archivos y las publicaciones en lote confirmadas (una instancia)."
+    help = (
+        "Procesa las cargas de archivos, las publicaciones y las eliminaciones en lote "
+        "confirmadas (una instancia)."
+    )
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -45,16 +51,28 @@ class Command(BaseCommand):
             )
         return habia
 
+    def _vuelta_de_eliminaciones(self) -> bool:
+        """Hasta 50 sorteos de la eliminación en lote más antigua; ``True`` si había una."""
+        habia, terminada = servicios_resultados.vuelta_de_eliminaciones()
+        if terminada:
+            self.stdout.write(
+                f"Eliminación {terminada['id']}: {terminada['eliminados']} eliminados, "
+                f"{terminada['fuera']} fuera"
+            )
+        return habia
+
     def handle(self, *args, una_vez=False, **opciones):
         while True:
             servicios.descartar_vencidas()
             servicios_resultados.descartar_lotes_vencidos()
+            servicios_resultados.descartar_eliminaciones_vencidas()
             for carga in servicios.cargas_pendientes():
                 servicios.procesar_carga(carga, informar=self.informar)
             if una_vez:
-                while self._vuelta_de_lotes():
+                while self._vuelta_de_lotes() | self._vuelta_de_eliminaciones():
                     for carga in servicios.cargas_pendientes():
                         servicios.procesar_carga(carga, informar=self.informar)
                 return
             self._vuelta_de_lotes()
+            self._vuelta_de_eliminaciones()
             time.sleep(ESPERA_ENTRE_REVISIONES)

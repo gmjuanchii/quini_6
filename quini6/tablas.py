@@ -138,17 +138,22 @@ class FiltroAplicado:
 
 
 def filtros_aplicados(
-    parametros, rotulos: Mapping[str, str], valores_texto: Mapping[str, str]
+    parametros,
+    rotulos: Mapping[str, str],
+    valores_texto: Mapping[str, str],
+    al_quitar: Mapping[str, str] | None = None,
 ) -> list[FiltroAplicado]:
     """Un ``FiltroAplicado`` por filtro **válido** con valor, en el orden de ``rotulos`` (el del
     formulario). ``valores_texto`` trae el valor visible (formato es-AR) solo de los filtros
-    válidos: un filtro inválido no aparece (su error se ve junto al campo, [004] AC-6.8)."""
+    válidos: un filtro inválido no aparece (su error se ve junto al campo, [004] AC-6.8).
+    ``al_quitar``: el valor que toma un campo al quitarlo, si no es quitarlo de la dirección (el
+    de un filtro con valor por defecto, [004] D-24)."""
     resultado = []
     for campo, rotulo in rotulos.items():
         valor = valores_texto.get(campo)
         if valor in (None, ""):
             continue
-        quitar = con_parametros(parametros, **{campo: None, "pagina": None})
+        quitar = con_parametros(parametros, **{campo: (al_quitar or {}).get(campo), "pagina": None})
         resultado.append(
             FiltroAplicado(
                 campo=campo,

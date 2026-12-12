@@ -25,7 +25,7 @@ Transiciones: `EN_CURSO` → `FINALIZADA` | `CON_ADVERTENCIAS` | `SIN_SORTEOS`. 
 
 ### `ResultadoIntento` (RN-08)
 
-`OBTENIDO` "Obtenido" · `INCOMPLETO` "Incompleto" · `NO_ENCONTRADO` "No encontrado" · `NO_DISPONIBLE` "No disponible" · `NO_DISPONIBLE_O_NO_ENCONTRADO` "No disponible o no encontrado" · `ESTRUCTURA_NO_RECONOCIDA` "Estructura no reconocida" · `FUERA_DE_COBERTURA` "Fuera de cobertura" · `NO_REQUERIDA` "No requerida" (20/11/2026: F1 no hizo falta, RN-09, AC-2.11, D-14).
+`OBTENIDO` "Obtenido" · `INCOMPLETO` "Incompleto" · `NO_ENCONTRADO` "No encontrado" · `NO_DISPONIBLE` "No disponible" · `NO_DISPONIBLE_O_NO_ENCONTRADO` "No disponible o no encontrado" · `ESTRUCTURA_NO_RECONOCIDA` "Estructura no reconocida" · `FUERA_DE_COBERTURA` "Fuera de cobertura" · `NO_REQUERIDA` "No requerida" (20/11/2026: F1 no hizo falta, RN-09, AC-2.11, D-14; desde D-34 guarda igual la `url` de F1 para el sorteo, sin `consultado_en`).
 
 Son **intentos fallidos** (AC-2.1) todos menos `OBTENIDO`, `FUERA_DE_COBERTURA` y `NO_REQUERIDA`. Estos dos últimos tampoco cuentan para un hueco (I-10). `INCOMPLETO` se informa como un tipo de falla aparte, porque la fuente igual pudo aportar datos.
 

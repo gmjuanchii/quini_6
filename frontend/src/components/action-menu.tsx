@@ -31,6 +31,8 @@ export type OpcionMenu = {
   confirmar?: boolean;
   /** Ruta que no atiende Next.js (p. ej. el CSV que sirve Django): enlace común, sin `Link`. */
   externo?: boolean;
+  /** Enlace a un archivo (con `externo`): atributo `download`, sin el indicador "Cargando…". */
+  descarga?: boolean;
 };
 
 const EVENTO_ABIERTO = "quini6:menu-abierto";
@@ -183,7 +185,7 @@ export function ActionMenu({ nombre, opciones }: { nombre: string; opciones: Opc
             return (
               <li key={o.href} role="none">
                 {o.externo ? (
-                  <a href={o.href} {...comunes}>
+                  <a href={o.href} download={o.descarga || undefined} {...comunes}>
                     {contenido}
                   </a>
                 ) : (

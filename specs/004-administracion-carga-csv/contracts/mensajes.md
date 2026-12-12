@@ -209,6 +209,29 @@ Textos aprobados por el responsable el 26/11/2026 (P-06; incluidos los cuatro de
 | `listado.filtrar_aria` | Filtrar sorteos | ‡ (nombre accesible del formulario) |
 | `listado.anio` | Año | Spec AC-6.2 |
 | `listado.todos` | Todos | ‡ |
+| `listado.no_publicados` | No publicados | D-24 (opción por defecto del filtro "Estado") |
+| `listado.eliminar_seleccionados` | Eliminar los seleccionados | D-25 (HU-10) |
+| `listado.eliminar_n` | Eliminar los {n} sorteos filtrados | D-25 (HU-10) |
+| `listado.eliminar_n_uno` | Eliminar el sorteo filtrado | D-25 (HU-10) |
+| `listado.seleccionar` | Seleccionar el sorteo N.º {numero} | D-25 (HU-10) |
+| `elim_lote.titulo` | Eliminar sorteos | D-25 (HU-10) |
+| `elim_lote.ninguno_seleccionado` | Seleccione al menos un sorteo para eliminar. | D-25 (HU-10) |
+| `elim_lote.nada_eliminado` | Todavía no se eliminó nada. | D-25 (HU-10) |
+| `elim_lote.se_elimina` | De cada sorteo se eliminan todas sus versiones de números y premios y su historial de cambios. Ninguno está publicado, en revisión ni tiene jugadas de usuarios. | D-25 (HU-10) |
+| `elim_lote.fuera_publicado` | Está publicado, en revisión o tiene jugadas: se elimina uno por uno, desde su menú. | D-25 (HU-10) |
+| `elim_lote.conteo_eliminar` | Sorteos que se eliminan | D-25 (HU-10) |
+| `elim_lote.conteo_fuera` | Sorteos que quedan fuera | D-25 (HU-10) |
+| `elim_lote.caption` | Sorteos elegidos y qué pasa con cada uno | D-25 (HU-10) |
+| `elim_lote.col_resultado` | Resultado | D-25 (HU-10) |
+| `elim_lote.se_elimina_fila` | Se elimina | D-25 (HU-10) |
+| `elim_lote.queda_fuera` | Queda fuera: {motivo} | D-25 (HU-10) |
+| `elim_lote.accion` | Eliminar {n} sorteos | D-25 (HU-10) |
+| `elim_lote.accion_uno` | Eliminar 1 sorteo | D-25 (HU-10) |
+| `elim_lote.ninguno` | Ninguno de estos sorteos se puede eliminar desde aquí. | D-25 (HU-10) |
+| `elim_lote.avance` | {procesados} de {total} sorteos procesados | D-25 (HU-10) |
+| `elim_lote.avance_uno` | {procesados} de 1 sorteo procesado | D-25 (HU-10) |
+| `elim_lote.terminado` | Eliminación terminada. Sorteos eliminados: {eliminados}. Sorteos que quedaron fuera: {fuera}. | D-25 (HU-10) |
+| `elim_lote.quedaron_fuera` | Quedaron fuera | D-25 (HU-10) |
 | `listado.numero_desde` | Número desde | Spec AC-6.3 |
 | `listado.numero_hasta` | Número hasta | Spec AC-6.3 |
 | `listado.fecha_desde` | Fecha desde | Spec AC-6.4 |

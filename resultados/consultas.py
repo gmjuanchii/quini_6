@@ -984,7 +984,7 @@ def texto_resumen_filtros(filtros) -> str:
         elif clave == "listado.resumen_numero":
             valores = {k: _o_puntos(v) for k, v in valores.items()}
         elif clave == "listado.resumen_estado":
-            valores = {"estado": TEXTO_COMPLETITUD[valores["estado"]].lower()}
+            valores = {"estado": texto_filtro_estado(valores["estado"]).lower()}
         elif clave == "listado.resumen_revision":
             valores = {"revision": MENSAJES[valores["revision"].clave].lower()}
         partes.append(mensaje(clave, **valores))
@@ -1003,12 +1003,28 @@ ROTULOS_FILTROS = {
 }
 
 
+def texto_filtro_estado(codigo: str) -> str:
+    """Texto de un valor del filtro "Estado": la completitud o, [004] D-24, "No publicados"."""
+    from dominio.filtros_sorteos import NO_PUBLICADO
+    from dominio.mensajes import MENSAJES
+
+    if codigo == NO_PUBLICADO:
+        return MENSAJES["listado.no_publicados"]
+    return TEXTO_COMPLETITUD[codigo]
+
+
 def filtros_aplicados_sorteos(leidos, parametros, anios: Iterable[int]) -> list:
     """[005] HU-05, RN-04, R-05: los filtros válidos aplicados, cada uno con su enlace para
     quitarlo (``quini6.tablas.filtros_aplicados``). La usan la vista y la API, así las dos
     interfaces muestran lo mismo. Con un filtro inválido ([004] AC-6.8) quedan solo los válidos:
     los demás se vuelven a leer sin los campos con error."""
-    from dominio.filtros_sorteos import ErroresFiltros, FiltrosSorteos, leer_filtros
+    from dominio.filtros_sorteos import (
+        ESTADO_TODOS,
+        TODOS,
+        ErroresFiltros,
+        FiltrosSorteos,
+        leer_filtros,
+    )
     from dominio.mensajes import MENSAJES
     from quini6.tablas import filtros_aplicados
     from quini6.templatetags.formato_ar import fecha_ar
@@ -1021,25 +1037,37 @@ def filtros_aplicados_sorteos(leidos, parametros, anios: Iterable[int]) -> list:
     valores: dict[str, str] = {}
     for campo in ROTULOS_FILTROS:
         valor = getattr(leidos, campo)
-        if valor is None:
+        if valor is None or valor == TODOS:
             continue
         if campo in ("fecha_desde", "fecha_hasta"):
             valores[campo] = fecha_ar(valor)
         elif campo == "estado":
-            valores[campo] = TEXTO_COMPLETITUD[valor]
+            valores[campo] = texto_filtro_estado(valor)
         elif campo == "revision":
             valores[campo] = MENSAJES[valor.clave]
         else:
             valores[campo] = str(valor)
     rotulos = {campo: MENSAJES[clave] for campo, clave in ROTULOS_FILTROS.items()}
-    return filtros_aplicados(parametros, rotulos, valores)
+    # D-24: quitar "Estado" muestra todos los sorteos (sin él volvería "No publicados").
+    return filtros_aplicados(parametros, rotulos, valores, al_quitar={"estado": ESTADO_TODOS})
 
 
 def opciones_estado() -> list[tuple[str, str]]:
-    """Valores del filtro "Estado": los de [001] RN-19, con el texto de la columna "Estado"."""
-    from dominio.filtros_sorteos import ESTADOS
+    """Valores del filtro "Estado": "Todos" ([004] D-24) y los de [001] RN-19, con el texto de la
+    columna "Estado". La opción vacía del formulario es "No publicados" (el valor por defecto)."""
+    from dominio.filtros_sorteos import ESTADO_TODOS, ESTADOS
+    from dominio.mensajes import MENSAJES
 
-    return [(valor, TEXTO_COMPLETITUD[codigo]) for valor, codigo in ESTADOS.items()]
+    return [(ESTADO_TODOS, MENSAJES["listado.todos"])] + [
+        (valor, TEXTO_COMPLETITUD[codigo]) for valor, codigo in ESTADOS.items()
+    ]
+
+
+def es_no_publicado(resumen) -> bool:
+    """[004] D-24: algún bloque sin publicar o con trabajo pendiente (borrador, observado o una
+    corrección en preparación). Incluye toda situación de revisión salvo "Sin pendientes" de un
+    sorteo completo, así los conteos de la entrada coinciden con el listado (AC-11.2)."""
+    return resumen.completitud != "COMPLETO" or resumen.tiene_pendientes
 
 
 def opciones_revision() -> list[tuple[str, str]]:
@@ -1097,9 +1125,13 @@ def ids_filtrados(filtros, hoy: date | None = None) -> tuple[list[int], dict, di
     ids = list(_sorteos_filtrados(filtros).values_list("id", flat=True))
     resumenes: dict = {}
     revisiones: dict = {}
-    if filtros.estado is not None or filtros.revision is not None:
+    from dominio.filtros_sorteos import NO_PUBLICADO, TODOS
+
+    if filtros.estado != TODOS or filtros.revision is not None:
         resumenes = resumen_por_bloque(ids)
-        if filtros.estado is not None:
+        if filtros.estado == NO_PUBLICADO:
+            ids = [i for i in ids if es_no_publicado(resumenes[i])]
+        elif filtros.estado != TODOS:
             ids = [i for i in ids if resumenes[i].completitud == filtros.estado]
         if filtros.revision is not None:
             situaciones, revisiones = _situaciones_revision(ids, resumenes, hoy)

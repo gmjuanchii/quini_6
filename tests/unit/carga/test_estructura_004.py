@@ -110,9 +110,11 @@ def test_consultas_publicas_no_leen_el_origen(ruta):
 
 @pytest.mark.parametrize("ruta", list(modulos(*PUBLICAS)), ids=lambda p: p.name)
 def test_consultas_publicas_no_leen_los_lotes(ruta):
-    """[004] R-30 (T137): las publicaciones en lote son solo de administración."""
+    """[004] R-30 (T137), HU-10: las publicaciones y eliminaciones en lote son solo de
+    administración."""
     texto = ruta.read_text(encoding="utf-8")
     assert "PublicacionLote" not in texto and "BloqueLote" not in texto
+    assert "EliminacionLote" not in texto and "SorteoEliminacion" not in texto
 
 
 @pytest.mark.parametrize("modulo", ["dominio/filtros_sorteos.py", "dominio/revision_sorteo.py"])

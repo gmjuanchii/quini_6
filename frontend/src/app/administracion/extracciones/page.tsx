@@ -65,6 +65,7 @@ function opciones(e: Resumen): OpcionMenu[] {
       href: e.url_csv,
       icono: "download",
       externo: true,
+      descarga: true,
     });
   }
   if (e.eliminable) {

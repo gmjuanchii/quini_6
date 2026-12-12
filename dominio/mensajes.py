@@ -823,6 +823,38 @@ MENSAJES: dict[str, str] = {
     "listado.filtrar_aria": "Filtrar sorteos",
     "listado.anio": "Año",
     "listado.todos": "Todos",
+    "listado.no_publicados": "No publicados",
+    # [004] HU-10, D-25: eliminar varios sorteos (seleccionados o filtrados).
+    "listado.eliminar_seleccionados": "Eliminar los seleccionados",
+    "listado.eliminar_n": "Eliminar los {n} sorteos filtrados",
+    "listado.eliminar_n_uno": "Eliminar el sorteo filtrado",
+    "listado.seleccionar": "Seleccionar el sorteo N.º {numero}",
+    "elim_lote.titulo": "Eliminar sorteos",
+    "elim_lote.ninguno_seleccionado": "Seleccione al menos un sorteo para eliminar.",
+    "elim_lote.nada_eliminado": "Todavía no se eliminó nada.",
+    "elim_lote.se_elimina": (
+        "De cada sorteo se eliminan todas sus versiones de números y premios y su historial de "
+        "cambios. Ninguno está publicado, en revisión ni tiene jugadas de usuarios."
+    ),
+    "elim_lote.fuera_publicado": (
+        "Está publicado, en revisión o tiene jugadas: se elimina uno por uno, desde su menú."
+    ),
+    "elim_lote.conteo_eliminar": "Sorteos que se eliminan",
+    "elim_lote.conteo_fuera": "Sorteos que quedan fuera",
+    "elim_lote.caption": "Sorteos elegidos y qué pasa con cada uno",
+    "elim_lote.col_resultado": "Resultado",
+    "elim_lote.se_elimina_fila": "Se elimina",
+    "elim_lote.queda_fuera": "Queda fuera: {motivo}",
+    "elim_lote.accion": "Eliminar {n} sorteos",
+    "elim_lote.accion_uno": "Eliminar 1 sorteo",
+    "elim_lote.ninguno": "Ninguno de estos sorteos se puede eliminar desde aquí.",
+    "elim_lote.avance": "{procesados} de {total} sorteos procesados",
+    "elim_lote.avance_uno": "{procesados} de 1 sorteo procesado",
+    "elim_lote.terminado": (
+        "Eliminación terminada. Sorteos eliminados: {eliminados}. Sorteos que quedaron fuera: "
+        "{fuera}."
+    ),
+    "elim_lote.quedaron_fuera": "Quedaron fuera",
     "listado.numero_desde": "Número desde",
     "listado.numero_hasta": "Número hasta",
     "listado.fecha_desde": "Fecha desde",

@@ -21,7 +21,11 @@ def escenario(admin):
     return crear_escenario_listado(cantidad=120, anios=(2023, 2024))
 
 
-def _html(cliente, consulta=""):
+def _html(cliente, consulta="", todos=True):
+    """Con ``todos``, agrega ``estado=todos`` si la consulta no trae ``estado`` ([004] D-24): estas
+    pruebas miden páginas y filtros sobre todos los sorteos, no solo los no publicados."""
+    if todos and "estado=" not in consulta:
+        consulta += ("&" if consulta else "?") + "estado=todos"
     respuesta = cliente.get(URL + consulta)
     assert respuesta.status_code == 200
     return respuesta.content.decode()
@@ -42,7 +46,27 @@ def test_primera_pagina_con_50_y_el_rango(cliente_admin, escenario):
     assert numeros == esperado
     assert 'role="status">Sorteos 1 a 50 de 120</p>' in html  # [005] RN-04: BarraResultados
     assert 'aria-label="Paginación"' in html
-    assert 'aria-current="page"' in html and "?pagina=2" in html
+    assert 'aria-current="page"' in html and "pagina=2" in html
+
+
+def _rango(html):
+    return re.search(r'role="status">([^<]*)</p>', html).group(1)
+
+
+def test_d_24_por_defecto_solo_los_no_publicados(cliente_admin, escenario):
+    """[004] D-24: sin ``estado`` se ven los sorteos con algún bloque sin publicar o pendiente,
+    con el filtro aplicado "Estado: No publicados", que se quita hacia ``estado=todos``."""
+    from resultados.consultas import es_no_publicado, resumen_por_bloque
+
+    html = _html(cliente_admin, "?pagina=1", todos=False)
+    resumenes = resumen_por_bloque(Concurso.objects.values_list("id", flat=True))
+    no_publicados = {c.numero for c in Concurso.objects.all() if es_no_publicado(resumenes[c.id])}
+    assert 0 < len(no_publicados) < 120
+    assert f"de {len(no_publicados)}</p>" in _rango(html) + "</p>"
+    assert set(_numeros(html)) <= no_publicados
+    assert "<span>Estado: No publicados</span>" in html
+    assert 'href="/administracion/concursos/?estado=todos"' in html  # quitar y "Quitar filtros"
+    assert '<option value="" selected>' not in html and '<option value="">No publicados' in html
 
 
 def test_ultima_pagina_y_pagina_fuera_de_rango(cliente_admin, escenario):
@@ -106,7 +130,7 @@ def test_filtro_por_revision_y_resumen(cliente_admin, escenario):
     html = _html(cliente_admin, "?anio=2024&revision=con_errores")
     assert sorted(_numeros(html)) == sorted([escenario["observado"], escenario["sin_fuente"]])
     lista = re.search(r'<ul [^>]*aria-label="Filtros aplicados">(.*?)</ul>', html, re.S).group(1)
-    assert 'href="/administracion/concursos/?revision=con_errores"' in lista
+    assert 'href="/administracion/concursos/?revision=con_errores&amp;estado=todos"' in lista
     assert "<span>Año: 2024</span>" in lista
     assert "<span>Revisión: Con errores bloqueantes</span>" in lista
 
@@ -116,7 +140,7 @@ def test_filtros_invalidos_junto_al_campo_y_listado_sin_filtrar(cliente_admin, e
     html = _html(cliente_admin, "?numero_desde=3300&numero_hasta=3200&anio=2024")
     assert "El número desde no puede ser mayor que el número hasta" in html
     assert 'aria-invalid="true" aria-describedby="filtro-numero_desde_error"' in html
-    assert "Sorteos 1 a 50 de 120" in html  # sin filtrar
+    assert _rango(html) == _rango(_html(cliente_admin, todos=False))  # sin filtrar (D-24)
     assert '<details class="filtros' in html and " open>" in html
     html = _html(cliente_admin, "?fecha_desde=31/02/2024")
     assert "La fecha no es válida: el formato es dd/mm/aaaa" in html  # [005] § 9: forma neutra
@@ -126,7 +150,9 @@ def test_sin_coincidencias_y_quitar_filtros(cliente_admin, escenario):
     """AC-6.9."""
     html = _html(cliente_admin, "?numero_desde=9000")
     assert "Ningún sorteo coincide con los filtros." in html
-    assert re.search(r'href="/administracion/concursos/"[^>]*>.*?Quitar filtros', html, re.S)
+    assert re.search(
+        r'href="/administracion/concursos/\?estado=todos"[^>]*>.*?Quitar filtros', html, re.S
+    )
 
 
 def test_formulario_plegable_y_accesible(cliente_admin, escenario):

@@ -495,3 +495,80 @@ class BloqueLote(models.Model):
     @property
     def version(self):
         return self.version_numeros or self.version_premios
+
+
+class EliminacionLote(models.Model):
+    """[004] HU-10, RN-27, D-25: eliminación de los sorteos seleccionados o filtrados.
+
+    Mismo patrón que la publicación en lote: preparar (instantánea por sorteo) → confirmar → el
+    trabajador ``procesar_cargas`` elimina sorteo por sorteo con ``servicios.eliminar_concurso``.
+    Solo alcanza a los sorteos que no piden escribir su número (RN-24): sin bloques publicados ni
+    en revisión y sin jugadas. No guarda qué sorteos se eliminaron, solo cuántos (RN-25): la fila
+    de cada uno se va con el sorteo (``on_delete=CASCADE``).
+    """
+
+    class Estado(models.TextChoices):
+        PREPARADA = "PREPARADA", "Por confirmar"
+        EN_CURSO = "EN_CURSO", "En curso"
+        TERMINADA = "TERMINADA", "Terminada"
+
+    creada_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.PREPARADA)
+    creada_en = models.DateTimeField(default=timezone.now)
+    vence_en = models.DateTimeField()
+    #: SHA-256 de la clave de sesión que la preparó; vacío desde que se confirma.
+    sesion = models.CharField(max_length=64, blank=True, default="")
+    #: Filtros normalizados del listado de origen (para "Volver" y el resumen).
+    filtros = models.JSONField(default=dict, blank=True)
+    #: ``True`` si se eligieron sorteos con las casillas; ``False``, todos los filtrados.
+    seleccion = models.BooleanField(default=False)
+    #: Sorteos a eliminar al confirmar (denominador del avance).
+    total = models.PositiveIntegerField(default=0)
+    eliminados = models.PositiveIntegerField(default=0)
+    confirmada_en = models.DateTimeField(null=True, blank=True)
+    finalizada_en = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-creada_en", "-id"]
+        indexes = [models.Index(fields=["estado", "confirmada_en"], name="eliminacion_cola")]
+
+    def save(self, *args, **kwargs):
+        if self.vence_en is None:
+            self.vence_en = self.creada_en + VIGENCIA_LOTE
+        super().save(*args, **kwargs)
+
+    def __str__(self) -> str:
+        return f"Eliminación {self.pk}"
+
+
+class SorteoEliminacion(models.Model):
+    """[004] RN-27 a y c: un sorteo de una eliminación en lote, con la firma de lo que se vio al
+    preparar. Se elimina junto con el sorteo (RN-25: no queda cuáles se eliminaron)."""
+
+    class Clase(models.TextChoices):
+        ELIMINAR = "ELIMINAR", "Se elimina"
+        FUERA = "FUERA", "Queda fuera"
+
+    class Resultado(models.TextChoices):
+        PENDIENTE = "PENDIENTE", "Pendiente"
+        FUERA = "FUERA", "Quedó fuera"
+
+    lote = models.ForeignKey(EliminacionLote, on_delete=models.CASCADE, related_name="sorteos")
+    concurso = models.ForeignKey(Concurso, on_delete=models.CASCADE, related_name="+")
+    #: SHA-256 de las versiones (estado y última actualización) y las jugadas al preparar.
+    firma = models.CharField(max_length=64)
+    clase = models.CharField(max_length=10, choices=Clase.choices)
+    motivo = models.TextField(blank=True, default="")
+    resultado = models.CharField(
+        max_length=10, choices=Resultado.choices, default=Resultado.PENDIENTE
+    )
+    motivo_resultado = models.TextField(blank=True, default="")
+    procesado_en = models.DateTimeField(null=True, blank=True)
+    #: Orden del listado (fecha del sorteo descendente).
+    orden = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["orden", "id"]
+        indexes = [models.Index(fields=["lote", "resultado"], name="sorteo_elim_resultado")]

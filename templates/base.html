@@ -88,7 +88,8 @@
       document.addEventListener("submit", function (e) { if (!e.defaultPrevented) { mostrar(); } });
       document.addEventListener("click", function (e) {
         var a = e.target.closest && e.target.closest("a[href]");
-        if (a && !a.target && a.getAttribute("href").charAt(0) !== "#" && !e.ctrlKey && !e.metaKey && !e.shiftKey) { mostrar(); }
+        // Una descarga (a[download]) no cambia de página ni dispara "pageshow": no muestra "Cargando…".
+        if (a && !a.target && !a.hasAttribute("download") && a.getAttribute("href").charAt(0) !== "#" && !e.ctrlKey && !e.metaKey && !e.shiftKey) { mostrar(); }
       });
       window.addEventListener("pageshow", function () { indicador.hidden = true; });
     })();

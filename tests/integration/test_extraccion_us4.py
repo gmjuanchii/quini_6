@@ -2,6 +2,7 @@
 
 import csv
 import io
+import re
 from datetime import date
 
 import pytest
@@ -131,3 +132,15 @@ def test_ac_4_7_combina_fuentes_en_pantalla(cliente_admin):
     assert "Combina fuentes" in texto and "Sin corroborar" in texto
     sorteo = extraccion.sorteos.get(numero=3426)
     assert sorteo.combina_fuentes and sorteo.estado == "RECUPERADO"
+
+
+def test_descargar_csv_es_una_descarga_sin_indicador_de_carga(cliente_admin, extraccion):
+    """[002] "Descargar CSV" (detalle y menú ⋮ del listado) lleva ``download``: no cambia de
+    página, así que el indicador "Cargando…" de ``base.html`` lo saltea (12/12/2026)."""
+    csv_url = f"{INICIO}{extraccion.pk}/csv/"
+    detalle = cliente_admin.get(f"{INICIO}{extraccion.pk}/").content.decode()
+    listado = cliente_admin.get(INICIO).content.decode()
+    for html in (detalle, listado):
+        enlace = re.search(rf'<a [^>]*href="{re.escape(csv_url)}"[^>]*>', html)
+        assert enlace and " download" in enlace.group(0)
+    assert '!a.hasAttribute("download")' in detalle

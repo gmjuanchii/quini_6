@@ -4,6 +4,9 @@ Los filtros viajan en la dirección (``?anio=&numero_desde=&numero_hasta=&fecha_
 &estado=&revision=&pagina=``). ``leer_filtros`` los valida y normaliza; con un solo filtro inválido
 devuelve ``ErroresFiltros`` (errores como valores, con las claves del catálogo) y no se aplica
 ninguno. Los filtros solo cambian lo que se muestra: no modifican datos.
+
+D-24: sin ``estado`` en la dirección se aplica "No publicados" (``NO_PUBLICADO``); ``estado=todos``
+muestra todos los sorteos (``TODOS``, que no cuenta como filtro aplicado).
 """
 
 from __future__ import annotations
@@ -29,6 +32,12 @@ CAMPOS = (
 #: Completitud de [001] RN-19: valor en la dirección → código de ``resultados.consultas``.
 ESTADOS = {"sin_resultados": "SIN_RESULTADOS", "incompleto": "INCOMPLETO", "completo": "COMPLETO"}
 
+#: [004] D-24: el filtro "Estado" por defecto (sin ``estado`` en la dirección): algún bloque sin
+#: publicar o con trabajo pendiente. ``TODOS`` (``estado=todos``) lo quita.
+NO_PUBLICADO = "NO_PUBLICADO"
+TODOS = "TODOS"
+ESTADO_TODOS = "todos"
+
 _ENTERO = re.compile(r"^\d{1,9}$")
 
 
@@ -41,12 +50,13 @@ class FiltrosSorteos:
     numero_hasta: int | None = None
     fecha_desde: date | None = None
     fecha_hasta: date | None = None
-    estado: str | None = None  # "SIN_RESULTADOS" · "INCOMPLETO" · "COMPLETO"
+    #: "SIN_RESULTADOS" · "INCOMPLETO" · "COMPLETO" · ``NO_PUBLICADO`` (por defecto) · ``TODOS``
+    estado: str = NO_PUBLICADO
     revision: SituacionRevision | None = None
 
     @property
     def aplicados(self) -> int:
-        return sum(1 for c in CAMPOS if getattr(self, c) is not None)
+        return sum(1 for c in CAMPOS if getattr(self, c) not in (None, TODOS))
 
     @property
     def vacio(self) -> bool:
@@ -64,7 +74,13 @@ class FiltrosSorteos:
             elif isinstance(valor, SituacionRevision):
                 parametros[campo] = valor.value
             elif campo == "estado":
-                parametros[campo] = next(k for k, v in ESTADOS.items() if v == valor)
+                if valor == NO_PUBLICADO:
+                    continue  # D-24: el valor por defecto no va en la dirección
+                parametros[campo] = (
+                    ESTADO_TODOS
+                    if valor == TODOS
+                    else next(k for k, v in ESTADOS.items() if v == valor)
+                )
             else:
                 parametros[campo] = str(valor)
         return parametros
@@ -83,7 +99,7 @@ class FiltrosSorteos:
             partes.append(
                 ("listado.resumen_fecha", {"desde": self.fecha_desde, "hasta": self.fecha_hasta})
             )
-        if self.estado is not None:
+        if self.estado != TODOS:
             partes.append(("listado.resumen_estado", {"estado": self.estado}))
         if self.revision is not None:
             partes.append(("listado.resumen_revision", {"revision": self.revision}))
@@ -133,7 +149,9 @@ def leer_filtros(
             else:
                 valores[campo] = fecha
     if textos["estado"]:
-        if textos["estado"] in ESTADOS:
+        if textos["estado"] == ESTADO_TODOS:
+            valores["estado"] = TODOS
+        elif textos["estado"] in ESTADOS:
             valores["estado"] = ESTADOS[textos["estado"]]
         else:
             errores["estado"] = "listado.opcion_invalida"

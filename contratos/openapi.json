@@ -1478,6 +1478,24 @@
         "title": "ConteoModalidadDTO",
         "type": "object"
       },
+      "ConteosEliminacionDTO": {
+        "properties": {
+          "eliminar": {
+            "title": "Eliminar",
+            "type": "integer"
+          },
+          "fuera": {
+            "title": "Fuera",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "eliminar",
+          "fuera"
+        ],
+        "title": "ConteosEliminacionDTO",
+        "type": "object"
+      },
       "ConteosLoteDTO": {
         "properties": {
           "bloques": {
@@ -1969,6 +1987,89 @@
           "valores"
         ],
         "title": "Diferencia",
+        "type": "object"
+      },
+      "EliminacionLoteDTO": {
+        "description": "[004] HU-10, contracts/api.md § 6.",
+        "properties": {
+          "avance": {
+            "$ref": "#/components/schemas/AvanceLoteDTO"
+          },
+          "conteos": {
+            "$ref": "#/components/schemas/ConteosEliminacionDTO"
+          },
+          "creada_en": {
+            "title": "Creada En",
+            "type": "string"
+          },
+          "creada_por": {
+            "title": "Creada Por",
+            "type": "string"
+          },
+          "estado": {
+            "title": "Estado",
+            "type": "string"
+          },
+          "estado_texto": {
+            "title": "Estado Texto",
+            "type": "string"
+          },
+          "filtros": {
+            "$ref": "#/components/schemas/FiltrosSorteosDTO"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "resultado": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResultadoEliminacionDTO"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "seleccion": {
+            "title": "Seleccion",
+            "type": "boolean"
+          },
+          "sorteos": {
+            "$ref": "#/components/schemas/PaginaSorteosEliminacion"
+          },
+          "vence_en": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vence En"
+          },
+          "volver": {
+            "title": "Volver",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "estado",
+          "estado_texto",
+          "creada_en",
+          "creada_por",
+          "vence_en",
+          "filtros",
+          "seleccion",
+          "conteos",
+          "sorteos",
+          "avance",
+          "resultado",
+          "volver"
+        ],
+        "title": "EliminacionLoteDTO",
         "type": "object"
       },
       "EliminacionSorteoDTO": {
@@ -4095,6 +4196,47 @@
         "title": "PaginaSorteosAdmin",
         "type": "object"
       },
+      "PaginaSorteosEliminacion": {
+        "properties": {
+          "elementos": {
+            "items": {
+              "$ref": "#/components/schemas/SorteoEliminacionDTO"
+            },
+            "title": "Elementos",
+            "type": "array"
+          },
+          "pagina": {
+            "title": "Pagina",
+            "type": "integer"
+          },
+          "paginas": {
+            "title": "Paginas",
+            "type": "integer"
+          },
+          "tiene_anterior": {
+            "title": "Tiene Anterior",
+            "type": "boolean"
+          },
+          "tiene_siguiente": {
+            "title": "Tiene Siguiente",
+            "type": "boolean"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "elementos",
+          "pagina",
+          "paginas",
+          "total",
+          "tiene_anterior",
+          "tiene_siguiente"
+        ],
+        "title": "PaginaSorteosEliminacion",
+        "type": "object"
+      },
       "PaginaSorteosFuera": {
         "properties": {
           "elementos": {
@@ -4389,6 +4531,35 @@
         "title": "PremiosPeriodoEst",
         "type": "object"
       },
+      "PrepararEliminacionEntrada": {
+        "description": "[004] HU-10: ``numeros`` = los sorteos marcados; sin ``numeros``, todos los filtrados.",
+        "properties": {
+          "filtros": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "title": "Filtros",
+            "type": "object"
+          },
+          "numeros": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Numeros"
+          }
+        },
+        "title": "PrepararEliminacionEntrada",
+        "type": "object"
+      },
       "PrepararLoteEntrada": {
         "properties": {
           "filtros": {
@@ -4553,6 +4724,24 @@
           "campos"
         ],
         "title": "Reanudar",
+        "type": "object"
+      },
+      "ResultadoEliminacionDTO": {
+        "properties": {
+          "eliminados": {
+            "title": "Eliminados",
+            "type": "integer"
+          },
+          "fuera": {
+            "title": "Fuera",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "eliminados",
+          "fuera"
+        ],
+        "title": "ResultadoEliminacionDTO",
         "type": "object"
       },
       "ResultadoLoteDTO": {
@@ -5168,6 +5357,35 @@
           "modalidades"
         ],
         "title": "SorteoDisponible",
+        "type": "object"
+      },
+      "SorteoEliminacionDTO": {
+        "properties": {
+          "fecha": {
+            "format": "date",
+            "title": "Fecha",
+            "type": "string"
+          },
+          "motivo": {
+            "title": "Motivo",
+            "type": "string"
+          },
+          "numero": {
+            "title": "Numero",
+            "type": "integer"
+          },
+          "se_elimina": {
+            "title": "Se Elimina",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "numero",
+          "fecha",
+          "se_elimina",
+          "motivo"
+        ],
+        "title": "SorteoEliminacionDTO",
         "type": "object"
       },
       "SorteoEliminadoDTO": {
@@ -5954,6 +6172,125 @@
           }
         },
         "summary": "Crear",
+        "tags": [
+          "Administración de sorteos"
+        ]
+      }
+    },
+    "/api/v1/admin/sorteos/eliminaciones/": {
+      "post": {
+        "description": "[004] FR-042, FR-043, contracts/api.md § 6. ⟳ ``Idempotency-Key``. No modifica ningún\nsorteo; filtros inválidos o ``numeros`` vacío → ``422`` por campo.",
+        "operationId": "resultados_api_admin_preparar_eliminacion",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrepararEliminacionEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EliminacionLoteDTO"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Preparar Eliminacion",
+        "tags": [
+          "Administración de sorteos"
+        ]
+      }
+    },
+    "/api/v1/admin/sorteos/eliminaciones/{id}/": {
+      "get": {
+        "description": "[004] AC-10.3, AC-10.5, AC-10.6: ``404 lote.vencido`` si venció o es de otra sesión.",
+        "operationId": "resultados_api_admin_ver_eliminacion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "title": "Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pagina",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Pagina",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EliminacionLoteDTO"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Ver Eliminacion",
+        "tags": [
+          "Administración de sorteos"
+        ]
+      }
+    },
+    "/api/v1/admin/sorteos/eliminaciones/{id}/confirmar/": {
+      "post": {
+        "description": "[004] AC-10.4, AC-10.7. ⟳ ``Idempotency-Key``: ``202`` al confirmar, ``200`` si ya estaba\nconfirmada; ``422 elim_lote.ninguno``; ``404 lote.vencido``.",
+        "operationId": "resultados_api_admin_confirmar_eliminacion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "title": "Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EliminacionLoteDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EliminacionLoteDTO"
+                }
+              }
+            },
+            "description": "Accepted"
+          }
+        },
+        "summary": "Confirmar Eliminacion",
         "tags": [
           "Administración de sorteos"
         ]
