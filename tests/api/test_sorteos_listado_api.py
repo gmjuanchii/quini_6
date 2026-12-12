@@ -26,7 +26,7 @@ def escenario(cliente):
 
 
 def test_primera_pagina(cliente, escenario):
-    respuesta = cliente.get(API)
+    respuesta = cliente.get(API, {"estado": "todos"})
     assert respuesta.status_code == 200
     assert "no-store" in respuesta["Cache-Control"]
     datos = respuesta.json()
@@ -35,6 +35,13 @@ def test_primera_pagina(cliente, escenario):
     assert (pagina["desde"], pagina["hasta"]) == (1, 50)
     assert len(pagina["elementos"]) == 50
     assert datos["filtros"]["aplicados"] == 0 and datos["filtros"]["resumen_texto"] == ""
+    assert datos["filtros"]["estado"] == "todos" and datos["filtros"]["aplicados_lista"] == []
+    assert [o["valor"] for o in datos["opciones"]["estados"]] == [
+        "todos",
+        "sin_resultados",
+        "incompleto",
+        "completo",
+    ]
     assert datos["opciones"]["anios"] == [2024, 2023]
     assert [o["valor"] for o in datos["opciones"]["revisiones"]] == [
         "con_errores",
@@ -48,13 +55,29 @@ def test_primera_pagina(cliente, escenario):
     assert set(elemento["revision"]) == {"situacion", "texto", "bloques", "clase", "icono"}
 
 
+def test_d_24_por_defecto_no_publicados(cliente, escenario):
+    """[004] D-24: sin ``estado``, solo los no publicados, con su filtro aplicado."""
+    from resultados.consultas import es_no_publicado, resumen_por_bloque
+    from resultados.models import Concurso
+
+    datos = cliente.get(API).json()
+    resumenes = resumen_por_bloque(Concurso.objects.values_list("id", flat=True))
+    esperados = sum(1 for r in resumenes.values() if es_no_publicado(r))
+    assert 0 < datos["pagina"]["total"] == esperados < 120
+    filtros = datos["filtros"]
+    assert filtros["estado"] is None and filtros["aplicados"] == 1
+    assert filtros["aplicados_lista"] == [
+        {"campo": "estado", "texto": "Estado: No publicados", "quitar": "?estado=todos"}
+    ]
+
+
 def test_filtros_y_resumen(cliente, escenario):
     datos = cliente.get(API, {"anio": "2024", "revision": "con_errores"}).json()
     numeros = {e["numero"] for e in datos["pagina"]["elementos"]}
     assert numeros == {escenario["observado"], escenario["sin_fuente"]}
     assert datos["filtros"]["anio"] == 2024 and datos["filtros"]["revision"] == "con_errores"
     assert datos["filtros"]["resumen_texto"] == (
-        "Filtros: año 2024 · revisión: con errores bloqueantes"
+        "Filtros: año 2024 · estado: no publicados · revisión: con errores bloqueantes"
     )
     situaciones = {e["revision"]["situacion"] for e in datos["pagina"]["elementos"]}
     assert situaciones == {"CON_ERRORES"}
@@ -67,7 +90,7 @@ def test_fechas_en_aaaa_mm_dd(cliente, escenario):
 
 
 def test_pagina_fuera_de_rango_es_la_ultima(cliente, escenario):
-    pagina = cliente.get(API, {"pagina": "999"}).json()["pagina"]
+    pagina = cliente.get(API, {"pagina": "999", "estado": "todos"}).json()["pagina"]
     assert pagina["pagina"] == 3 and (pagina["desde"], pagina["hasta"]) == (101, 120)
 
 

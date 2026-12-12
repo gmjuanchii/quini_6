@@ -4,16 +4,32 @@ from datetime import date
 
 import pytest
 
-from dominio.filtros_sorteos import ErroresFiltros, FiltrosSorteos, leer_filtros
+from dominio.filtros_sorteos import (
+    NO_PUBLICADO,
+    TODOS,
+    ErroresFiltros,
+    FiltrosSorteos,
+    leer_filtros,
+)
 from dominio.revision_sorteo import SituacionRevision
 
 ANIOS = (2023, 2024)
 
 
-def test_sin_parametros_no_hay_filtros():
+def test_sin_parametros_solo_el_estado_no_publicados():
+    """[004] D-24: sin parámetros se aplica "No publicados", que no va en la dirección."""
     filtros = leer_filtros({}, ANIOS)
-    assert filtros == FiltrosSorteos()
-    assert filtros.vacio and filtros.aplicados == 0
+    assert filtros == FiltrosSorteos() and filtros.estado == NO_PUBLICADO
+    assert not filtros.vacio and filtros.aplicados == 1
+    assert filtros.a_parametros() == {}
+
+
+def test_estado_todos_quita_el_filtro_por_defecto():
+    """[004] D-24: ``estado=todos`` no cuenta como filtro y se conserva en la dirección."""
+    filtros = leer_filtros({"estado": "todos"}, ANIOS)
+    assert filtros.estado == TODOS
+    assert filtros.vacio and filtros.aplicados == 0 and filtros.resumen() == []
+    assert filtros.a_parametros() == {"estado": "todos"}
 
 
 def test_cada_filtro_valido_se_normaliza():
@@ -91,7 +107,7 @@ def test_con_un_filtro_invalido_no_se_aplica_ninguno():
 
 def test_parametros_desconocidos_y_vacios_se_ignoran():
     filtros = leer_filtros({"pagina": "3", "orden": "x", "anio": "", "estado": " "}, ANIOS)
-    assert filtros.vacio
+    assert filtros == FiltrosSorteos()  # D-24: solo el estado por defecto
 
 
 def test_valores_repetidos_toman_el_ultimo():
@@ -101,7 +117,7 @@ def test_valores_repetidos_toman_el_ultimo():
 
 def test_resumen_de_los_filtros_aplicados():
     """AC-6.6: "Filtros: año 2024 · revisión: con errores bloqueantes"."""
-    filtros = FiltrosSorteos(anio=2024, revision=SituacionRevision.CON_ERRORES)
+    filtros = FiltrosSorteos(anio=2024, estado=TODOS, revision=SituacionRevision.CON_ERRORES)
     assert filtros.resumen() == [
         ("listado.resumen_anio", {"anio": 2024}),
         ("listado.resumen_revision", {"revision": SituacionRevision.CON_ERRORES}),

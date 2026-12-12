@@ -40,8 +40,8 @@ def _fila(html, numero):
 
 
 def test_cada_caso_con_su_situacion_icono_y_texto(cliente_admin, escenario):
-    """AC-7.1 a AC-7.4."""
-    html = cliente_admin.get(URL).content.decode()
+    """AC-7.1 a AC-7.4 (con "Todos": los publicados no se ven por defecto, [004] D-24)."""
+    html = cliente_admin.get(URL + "?estado=todos").content.decode()
     assert ">Revisión</th>" in html
     for caso, texto in ESPERADO.items():
         fila = _fila(html, escenario[caso])

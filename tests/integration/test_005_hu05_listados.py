@@ -59,7 +59,10 @@ def test_barra_con_filtros_que_se_quitan_y_accion_masiva(cliente_admin, sorteos)
     lista = re.search(r'<ul [^>]*aria-label="Filtros aplicados">(.*?)</ul>', barra, re.S).group(1)
     assert lista.count("data-filtro-aplicado") == 2
     assert 'href="/administracion/concursos/?estado=sin_resultados"' in lista
-    assert re.search(r'href="/administracion/concursos/"[^>]*>.*?Quitar filtros', barra, re.S)
+    # [004] D-24: "Quitar filtros" lleva a "Todos" (sin ``estado`` vuelve "No publicados").
+    assert re.search(
+        r'href="/administracion/concursos/\?estado=todos"[^>]*>.*?Quitar filtros', barra, re.S
+    )
     boton = re.search(r"<button[^>]*>.*?</button>", barra, re.S).group(0)
     assert 'data-variante="secundario"' in boton
     assert "Publicar los 6 sorteos filtrados" in boton

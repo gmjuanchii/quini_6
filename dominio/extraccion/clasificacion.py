@@ -125,8 +125,11 @@ def aplicar_clasificacion(sorteo: SorteoConsolidado) -> SorteoConsolidado:
 def requiere_respaldo(sorteo: SorteoConsolidado) -> bool:
     """[002] RN-09, AC-2.11, D-21: se consultan las fuentes de respaldo si, con las prioritarias,
     el sorteo quedó "No recuperado", le falta algún dato esperado, las fuentes difieren en algún
-    dato o una fuente publicó un dato inválido (observación de inconsistencia)."""
+    dato o una fuente publicó un dato inválido (observación de inconsistencia). D-34: también si
+    algún dato quedó "Sin corroborar" (p. ej., una de las prioritarias no respondió)."""
     if not any(r.aporta_datos for r in sorteo.resultados.values()):
+        return True
+    if sorteo.sin_corroborar:
         return True
     if any(d.discrepancia is not None for _, d in datos_consolidados(sorteo)):
         return True

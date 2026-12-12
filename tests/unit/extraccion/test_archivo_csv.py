@@ -15,6 +15,7 @@ from dominio.extraccion.archivo_csv import (
 from dominio.extraccion.clasificacion import aplicar_clasificacion
 from dominio.extraccion.consolidacion import consolidar
 from dominio.extraccion.tipos import (
+    NO_DISPONIBLE,
     Fuente,
     Modalidad,
     Observacion,
@@ -189,7 +190,8 @@ def test_ac_3_5_pozo_calculado_con_su_tramo_de_procedencia():
     assert "pozo_destinado" not in segundo["datos_sin_corroborar"]
 
 
-def test_ac_4_5_diferencia_tolerada_va_en_observaciones_y_no_en_discrepancias():
+def test_ac_4_5_diferencia_menor_al_1_por_ciento_no_deja_nota_ni_discrepancia():
+    """[002] RN-30, D-37: vale el importe publicado por la fuente prioritaria, sin nota."""
     f2 = cambiar_categoria(
         datos_reales(F2), M.PRIMER_SORTEO, "PRIMER", pozo_destinado=Valor(Decimal("657151589"))
     )
@@ -198,12 +200,27 @@ def test_ac_4_5_diferencia_tolerada_va_en_observaciones_y_no_en_discrepancias():
     )
     fila = filas(generar_csv([sorteo(3426, intento(f2), intento(f3))], procedencia(3426)))[0]
     assert fila["pozo_destinado"] == "657151589.00"
+    assert fila["discrepancias"] == "" and fila["observaciones"] == ""
+    assert fila["sorteo_estado"] == "Recuperado"
+
+
+def test_ac_4_12_nota_de_mayoria_va_en_observaciones_y_no_en_discrepancias():
+    """[002] RN-07, D-21: la nota informativa del desempate va en observaciones."""
+    valores = {F2: "657151589", F3: "700000000", F1: "700000000"}
+    f2, f3, f1 = (
+        cambiar_categoria(datos_reales(f), M.PRIMER_SORTEO, "PRIMER",
+                          pozo_destinado=Valor(Decimal(valores[f])))
+        for f in (F2, F3, F1)
+    )  # fmt: skip
+    csv = generar_csv([sorteo(3426, intento(f2), intento(f3), intento(f1))], procedencia(3426))
+    fila = filas(csv)[0]
+    assert fila["pozo_destinado"] == "700000000.00"
     assert fila["discrepancias"] == ""
     assert fila["observaciones"] == (
-        "pozo_destinado: Diferencia de centavos o redondeo (menor al 1 %) — "
-        "657151589.00 (numerosganadores.com.ar); 657000000.80 (quiniya.com.ar)"
+        "pozo_destinado: Resuelto por coincidencia de 2 de 3 fuentes — "
+        "657151589.00 (numerosganadores.com.ar); 700000000.00 (quiniya.com.ar); "
+        "700000000.00 (quini-6-resultados.com.ar)"
     )
-    assert fila["sorteo_estado"] == "Recuperado"
 
 
 def test_ac_4_1_gramatica_de_discrepancias():
@@ -226,14 +243,20 @@ def test_ac_4_1_gramatica_de_discrepancias():
 
 
 def test_datos_sin_corroborar_y_observaciones_con_fuente():
-    """Los aciertos de Pozo Extra solo los publica numerosganadores.com.ar. El pozo de Pozo Extra
-    se calcula con datos corroborados y no lleva la marca (D-30)."""
+    """Los aciertos de Pozo Extra solo los publica numerosganadores.com.ar. Con los ganadores
+    corroborados no llevan la marca (D-35); si los ganadores también son de una sola fuente, los
+    dos la llevan. El pozo de Pozo Extra se calcula con datos corroborados (D-30)."""
     aviso = Observacion("obs.x", "Aviso de prueba", F1, modalidad=Modalidad.PREMIO_EXTRA)
     f1 = replace(datos_reales(F1), observaciones=(aviso,))
     s = sorteo(3426, intento(f1), intento(datos_reales(F2)))
     datos = filas(generar_csv([s], procedencia(3426)))
     extra = next(f for f in datos if f["modalidad"] == "Pozo Extra")
-    assert extra["datos_sin_corroborar"].split("; ") == ["aciertos"]
+    assert extra["datos_sin_corroborar"] == ""
+    f1 = cambiar_categoria(f1, Modalidad.PREMIO_EXTRA, "GANADORA", ganadores=NO_DISPONIBLE)
+    s = sorteo(3426, intento(f1), intento(datos_reales(F2)))
+    datos = filas(generar_csv([s], procedencia(3426)))
+    extra = next(f for f in datos if f["modalidad"] == "Pozo Extra")
+    assert {"aciertos", "ganadores"} <= set(extra["datos_sin_corroborar"].split("; "))
     assert "quini-6-resultados.com.ar: Aviso de prueba" in extra["observaciones"]
 
 

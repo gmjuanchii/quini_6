@@ -93,7 +93,7 @@ Las de [003] api.md § 4 para cada operación (éxito, 401, 403 con cuenta comú
 | Esquema | Campos |
 |---------|--------|
 | `ListadoSorteosAdminDTO` | `filtros: FiltrosSorteosDTO`, `opciones: {anios: [int], estados: [{valor, texto}], revisiones: [{valor, texto}]}`, `pagina: Pagina<SorteoListadoDTO>` (50 por página, con `desde`, `hasta` y `total`), `lote_en_curso: LoteEnCursoDTO \| null` |
-| `FiltrosSorteosDTO` | `anio`, `numero_desde`, `numero_hasta`, `fecha_desde`, `fecha_hasta` (`AAAA-MM-DD`), `estado`, `revision` (todos nulos si no se aplican), `aplicados: int`, `resumen_texto` ("Filtros: año 2024 · revisión: con errores bloqueantes") |
+| `FiltrosSorteosDTO` | `anio`, `numero_desde`, `numero_hasta`, `fecha_desde`, `fecha_hasta` (`AAAA-MM-DD`), `estado`, `revision` (todos nulos si no se aplican; `estado` nulo = "No publicados", el valor por defecto, y `"todos"` = sin filtro de estado, D-24), `aplicados: int`, `resumen_texto` ("Filtros: año 2024 · revisión: con errores bloqueantes") |
 | `SorteoListadoDTO` | `SorteoAdmin` de [003] (número, fecha, completitud, filas por modalidad) + `revision: RevisionSorteoDTO`, `acciones: ["ver", "eliminar"]` |
 | `RevisionSorteoDTO` | `situacion` (`CON_ERRORES` · `PUBLICACION_INDIVIDUAL` · `CON_ADVERTENCIAS` · `LISTO` · `SIN_PENDIENTES`), `texto`, `bloques: int`, `clase` (variante de `ui/variantes.json`), `icono` |
 | `LoteEnCursoDTO` | `id`, `creada_por` (correo), `avance: {procesados, total}`, `href` |
@@ -107,3 +107,20 @@ El aviso de lote terminado (AC-8.10) es un aviso de sesión `lote.terminado` con
 ### 5.3 Pruebas exigidas
 
 Las de § 4 para cada operación nueva y, además: filtros inválidos (`422` por campo) y combinados; página fuera de rango (última página); preparar sin escrituras en resultados; confirmar sin `cotejo` (`422`) y dos veces (una sola publicación); un lote de otra sesión (`404`); eliminar con número que no coincide (`422`), en uso (`409`), dos veces a la vez (CI con PostgreSQL: una `200` y otra `404`); `GET /admin/sorteos/` sigue devolviendo la lista. Filas nuevas en `tests/api/test_matriz_acceso_api.py`.
+
+## 6. Ampliación (12/12/2026): HU-10, eliminar varios sorteos (D-25)
+
+**Estado**: **aprobado por el responsable el 12/12/2026**. Cambios **compatibles**: operaciones nuevas, con el mismo patrón que la publicación en lote (§ 5).
+
+| Operación | Ruta | Respuesta | Ref. |
+|-----------|------|-----------|------|
+| Preparar eliminación ⟳ | `POST /admin/sorteos/eliminaciones/` `{filtros: {…campos del listado…}, numeros: [int] \| null}` | `201` `EliminacionLoteDTO` (`PREPARADA`); `numeros` = los sorteos marcados, `null` = todos los filtrados; `422` por campo si un filtro es inválido, o campo `numeros` (`elim_lote.ninguno_seleccionado`) si la lista llega vacía | FR-042, FR-043 |
+| Ver eliminación | `GET /admin/sorteos/eliminaciones/{id}/?pagina=` | `EliminacionLoteDTO`; `404` `lote.vencido` si venció o es de otra sesión (`PREPARADA`) | AC-10.3, AC-10.5, AC-10.6 |
+| Confirmar eliminación ⟳ | `POST /admin/sorteos/eliminaciones/{id}/confirmar/` `{}` | `202` `EliminacionLoteDTO` (`EN_CURSO`); repetir → `200` la misma; `422` `elim_lote.ninguno` si ninguno se puede eliminar; `404` `lote.vencido` | AC-10.4, AC-10.7, AC-10.8 |
+
+| Esquema | Campos |
+|---------|--------|
+| `EliminacionLoteDTO` | `id`, `estado` + `estado_texto`, `creada_en`, `creada_por`, `vence_en` (`PREPARADA`), `filtros: FiltrosSorteosDTO`, `seleccion: bool`, `conteos: {eliminar, fuera}`, `sorteos: Pagina<SorteoEliminacionDTO>` (50 por página; terminada, solo los que quedaron fuera, RN-25), `avance: {procesados, total}`, `resultado: {eliminados, fuera} \| null` (`TERMINADA`), `volver` (el listado con los filtros) |
+| `SorteoEliminacionDTO` | `numero`, `fecha`, `se_elimina: bool`, `motivo` (vacío si se elimina) |
+
+Pruebas exigidas: las de § 4, selección vacía (`422` campo `numeros`), ninguno eliminable (`422`), confirmar dos veces (`200`), otra sesión (`404`) y el resumen sin los sorteos eliminados (`tests/api/test_eliminaciones_api.py`). Filas nuevas en `tests/api/test_matriz_acceso_api.py`.

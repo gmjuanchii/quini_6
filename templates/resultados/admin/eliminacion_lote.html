@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Eliminar sorteos ([004] HU-10, D-25, RN-27): confirmación (PREPARADA, no modifica nada, NFR-010),
+avance (EN_CURSO) y resumen (TERMINADA), como publicacion_lote.html. Solo se eliminan los sorteos que
+no piden escribir su número ([004] RN-24); los demás quedan fuera con su motivo. Mismo marcado que
+frontend/src/app/administracion/concursos/eliminaciones/[id]/page.tsx.
+{% endcomment %}
+{% block titulo %}{% msg "elim_lote.titulo" %} · {% msg "adm.titulo" %}{% endblock %}
+{% block contenido %}
+{% encabezado_pagina "adm.titulo" "/administracion/" "adm.opcion_sorteos" volver "elim_lote.titulo" %}
+{% if preparada %}
+  {% msg "elim_lote.nada_eliminado" as t_nada %}{% include "ui/_aviso.html" with variante="info" texto=t_nada %}
+  {% if conteos.eliminar %}
+    {# Const. IX (excepción v1.3.0): la confirmación informa el efecto y que no se puede deshacer. #}
+    {% msg "eliminar.irreversible" as t_irr %}{% msg "elim_lote.se_elimina" as t_det %}{% include "ui/_aviso.html" with variante="danger" texto=t_irr detalle=t_det %}
+  {% endif %}
+  {% include "resultados/admin/_sorteos_eliminacion.html" %}
+  {% if conteos.eliminar %}
+    <form method="post" action="{% accion_formulario url 'confirmar/' %}" novalidate data-validar-formulario data-trabajando class="flex flex-col gap-3">
+      {% csrf_token %}{% campo_idempotencia %}
+      {% if error %}{% include "ui/_aviso.html" with variante="danger" rol="alert" texto=error %}{% endif %}
+      {# [005] RN-02: "Cancelar" secundario, a la izquierda de la acción (pie común). #}
+      <div class="{% clases 'acciones_formulario' %}">
+        <a href="{{ volver }}" data-variante="secundario" data-cancelar class="{% clases 'boton' variante='secundario' %}">{% msg "rot.cancelar" %}</a>
+        {% msg_cantidad "elim_lote.accion" conteos.eliminar as t_accion %}{% msg "form.trabajando_eliminar" as t_eliminando %}{% include "ui/_boton.html" with texto=t_accion texto_trabajando=t_eliminando variante="destructivo" icono="trash-2" only %}
+      </div>
+    </form>
+  {% else %}
+    {# AC-10.8: ninguno se puede eliminar desde aquí; sin botón. #}
+    {% msg "elim_lote.ninguno" as t_ninguno %}{% include "ui/_aviso.html" with variante="warning" texto=t_ninguno %}
+  {% endif %}
+{% else %}
+  {% include "resultados/admin/_avance_eliminacion.html" %}
+{% endif %}
+{% endblock %}

@@ -294,11 +294,13 @@ def consultar_sorteo(estado: _Estado, numero: int) -> list[IntentoProcesado]:
             intentos.update(_consultar_fuentes(estado, numero, respaldo, fecha))
         else:
             for fuente in respaldo:
-                cubre = _cubre(estado.fichas[fuente], numero, estado, fecha)
-                resultado = (
-                    ResultadoIntento.NO_REQUERIDA if cubre else ResultadoIntento.FUERA_DE_COBERTURA
-                )
-                intentos[fuente] = IntentoProcesado(fuente, resultado)
+                ficha = estado.fichas[fuente]
+                if not _cubre(ficha, numero, estado, fecha):
+                    intentos[fuente] = IntentoProcesado(fuente, ResultadoIntento.FUERA_DE_COBERTURA)
+                    continue
+                # D-34: "No requerida" lleva igual la dirección de esa fuente para el sorteo.
+                url = ficha.url_sorteo(numero, _fecha_para(ficha, numero, estado, fecha))
+                intentos[fuente] = IntentoProcesado(fuente, ResultadoIntento.NO_REQUERIDA, url)
     return [intentos[f] for f in ORDEN_FUENTES if f in intentos]
 
 

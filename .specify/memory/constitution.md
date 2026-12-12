@@ -1,13 +1,11 @@
 <!--
 Sync Impact Report
-- Versión: 1.3.0 → 1.3.1
-- Tipo de cambio: PARCHE. Se quitan referencias técnicas e identificadores de specs sin cambiar
-  el sentido de ninguna regla; los detalles quedan en CLAUDE.md.
+- Versión: 1.3.1 → 1.4.0
+- Tipo de cambio: MENOR. Se agrega una excepción al principio IX aprobada por el responsable
+  el 2026-12-12: dos importes que difieren entre fuentes en menos del 1 % son el mismo importe.
 - Principios modificados (títulos sin cambios):
-  - I. Desarrollo guiado por especificaciones: se quita la mención de la herramienta.
-  - IV. Aislamiento, seguridad y privacidad: excepción sin IDs (D-05, RN-24 en CLAUDE.md).
-  - VIII. Exactitud: excepción redactada sin el valor literal ni IDs (D-01 en CLAUDE.md).
-  - IX. Integridad y trazabilidad: excepción sin IDs (RN-24, RN-25 en CLAUDE.md).
+  - IX. Integridad y trazabilidad: excepción nueva sobre diferencias de importes menores al 1 %
+    (detalle en la spec 002, RN-30 y D-37).
 - Secciones agregadas: ninguna. Secciones eliminadas: ninguna.
 - Plantillas dependientes: no se modifican (leen la constitución en tiempo de ejecución).
 - TODOs pendientes: ninguno.
@@ -202,6 +200,9 @@ Los datos de resultados y premios tienen trazabilidad.
   ni copia de sus valores; es la única vía por la que un dato publicado desaparece sin rastro, y
   exige una confirmación que informe su efecto y, si el sorteo está publicado, en revisión o
   tiene jugadas, escribir su número.
+- Excepción (v1.4.0): si las fuentes publican para un mismo dato importes que difieren en menos
+  del 1 %, son el mismo importe y no es una inconsistencia: vale el de la fuente de mayor
+  prioridad tal como lo publicó, sin aviso.
 
 ### X. Experiencia visual y usabilidad
 
@@ -287,4 +288,4 @@ autoriza y la implementación cumple.
   verifica contra estos principios antes de aprobarse. Toda desviación se documenta y se somete
   a la decisión del responsable del proyecto.
 
-**Version**: 1.3.1 | **Ratified**: 2026-11-06 | **Last Amended**: 2026-11-30
+**Version**: 1.4.0 | **Ratified**: 2026-11-06 | **Last Amended**: 2026-12-12

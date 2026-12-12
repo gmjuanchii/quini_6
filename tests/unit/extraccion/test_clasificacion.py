@@ -4,7 +4,7 @@ from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 
-from dominio.extraccion.clasificacion import clasificar, requiere_respaldo
+from dominio.extraccion.clasificacion import clasificar, faltantes, requiere_respaldo
 from dominio.extraccion.consolidacion import (
     consolidar,
     datos_consolidados,
@@ -158,6 +158,14 @@ def test_ac_2_11_respaldo_solo_si_falta_un_dato_esperado():
     sin_revancha = quitar_modalidad(datos_reales(F2), M.REVANCHA)
     assert requiere_respaldo(consolidar(3426, [intento(sin_revancha, R.INCOMPLETO)], FICHAS))
     assert requiere_respaldo(consolidar(3426, [(F2, R.NO_DISPONIBLE, None)], FICHAS))
+
+
+def test_d_34_respaldo_si_queda_algun_dato_sin_corroborar():
+    """[002] RN-09, D-34 (sorteo 3020): F2 no responde y F3 aporta todo; sus datos quedan "Sin
+    corroborar", así que se consulta F1 para verificarlos."""
+    solo_f3 = consolidar(3426, [(F2, R.NO_DISPONIBLE, None), intento(datos_reales(F3))], FICHAS)
+    assert solo_f3.sin_corroborar and not faltantes(solo_f3)
+    assert requiere_respaldo(solo_f3)
 
 
 def test_i_09_error_inesperado():

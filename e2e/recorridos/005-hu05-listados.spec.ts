@@ -9,6 +9,8 @@ import { objetivosMinimos, principalesVisibles } from "../apoyo/patrones";
 import { ingresarComo } from "../apoyo/sesion";
 
 const LISTADO = "/administracion/concursos/";
+/** [004] D-24: el listado muestra por defecto solo los no publicados; esta dirección, todos. */
+const TODOS = `${LISTADO}?estado=todos`;
 const EXTRACCIONES = "/administracion/extracciones/";
 
 const angosto = (page: Page) => (page.viewportSize()?.width ?? 1280) < 768;
@@ -62,7 +64,7 @@ test("AC-5.2, AC-5.3: filtrar por dos criterios y quitar uno solo", async ({ pag
   const anio = filtros.getByLabel(msg("listado.anio"));
   const valorAnio = await anio.locator("option").nth(1).getAttribute("value");
   await anio.selectOption(valorAnio!);
-  await filtros.getByLabel(msg("listado.estado")).selectOption({ index: 1 });
+  await filtros.getByLabel(msg("listado.estado")).selectOption("incompleto");
   // Nada se aplica hasta "Aplicar filtros" (UX-FIL-04).
   await expect(page).toHaveURL(new RegExp(`${LISTADO}$`));
   await filtros.getByRole("button", { name: msg("listado.aplicar") }).click();
@@ -76,6 +78,20 @@ test("AC-5.2, AC-5.3: filtrar por dos criterios y quitar uno solo", async ({ pag
   await expect(aplicados(page)).toHaveCount(1);
   if (info.project.name !== "sin-scripts") await sinIncidenciasGraves(page);
   await sinDesplazamientoHorizontal(page);
+});
+
+test("[004] D-24: por defecto solo los no publicados; \"Quitar filtros\" muestra todos", async ({ page }) => {
+  await page.goto(LISTADO);
+  const porDefecto = `${msg("listado.estado")}: ${msg("listado.no_publicados")}`;
+  await expect(aplicados(page)).toHaveCount(1);
+  await expect(aplicados(page).first()).toContainText(porDefecto);
+  await expect((await abrirFiltros(page)).getByLabel(msg("listado.estado"))).toHaveValue("");
+  const total = await barra(page).getByRole("status").innerText();
+  await barra(page).getByRole("link", { name: msg("listado.quitar") }).click();
+  await expect(page).toHaveURL(/estado=todos/);
+  await expect(aplicados(page)).toHaveCount(0);
+  await expect(barra(page).getByRole("status")).not.toHaveText(total);
+  await expect((await abrirFiltros(page)).getByLabel(msg("listado.estado"))).toHaveValue("todos");
 });
 
 test("AC-5.5, AC-5.6: resumen de una línea con su tono y el número como enlace", async ({ page }) => {
@@ -105,7 +121,7 @@ test("AC-5.5, AC-5.6: resumen de una línea con su tono y el número como enlace
 });
 
 test("AC-5.8: paginación numerada con la página actual", async ({ page }) => {
-  await page.goto(LISTADO);
+  await page.goto(TODOS);
   const paginacion = page.getByRole("navigation", { name: msg("pag.nav") });
   await expect(paginacion.locator('[aria-current="page"]')).toHaveText("1");
   await expect(paginacion).toContainText(/Página\s1 de\s\d+/); // [005] T134: espacios sin corte
@@ -142,7 +158,7 @@ test("AC-5.9: a 360 px los filtros plegados; abiertos con un error", async ({ pa
 });
 
 test("AC-5.10, SC-003: 50 sorteos por página sin un alto desmedido", async ({ page }) => {
-  await page.goto(LISTADO);
+  await page.goto(TODOS);
   await expect(page.locator("main tbody tr")).toHaveCount(50);
   const alto = await page.evaluate(() => document.documentElement.scrollHeight);
   expect(alto).toBeLessThanOrEqual(angosto(page) ? 12_000 : 4_000);
@@ -163,7 +179,7 @@ test("AC-5.7: Extracción histórica solo filtra con Aplicar filtros", async ({ 
 
 test("Caso límite: un filtro sin coincidencias muestra el estado vacío con los aplicados", async ({ page }) => {
   await page.goto(`${LISTADO}?numero_desde=999999`);
-  await expect(aplicados(page)).toHaveCount(1);
+  await expect(aplicados(page)).toHaveCount(2); // y "Estado: No publicados" (D-24)
   await expect(page.locator("main").getByRole("link", { name: msg("listado.quitar") }).first()).toBeVisible();
 });
 

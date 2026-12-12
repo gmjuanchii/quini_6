@@ -10,7 +10,7 @@ import re
 import pytest
 from django.template.loader import render_to_string
 
-from dominio.filtros_sorteos import ErroresFiltros, FiltrosSorteos
+from dominio.filtros_sorteos import TODOS, ErroresFiltros, FiltrosSorteos
 from dominio.revision_sorteo import RevisionSorteo, SituacionRevision
 from resultados.consultas import vista_revision
 from resultados.views_admin import _formulario_filtros
@@ -24,9 +24,10 @@ def _filtros(filtros_o_errores):
 
 
 def test_formulario_de_filtros_plegado_sin_filtros():
-    html = _filtros(FiltrosSorteos())
+    html = _filtros(FiltrosSorteos(estado=TODOS))
     assert re.search(r'<details class="filtros" data-filtros>', html)
     assert ">Filtros (0)</summary>" in html
+    assert '<option value="todos" selected>Todos</option>' in html
     leyendas = re.findall(r"<legend>(.*?)</legend>", html)
     assert leyendas == ["Sorteo", "Fecha del sorteo", "Situación"]
     assert '<form method="get"' in html and 'role="search" aria-label="Filtrar sorteos"' in html
@@ -38,8 +39,16 @@ def test_formulario_de_filtros_plegado_sin_filtros():
     assert ">Aplicar filtros</span></button>" in html
 
 
+def test_por_defecto_estado_no_publicados():
+    """[004] D-24: la opción vacía de "Estado" es "No publicados" y cuenta como filtro."""
+    html = _filtros(FiltrosSorteos())
+    assert ">Filtros (1)</summary>" in html
+    assert '<option value="">No publicados</option>' in html
+    assert '<option value="todos">Todos</option>' in html
+
+
 def test_con_filtros_cuenta_los_aplicados_y_sigue_plegado():
-    html = _filtros(FiltrosSorteos(anio=2024, revision=SituacionRevision.CON_ERRORES))
+    html = _filtros(FiltrosSorteos(anio=2024, estado=TODOS, revision=SituacionRevision.CON_ERRORES))
     assert re.search(r'<details class="filtros" data-filtros>', html)  # sin error: plegado
     assert ">Filtros (2)</summary>" in html
     assert '<option value="2024" selected>' in html

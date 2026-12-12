@@ -85,7 +85,7 @@ Un dato calculado por el sistema (desde la versión 2.0) lleva el tramo `<dato>:
 
 `<tipo>` ∈ {`Valor distinto`, `Omisión`}. Los valores van en el formato técnico de este contrato; una omisión se escribe `sin dato`. Ejemplo (AC-4.1): `importe_individual: Valor distinto — 5015.00 (numerosganadores.com.ar); 5547.85 (quiniya.com.ar)`. Desde la versión 2.0, un dato con discrepancia que no es un importe muestra en su columna el valor de la fuente de mayor prioridad (RN-07); un importe con discrepancia queda `Sin determinar` (RN-30).
 
-**`observaciones`** y **`sorteo_motivos`**: los textos de [mensajes.md](mensajes.md), precedidos por la fuente cuando corresponde (`<fuente>: <texto>`), separados por ` | `. Una diferencia de importes menor al 1 % (RN-30) se escribe en `observaciones` con la gramática de `discrepancias`: `<dato>: Diferencia de centavos o redondeo (menor al 1 %) — 657151589.00 (numerosganadores.com.ar); 657151588.80 (quiniya.com.ar)`.
+**`observaciones`** y **`sorteo_motivos`**: los textos de [mensajes.md](mensajes.md), precedidos por la fuente cuando corresponde (`<fuente>: <texto>`), separados por ` | `. Una nota informativa de un dato (el desempate de 2 de 3 fuentes, D-21) se escribe en `observaciones` con la gramática de `discrepancias`: `<dato>: Resuelto por coincidencia de 2 de 3 fuentes — 657151589.00 (numerosganadores.com.ar); 700000000.00 (quiniya.com.ar); 700000000.00 (quini-6-resultados.com.ar)`. Una diferencia de importes menor al 1 % no deja nota (RN-30, D-37); los archivos generados antes del 12/12/2026 pueden traer `Diferencia de centavos o redondeo (menor al 1 %)` con la misma gramática.
 
 ## Ejemplo (encabezados y dos filas, recortado)
 

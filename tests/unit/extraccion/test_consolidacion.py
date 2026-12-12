@@ -236,30 +236,21 @@ def test_ac_4_5_diferencia_menor_a_un_peso_no_hay_diferencia(f2, f3):
     assert pozo.fuentes == (F2, F3) and not pozo.sin_corroborar
 
 
-def test_ac_4_5_sin_centavos_distintos_menos_del_1_por_ciento_dejan_nota():
-    pozo = _importes("1000000", "1000500.40")
-    assert pozo.dato == Valor(Decimal("1000000")) and pozo.discrepancia is None
-    assert pozo.diferencia_tolerada.tipo is TipoDiscrepancia.CENTAVOS
-    assert pozo.diferencia_tolerada.valores == (
-        (F2, Decimal("1000000")),
-        (F3, Decimal("1000500.40")),
-    )
-
-
-def test_d_28_el_valor_prioritario_pierde_los_centavos_con_nota():
-    """[002] RN-30, D-28: se quitan (no se redondean) y, como el valor no es el publicado,
-    queda la nota informativa."""
-    pozo = _importes("12060.50", "12060")
-    assert pozo.dato == Valor(Decimal("12060")) and pozo.discrepancia is None
-    assert pozo.diferencia_tolerada.tipo is TipoDiscrepancia.CENTAVOS
-    assert pozo.fuentes == (F2, F3)
-    assert _importes("12060.99", "12061.40").dato == Valor(Decimal("12060"))  # < $ 1,00
-
-
-def test_d_28_diferencia_de_un_peso_ya_no_es_coincidencia():
-    pozo = _importes("12060", "12061")
-    assert pozo.dato == Valor(Decimal("12060"))
-    assert pozo.diferencia_tolerada.tipo is TipoDiscrepancia.CENTAVOS  # tolerada: < 1 %
+@pytest.mark.parametrize("f2, f3", [
+    ("327.66", "327.65"),  # sorteo 2745, Tercer Premio, importe individual (12/12/2026)
+    ("68253202.08", "68253202"),  # sorteo 2745, Tradicional, pozo destinado (12/12/2026)
+    ("12060.50", "12060.40"),
+    ("12060.99", "12061.40"),  # < $ 1,00
+    ("12060", "12061"),  # $ 1,00 o más, pero menos del 1 %
+    ("1000000", "1000500.40"),  # sin centavos, menos del 1 %
+])  # fmt: skip
+def test_d_37_menos_del_1_por_ciento_vale_el_prioritario_publicado_sin_nota(f2, f3):
+    """[002] RN-30, D-37: se quitan los centavos solo para comparar; si difieren menos del 1 %
+    vale el importe de la fuente prioritaria tal como lo publicó, sin nota ni discrepancia."""
+    pozo = _importes(f2, f3)
+    assert pozo.dato == Valor(Decimal(f2))
+    assert pozo.discrepancia is None and pozo.diferencia_tolerada is None
+    assert pozo.fuentes == (F2, F3) and not pozo.sin_corroborar
 
 
 def test_rn_30_desde_el_1_por_ciento_es_valor_distinto_y_sin_determinar():
@@ -408,7 +399,7 @@ def test_d_21_importes_de_la_mayoria_coinciden_por_menos_de_un_peso():
     f1 = cambiar_categoria(datos_reales(F1), M.PRIMER_SORTEO, "TERCER",
                            importe_individual=Valor(Decimal("18685.70")))  # fmt: skip
     importe = cat(_tres(f2, datos_reales(F3), f1), M.PRIMER_SORTEO, "TERCER").importe_individual
-    assert importe.dato == Valor(Decimal("18685"))  # 18.685,56 y 18.685,70 → 18.685 (D-28)
+    assert importe.dato == Valor(Decimal("18685.56"))  # el de F3, prioritario de la mayoría
     assert importe.fuentes == (F3, F1) and importe.discrepancia is None
 
 
@@ -422,7 +413,7 @@ def test_ac_4_12_sorteo_2918_pozo_resuelto_por_dos_de_tres():
         for f in (F2, F3, F1)
     )  # fmt: skip
     pozo = cat(_tres(f2, f3, f1), M.PRIMER_SORTEO, "PRIMER").pozo_destinado
-    assert pozo.dato == Valor(Decimal("47930930")) and pozo.discrepancia is None
+    assert pozo.dato == Valor(Decimal("47930930.50")) and pozo.discrepancia is None  # D-37
     assert pozo.fuentes == (F2, F1)
     assert pozo.diferencia_tolerada.tipo is TipoDiscrepancia.MAYORIA
     assert pozo.diferencia_tolerada.valores == tuple((f, Decimal(valores[f])) for f in (F2, F3, F1))
@@ -532,3 +523,33 @@ def test_ac_4_14_sorteo_3425_pozo_de_pozo_extra_calculado_y_corroborado():
     assert ganadora.pozo_destinado.dato == Valor(Decimal("199999724"))  # 772 × 259.067
     assert ganadora.pozo_destinado.calculo == CALCULO_POZO
     assert not ganadora.pozo_destinado.sin_corroborar
+
+
+def test_d_35_aciertos_de_pozo_extra_respaldados_por_ganadores_e_importe():
+    """[002] D-35 (sorteo 3020): F2 no responde; F3 informa los aciertos de Pozo Extra y F1 no
+    (publica "-"). Como F3 y F1 coinciden en ganadores e importe individual, los aciertos no
+    quedan "Sin corroborar" ni dejan el sorteo marcado; los números ya son calculados (RN-12)."""
+    s = consolidar(
+        3426,
+        [(F2, ResultadoIntento.NO_DISPONIBLE, None), intento(datos_reales(F3)),
+         intento(datos_reales(F1))],
+        FICHAS,
+    )  # fmt: skip
+    ganadora = cat(s, M.PREMIO_EXTRA, "GANADORA")
+    assert ganadora.aciertos.fuentes == (F3,) and not ganadora.aciertos.sin_corroborar
+    assert len(ganadora.ganadores.fuentes) == 2
+    assert s.modalidades[M.PREMIO_EXTRA].numeros.calculo == CALCULO_POZO_EXTRA
+    assert not s.sin_corroborar
+
+
+def test_d_35_sin_respaldo_los_aciertos_siguen_sin_corroborar():
+    """[002] D-35: si los ganadores de Pozo Extra los informa una sola fuente, nada respalda los
+    aciertos y siguen "Sin corroborar"."""
+    f1 = cambiar_categoria(datos_reales(F1), M.PREMIO_EXTRA, "GANADORA", ganadores=NO_DISPONIBLE)
+    s = consolidar(
+        3426,
+        [(F2, ResultadoIntento.NO_DISPONIBLE, None), intento(datos_reales(F3)), intento(f1)],
+        FICHAS,
+    )
+    assert cat(s, M.PREMIO_EXTRA, "GANADORA").aciertos.sin_corroborar
+    assert s.sin_corroborar

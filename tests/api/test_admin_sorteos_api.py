@@ -340,6 +340,11 @@ def test_005_filtros_aplicados_con_su_enlace_para_quitarlos(admin):
     filtros = datos["filtros"]
     assert filtros["aplicados_lista"] == [
         {"campo": "anio", "texto": "Año: 2026", "quitar": "?revision=listo"},
+        {  # [004] D-24: el estado por defecto se quita hacia "Todos"
+            "campo": "estado",
+            "texto": "Estado: No publicados",
+            "quitar": "?anio=2026&revision=listo&estado=todos",
+        },
         {
             "campo": "revision",
             "texto": f"Revisión: {MENSAJES['revision.listo']}",
@@ -349,7 +354,12 @@ def test_005_filtros_aplicados_con_su_enlace_para_quitarlos(admin):
     assert filtros["resumen_texto"]  # se conserva por compatibilidad
     solo = admin.get(f"{API}listado/?fecha_desde=2026-03-01").json()["filtros"]
     assert solo["aplicados_lista"] == [
-        {"campo": "fecha_desde", "texto": "Fecha desde: 01/03/2026", "quitar": ""}
+        {"campo": "fecha_desde", "texto": "Fecha desde: 01/03/2026", "quitar": ""},
+        {
+            "campo": "estado",
+            "texto": "Estado: No publicados",
+            "quitar": "?fecha_desde=2026-03-01&estado=todos",
+        },
     ]
 
 
@@ -357,7 +367,7 @@ def test_005_con_un_filtro_invalido_solo_los_validos(admin):
     crear_concurso(3401, date(2026, 3, 1))
     respuesta = admin.get(f"{API}listado/?anio=1990&revision=listo")
     assert respuesta.status_code == 422
-    assert [f["campo"] for f in respuesta.json()["aplicados_lista"]] == ["revision"]
+    assert [f["campo"] for f in respuesta.json()["aplicados_lista"]] == ["estado", "revision"]
 
 
 # -- [005] HU-06 (T115): listo_para_avanzar en BloqueAdmin (contracts/api.md § 2.5) ---------------

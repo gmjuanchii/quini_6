@@ -4,7 +4,8 @@
 Administrar sorteos ([004] HU-06 a HU-09; [005] HU-05, T095, ui/patrones.md § 3.1): PageHeader con
 "Extraer sorteo" y "Cargar sorteo" (secundarios: la pantalla no tiene principal, RN-01), Filtros en
 tres grupos, BarraResultados (total, filtros aplicados que se quitan de a uno, "Quitar filtros" y
-"Publicar los ‹n› sorteos filtrados"), la tabla con tipos de columna y el resumen de una línea en
+"Publicar los ‹n› sorteos filtrados"; [004] HU-10: "Eliminar los seleccionados" y "Eliminar los ‹n›
+sorteos filtrados"), la tabla (con la casilla de cada sorteo junto a su número) con tipos de columna y el resumen de una línea en
 "Modalidad" (AC-5.5), y la paginación numerada. Mismo marcado que
 frontend/src/app/administracion/concursos/page.tsx.
 {% endcomment %}
@@ -25,16 +26,27 @@ frontend/src/app/administracion/concursos/page.tsx.
     {% include "ui/_filtros.html" with filtros=filtros %}
     {% msg_cantidad "listado.rango" rango.total desde=rango.desde hasta=rango.hasta total=rango.total as t_rango %}
     {% if concursos %}
-      {% componente "ui/_barra_resultados.html" rango=t_rango aplicados=aplicados quitar_todos="/administracion/concursos/" %}
+      {% componente "ui/_barra_resultados.html" rango=t_rango aplicados=aplicados quitar_todos=sin_filtros %}
         {# [004] AC-8.1, FR-034: se aplica a todos los sorteos filtrados, no solo a esta página; dos pasos (NFR-010). #}
         <form method="post" action="{% accion_formulario '/administracion/concursos/publicaciones/' %}" novalidate data-validar-formulario data-trabajando>
           {% csrf_token %}{% campo_idempotencia %}
           {% for nombre, valor in filtros_ocultos.items %}<input type="hidden" name="{{ nombre }}" value="{{ valor }}">{% endfor %}
           {% msg_cantidad "listado.publicar_n" rango.total as t_lote %}{% msg "form.trabajando_preparar" as t_preparando %}{% include "ui/_boton.html" with texto=t_lote texto_trabajando=t_preparando variante="secundario" icono="" extra="w-full md:w-auto" %}
         </form>
+        {# [004] HU-10, D-25: eliminar los sorteos marcados (las casillas de la tabla van con form="eliminar-seleccion") o todos los filtrados; dos pasos (NFR-010). #}
+        <form id="eliminar-seleccion" method="post" action="{% accion_formulario '/administracion/concursos/eliminaciones/' %}" novalidate data-validar-formulario data-trabajando>
+          {% csrf_token %}{% campo_idempotencia %}<input type="hidden" name="alcance" value="seleccion">
+          {% for nombre, valor in filtros_ocultos.items %}<input type="hidden" name="{{ nombre }}" value="{{ valor }}">{% endfor %}
+          {% msg "listado.eliminar_seleccionados" as t_sel %}{% msg "form.trabajando_preparar" as t_preparando %}{% include "ui/_boton.html" with texto=t_sel texto_trabajando=t_preparando variante="secundario" icono="" extra="w-full md:w-auto" %}
+        </form>
+        <form method="post" action="{% accion_formulario '/administracion/concursos/eliminaciones/' %}" novalidate data-validar-formulario data-trabajando>
+          {% csrf_token %}{% campo_idempotencia %}<input type="hidden" name="alcance" value="filtrados">
+          {% for nombre, valor in filtros_ocultos.items %}<input type="hidden" name="{{ nombre }}" value="{{ valor }}">{% endfor %}
+          {% msg_cantidad "listado.eliminar_n" rango.total as t_elim %}{% msg "form.trabajando_preparar" as t_preparando %}{% include "ui/_boton.html" with texto=t_elim texto_trabajando=t_preparando variante="secundario" icono="" extra="w-full md:w-auto" %}
+        </form>
       {% endcomponente %}
     {% else %}
-      {% include "ui/_barra_resultados.html" with rango=t_rango aplicados=aplicados quitar_todos="/administracion/concursos/" contenido="" %}
+      {% include "ui/_barra_resultados.html" with rango=t_rango aplicados=aplicados quitar_todos=sin_filtros contenido="" %}
     {% endif %}
   </div>
   {% if concursos %}
@@ -53,7 +65,7 @@ frontend/src/app/administracion/concursos/page.tsx.
       <tbody>
         {% for item in concursos %}
           <tr data-sorteo="{{ item.concurso.numero }}">
-            <td data-tipo="numero" data-rotulo="{% msg 'rot.sorteo' %}" class="{% clases 'columna' 'numero' extra='whitespace-nowrap align-top' %}"><a href="{{ item.href }}" class="inline-flex min-h-6 items-center font-semibold text-primary">{% msg "rot.numero_sorteo" numero=item.concurso.numero %}</a></td>
+            <td data-tipo="numero" data-rotulo="{% msg 'rot.sorteo' %}" class="{% clases 'columna' 'numero' extra='whitespace-nowrap align-top' %}"><label class="mr-2 inline-flex min-h-6 min-w-6 cursor-pointer items-center justify-center align-middle" data-seleccion-sorteo><input type="checkbox" name="numeros" value="{{ item.concurso.numero }}" form="eliminar-seleccion" class="size-[1.125rem] accent-primary"><span class="visualmente-oculto">{% msg "listado.seleccionar" numero=item.concurso.numero %}</span></label> <a href="{{ item.href }}" class="inline-flex min-h-6 items-center font-semibold text-primary">{% msg "rot.numero_sorteo" numero=item.concurso.numero %}</a></td>
             <td data-tipo="fecha" data-rotulo="{% msg 'rot.fecha_del_sorteo' %}" class="{% clases 'columna' 'fecha' extra='whitespace-nowrap align-top' %}">{{ item.concurso.fecha_sorteo|fecha_ar }}</td>
             <td data-tipo="estado" data-rotulo="{% msg 'rot.estado' %}" class="{% clases 'columna' 'estado' extra='align-top' %}">{% include "ui/_insignia.html" with i=item.insignia_completitud %}</td>
             <td data-tipo="estado" data-rotulo="{% msg 'listado.col_revision' %}" class="{% clases 'columna' 'estado' extra='align-top' %}">{% include "ui/_insignia_revision.html" with r=item.revision %}</td>
@@ -71,7 +83,7 @@ frontend/src/app/administracion/concursos/page.tsx.
   {% else %}
     {# [004] AC-6.9: ningún sorteo coincide; "Quitar filtros" vuelve al listado completo. #}
     {% msg "listado.sin_coincidencias" as titulo_vacio %}{% msg "listado.quitar" as texto_quitar %}
-    {% include "ui/_estado_vacio.html" with variante="sin_resultados" titulo=titulo_vacio limpiar_href="/administracion/concursos/" limpiar_texto=texto_quitar %}
+    {% include "ui/_estado_vacio.html" with variante="sin_resultados" titulo=titulo_vacio limpiar_href=sin_filtros limpiar_texto=texto_quitar %}
   {% endif %}
 {% else %}
   {% msg "admin.sin_concursos" as titulo_vacio %}{% msg "vacio.resultados.accion_cargar" as accion_vacio %}

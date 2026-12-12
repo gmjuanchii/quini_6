@@ -852,6 +852,21 @@ def vuelta_de_lotes() -> tuple[bool, dict | None]:
     return True, {"id": lote.pk, **lotes.resultado_lote(lote)}
 
 
+def descartar_eliminaciones_vencidas() -> int:
+    """[004] HU-10: las eliminaciones en lote ``PREPARADA`` vencidas (60 minutos)."""
+    from resultados import eliminaciones
+
+    return eliminaciones.descartar_vencidas()
+
+
+def vuelta_de_eliminaciones() -> tuple[bool, dict | None]:
+    """[004] HU-10, RN-27: hasta 50 sorteos de la eliminación en lote ``EN_CURSO`` más antigua.
+    Devuelve si había una y, si terminó en esta vuelta, ``{id, eliminados, fuera}``."""
+    from resultados import eliminaciones
+
+    return eliminaciones.vuelta()
+
+
 # --- [004] HU-09: eliminar un sorteo completo (RN-24 a RN-26, R-25) -------------------------
 #
 # Única vía de borrado de un sorteo, de su registro de cambios y de sus jugadas (pruebas

@@ -48,6 +48,7 @@ def _acciones(extraccion) -> list[dict]:
                 "texto": mensaje("ext.boton_descargar"),
                 "href": f"{_url(extraccion)}csv/",
                 "icono": "download",
+                "descarga": True,  # sin "Cargando…": no cambia de página
             }
         )
     if not extraccion.en_curso:
@@ -249,6 +250,7 @@ def _contexto_detalle(objeto) -> dict:
                 "texto": MENSAJES["ext.boton_descargar"],
                 "href": f"/administracion/extracciones/{objeto.pk}/csv/",
                 "variante": "principal",
+                "descarga": True,  # sin "Cargando…": no cambia de página
             }
         ]
         if datos["puede_descargar"]

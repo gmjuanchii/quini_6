@@ -46,6 +46,9 @@ NIVEL_ESPERADO: dict[tuple[str, str], str] = {
     ("POST", "/admin/sorteos/publicaciones/"): "A",  # [004] FR-034
     ("GET", "/admin/sorteos/publicaciones/{id}/"): "A",
     ("POST", "/admin/sorteos/publicaciones/{id}/confirmar/"): "A",
+    ("POST", "/admin/sorteos/eliminaciones/"): "A",  # [004] HU-10
+    ("GET", "/admin/sorteos/eliminaciones/{id}/"): "A",
+    ("POST", "/admin/sorteos/eliminaciones/{id}/confirmar/"): "A",
     ("GET", "/admin/sorteos/{numero}/eliminar/"): "A",  # [004] HU-09
     ("POST", "/admin/sorteos/{numero}/eliminar/"): "A",
     ("POST", "/admin/sorteos/"): "A",

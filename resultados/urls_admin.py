@@ -43,6 +43,14 @@ urlpatterns = [
         v.confirmar_publicacion,
         name="admin_lote_confirmar",
     ),
+    # [004] HU-10 (D-25): eliminar los sorteos seleccionados o filtrados.
+    path(P + "eliminaciones/", v.preparar_eliminacion, name="admin_eliminacion_preparar"),
+    path(P + "eliminaciones/<int:id>/", v.eliminacion, name="admin_eliminacion"),
+    path(
+        P + "eliminaciones/<int:id>/confirmar/",
+        v.confirmar_eliminacion,
+        name="admin_eliminacion_confirmar",
+    ),
     path(P + "<int:numero>/", v.panel, name="admin_panel"),
     path(P + "<int:numero>/modificar/", v.modificar, name="admin_modificar"),
     path(P + "<int:numero>/historial/", v.historial, name="admin_historial"),

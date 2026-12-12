@@ -71,7 +71,7 @@ Sorteo                Fecha del sorteo      Situación          ▸ Filtros (2)
 ### RN-04 — Barra de resultados
 
 - **Resuelve**: filtros aplicados poco visibles y sin forma de quitarlos de a uno (UX-FIL-03), acción masiva lejos de lo que la define (UX-FIL-05).
-- **Regla**: arriba del listado, en este orden: el total (`role="status"`: "Sorteos 1 a 12 de 12"), cada filtro aplicado como elemento propio con su control para quitarlo (píldora con borde `border-input`, como un `secundario` pequeño y distinta de las insignias de 6 px; texto primero y ✕ al final: "Año: 2026 ✕"; nombre accesible "Año: 2026, quitar filtro", que empieza con el texto visible), "Quitar filtros" (fantasma, con `filter-x`) y, a la derecha, la acción masiva con su alcance en el texto ("Publicar los 12 sorteos filtrados", secundario). Quitar un filtro lleva al mismo listado sin ese filtro, en la primera página. Sin filtros, la barra muestra solo el total y la acción masiva conserva el aviso de [004] AC-8.1.
+- **Regla**: arriba del listado, en este orden: el total (`role="status"`: "Sorteos 1 a 12 de 12"), cada filtro aplicado como elemento propio con su control para quitarlo (píldora con borde `border-input`, como un `secundario` pequeño y distinta de las insignias de 6 px; texto primero y ✕ al final: "Año: 2026 ✕"; nombre accesible "Año: 2026, quitar filtro", que empieza con el texto visible), "Quitar filtros" (fantasma, con `filter-x`) y, a la derecha, la acción masiva con su alcance en el texto ("Publicar los 12 sorteos filtrados", secundario). Quitar un filtro lleva al mismo listado sin ese filtro, en la primera página. Un filtro con valor por defecto (en "Administrar sorteos", "Estado: No publicados", [004] D-24) se muestra como aplicado; quitarlo, o usar "Quitar filtros", lleva a su opción "Todos". Sin filtros, la barra muestra solo el total y la acción masiva conserva el aviso de [004] AC-8.1.
 
 ```
 1280
@@ -177,6 +177,8 @@ Completitud Completo
 **Composición**: `PageHeader` (título + acciones de página) → contenido propio previo si existe (por ejemplo, el formulario "Iniciar extracción") → **Filtros** (RN-03) → **Barra de resultados** (RN-04) → `DataTable` → `Pagination` (RN-10) o estado vacío.
 
 **Filas**: el **primer dato** es el enlace al detalle (número de sorteo, fecha de la extracción, fecha de la carga); el ⋮ solo agrupa acciones que no son "ver" (Descargar CSV, Eliminar) y desaparece si no queda ninguna. Sin "Ver detalle →" oculto al cursor (UX-TAB-06). Filas de 44–52 px en escritorio; a 360 px, tarjeta compacta con rótulo y valor en la misma línea para los datos cortos.
+
+**Selección de filas** ([004] HU-10, D-25; solo "Administrar sorteos"): una casilla nativa de 18 px (zona de 24 × 24 px) **antes** del primer dato, en la misma celda, con nombre accesible oculto "Seleccionar el sorteo N.º ‹n›"; sin columna nueva ni casilla "todos" (lo que alcanza a todos es la acción "… los ‹n› sorteos filtrados"). Las casillas pertenecen, con el atributo `form`, al formulario de la acción masiva de la `BarraResultados` ("Eliminar los seleccionados", secundario): funciona sin scripts y solo vale para la página visible. Sin ninguna marcada, la acción vuelve al listado con un aviso; la confirmación (dos pasos, NFR-010) muestra lo que se hará con cada elegido.
 
 ```
 1280

@@ -136,7 +136,7 @@ Con el administrador, probar y comprobar que la extracción no comienza:
 | Vacante en una fuente y la categoría ausente en otra | Discrepancia "Omisión" | AC-4.2 |
 | Pozo de una categoría con ganadores | Sin discrepancia | AC-4.3 |
 | Fechas distintas para el mismo número | "Con inconsistencias" y las dos fechas | AC-4.4 |
-| 12.060 frente a 12.060,13 | "Diferencia de centavos o redondeo", sin elegir valor | AC-4.5 |
+| 12.060 frente a 12.060,13 (o diferencias menores al 1 %) | El importe de la fuente prioritaria tal como lo publicó, respaldado por las dos, sin nota ni discrepancia (D-37) | AC-4.5 |
 | Números en una fuente y premios en otra | "Combina fuentes", cada dato con su fuente; puede quedar "Recuperado" | AC-4.7 |
 | Un dato informado por una sola fuente | "Sin corroborar" en pantalla y en el archivo | AC-4.8 |
 

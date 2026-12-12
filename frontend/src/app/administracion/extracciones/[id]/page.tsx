@@ -84,6 +84,7 @@ export default async function DetalleExtraccion({ params }: Props) {
               data-variante="principal"
               className={cn(boton({ variante: "principal" }), "w-full md:w-auto")}
               href={e.url_csv}
+              download
             >
               <span>{msg("ext.boton_descargar")}</span>
             </a>

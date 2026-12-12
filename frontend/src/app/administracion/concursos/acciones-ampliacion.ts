@@ -95,3 +95,60 @@ export async function eliminarSorteo(numero: number, datos: FormData): Promise<v
   if (!response.ok) throw new Error(`La API respondió ${response.status}`);
   redirect(volver);
 }
+
+/**
+ * [004] HU-10, D-25: prepara la eliminación de los sorteos marcados (`alcance=seleccion`, casillas
+ * `numeros` del formulario `eliminar-seleccion`) o de todos los filtrados → la confirmación. Sin
+ * ninguno marcado vuelve al listado con el aviso de Django.
+ */
+export async function prepararEliminacion(datos: FormData): Promise<void> {
+  const filtros: Record<string, string> = {};
+  for (const campo of FILTROS) {
+    const valor = datos.get(campo);
+    if (typeof valor === "string" && valor) filtros[campo] = valor;
+  }
+  const numeros =
+    datos.get("alcance") === "seleccion"
+      ? datos
+          .getAll("numeros")
+          .map((n) => Number(n))
+          .filter((n) => Number.isInteger(n) && n > 0)
+      : null;
+  const { response, datos: respuesta } = await llamarApi(
+    "POST",
+    `${API}/eliminaciones/`,
+    { filtros, numeros },
+    cabeceraIdempotencia(datos),
+  );
+  if (response.status === 401) redirect(direccionIngresar(`${BASE}/`));
+  if (response.status === 403) forbidden();
+  if (response.status === 422) {
+    const vacia = (respuesta as Problema).errores?.some((e) => e.campo === "numeros");
+    if (vacia) {
+      const consulta = new URLSearchParams({ clave: "elim_lote.ninguno_seleccionado", ...filtros });
+      redirect(`${BASE}/eliminaciones/avisar/?${consulta.toString()}`);
+    }
+    redirect(`${BASE}/${conParametros(filtros)}`);
+  }
+  if (!response.ok) throw new Error(`La API respondió ${response.status}`);
+  revalidatePath("/", "layout");
+  redirect(`${BASE}/eliminaciones/${(respuesta as { id: number }).id}/`);
+}
+
+/** [004] AC-10.4, AC-10.7: idempotente; ninguno eliminable → la página con el error. */
+export async function confirmarEliminacion(id: number, datos: FormData): Promise<void> {
+  const pagina = `${BASE}/eliminaciones/${id}/`;
+  const { response } = await llamarApi(
+    "POST",
+    `${API}/eliminaciones/${id}/confirmar/`,
+    {},
+    cabeceraIdempotencia(datos),
+  );
+  if (response.status === 401) redirect(direccionIngresar(pagina));
+  if (response.status === 403) forbidden();
+  if (response.status === 404) redirect(`${BASE}/eliminaciones/avisar/?clave=lote.vencido`);
+  if (response.status === 422) redirect(`${pagina}?error=ninguno`);
+  if (!response.ok) throw new Error(`La API respondió ${response.status}`);
+  revalidatePath("/", "layout");
+  redirect(pagina);
+}

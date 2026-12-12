@@ -1,0 +1,36 @@
+{% load ui formato_ar %}{% comment %}
+[004] HU-10, AC-10.3, AC-10.6: conteos y los sorteos de la eliminación, paginados de a 50, con lo que
+pasa con cada uno. Terminada, solo quedan los que quedaron fuera (los eliminados no dejan rastro,
+RN-25). Mismo marcado que frontend/src/components/sorteos-eliminacion.tsx.
+{% endcomment %}<section class="flex flex-col gap-4" data-resumen-eliminacion>
+  {% if lote.estado != "TERMINADA" %}
+  <dl class="m-0 grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
+    <div class="flex justify-between gap-3"><dt>{% msg "elim_lote.conteo_eliminar" %}</dt><dd class="m-0 cifras font-semibold">{{ conteos.eliminar }}</dd></div>
+    <div class="flex justify-between gap-3"><dt>{% msg "elim_lote.conteo_fuera" %}</dt><dd class="m-0 cifras font-semibold">{{ conteos.fuera }}</dd></div>
+  </dl>
+  {% elif sorteos.elementos %}
+  <h2 class="m-0">{% msg "elim_lote.quedaron_fuera" %}</h2>
+  {% endif %}
+  {% if sorteos.elementos %}
+  <div class="rounded-card border border-border bg-surface max-md:-mx-4 max-md:overflow-x-clip max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:px-4 max-md:shadow-none">
+  <table class="apilable">
+    <caption class="visualmente-oculto">{% msg "elim_lote.caption" %}</caption>
+    <thead><tr>
+      <th scope="col" class="{% clases 'columna' 'numero' %}">{% msg "rot.sorteo" %}</th>
+      <th scope="col" class="{% clases 'columna' 'fecha' %}">{% msg "rot.fecha_del_sorteo" %}</th>
+      <th scope="col" class="{% clases 'columna' 'texto' %}">{% msg "elim_lote.col_resultado" %}</th>
+    </tr></thead>
+    <tbody>
+      {% for s in sorteos.elementos %}
+      <tr data-sorteo="{{ s.numero }}"{% if s.se_elimina %} data-se-elimina{% endif %}>
+        <td data-tipo="numero" data-rotulo="{% msg 'rot.sorteo' %}" class="{% clases 'columna' 'numero' extra='whitespace-nowrap align-top' %}"><a href="/administracion/concursos/{{ s.numero }}/" class="inline-flex min-h-6 items-center font-semibold text-primary">{% msg "rot.numero_sorteo" numero=s.numero %}</a></td>
+        <td data-tipo="fecha" data-rotulo="{% msg 'rot.fecha_del_sorteo' %}" class="{% clases 'columna' 'fecha' extra='whitespace-nowrap align-top' %}">{{ s.fecha|fecha_ar }}</td>
+        <td data-tipo="texto" data-rotulo="{% msg 'elim_lote.col_resultado' %}" class="{% clases 'columna' 'texto' extra='align-top' %}">{% if s.se_elimina %}{% msg "elim_lote.se_elimina_fila" %}{% else %}{% msg "elim_lote.queda_fuera" motivo=s.motivo %}{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% include "ui/_paginacion.html" with pagina=sorteos parametros=parametros_paginacion %}
+  {% endif %}
+</section>

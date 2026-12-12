@@ -5,7 +5,9 @@
  * Con un filtro inválido Django responde 422 por campo: se muestran los errores junto a cada campo y
  * el listado sin filtrar (FR-032). [005] HU-05, T096 (ui/patrones.md § 3.1): PageHeader con "Extraer
  * sorteo" y "Cargar sorteo" secundarios, Filtros en tres grupos, BarraResultados (filtros aplicados de
- * `aplicados_lista`), tipos de columna y el resumen de "Modalidad" de la API, en una línea.
+ * `aplicados_lista`), tipos de columna y el resumen de "Modalidad" de la API, en una línea. [004]
+ * HU-10: la casilla de cada sorteo, "Eliminar los seleccionados" y "Eliminar los ‹n› sorteos
+ * filtrados".
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -31,9 +33,12 @@ import { conParametros, type Parametros } from "@/lib/tablas";
 import { cn } from "@/lib/utils";
 
 import { API, BASE } from "./_componentes/comunes";
-import { prepararLote } from "./acciones-ampliacion";
+import { prepararEliminacion, prepararLote } from "./acciones-ampliacion";
 
 export const metadata: Metadata = { title: msg("admin.titulo_listado") };
+
+/** [004] D-24: "Quitar filtros" muestra todos los sorteos; sin `estado` vuelve "No publicados". */
+const SIN_FILTROS = `${BASE}/?estado=todos`;
 
 type Listado = components["schemas"]["ListadoSorteosAdminDTO"];
 
@@ -145,6 +150,7 @@ export default async function ListadoSorteos({
     clave: ClaveMensaje,
     tipo: "select" | "numero" | "fecha",
     lista?: { valor: string; texto: string }[],
+    todos?: string,
   ) => ({
     nombre,
     etiqueta: msg(clave),
@@ -152,6 +158,7 @@ export default async function ListadoSorteos({
     valor: valores[nombre] ?? "",
     error: errores[nombre],
     opciones: lista,
+    todos,
   });
   // [005] RN-03, R-06: los mismos tres grupos que `_formulario_filtros` de Django.
   const datosFiltros: DatosFiltrosGenericos = {
@@ -182,7 +189,14 @@ export default async function ListadoSorteos({
       {
         leyenda: msg("filtros.grupo_situacion"),
         campos: [
-          campo("estado", "listado.estado", "select", opciones.estados),
+          // [004] D-24: la opción vacía es el valor por defecto, "No publicados".
+          campo(
+            "estado",
+            "listado.estado",
+            "select",
+            opciones.estados,
+            msg("listado.no_publicados"),
+          ),
           campo("revision", "listado.revision", "select", opciones.revisiones),
         ],
       },
@@ -251,7 +265,7 @@ export default async function ListadoSorteos({
           <div className="my-4 flex flex-col gap-4">
             <Filtros datos={datosFiltros} />
             {pagina.elementos.length > 0 ? (
-              <BarraResultados rango={rango} aplicados={aplicados} quitarTodos={`${BASE}/`}>
+              <BarraResultados rango={rango} aplicados={aplicados} quitarTodos={SIN_FILTROS}>
                 {/* [004] AC-8.1, FR-034: todos los sorteos filtrados, no solo esta página. */}
                 <form action={prepararLote}>
                   <input type="hidden" name="clave_idempotencia" value={nuevaClaveIdempotencia()} />
@@ -266,9 +280,39 @@ export default async function ListadoSorteos({
                     {msgCantidad("listado.publicar_n", pagina.total)}
                   </BotonEnviar>
                 </form>
+                {/* [004] HU-10, D-25: eliminar los sorteos marcados (las casillas de la tabla van con
+                    form="eliminar-seleccion") o todos los filtrados; dos pasos (NFR-010). */}
+                <form id="eliminar-seleccion" action={prepararEliminacion}>
+                  <input type="hidden" name="clave_idempotencia" value={nuevaClaveIdempotencia()} />
+                  <input type="hidden" name="alcance" value="seleccion" />
+                  {Object.entries(parametros).map(([nombre, valor]) => (
+                    <input key={nombre} type="hidden" name={nombre} value={valor ?? ""} />
+                  ))}
+                  <BotonEnviar
+                    variante="secundario"
+                    textoTrabajando={msg("form.trabajando_preparar")}
+                    className="w-full md:w-auto"
+                  >
+                    {msg("listado.eliminar_seleccionados")}
+                  </BotonEnviar>
+                </form>
+                <form action={prepararEliminacion}>
+                  <input type="hidden" name="clave_idempotencia" value={nuevaClaveIdempotencia()} />
+                  <input type="hidden" name="alcance" value="filtrados" />
+                  {Object.entries(parametros).map(([nombre, valor]) => (
+                    <input key={nombre} type="hidden" name={nombre} value={valor ?? ""} />
+                  ))}
+                  <BotonEnviar
+                    variante="secundario"
+                    textoTrabajando={msg("form.trabajando_preparar")}
+                    className="w-full md:w-auto"
+                  >
+                    {msgCantidad("listado.eliminar_n", pagina.total)}
+                  </BotonEnviar>
+                </form>
               </BarraResultados>
             ) : (
-              <BarraResultados rango={rango} aplicados={aplicados} quitarTodos={`${BASE}/`} />
+              <BarraResultados rango={rango} aplicados={aplicados} quitarTodos={SIN_FILTROS} />
             )}
           </div>
           {pagina.elementos.length > 0 ? (
@@ -311,6 +355,22 @@ export default async function ListadoSorteos({
                               className: "align-top whitespace-nowrap",
                             })}
                           >
+                            {/* [004] HU-10: la casilla del sorteo, del formulario de arriba. */}
+                            <label
+                              className="mr-2 inline-flex min-h-6 min-w-6 cursor-pointer items-center justify-center align-middle"
+                              data-seleccion-sorteo=""
+                            >
+                              <input
+                                type="checkbox"
+                                name="numeros"
+                                value={s.numero}
+                                form="eliminar-seleccion"
+                                className="size-[1.125rem] accent-primary"
+                              />
+                              <span className="visualmente-oculto">
+                                {msg("listado.seleccionar", { numero: s.numero })}
+                              </span>
+                            </label>{" "}
                             <Link
                               href={href}
                               className="inline-flex min-h-6 items-center font-semibold text-primary"
@@ -389,7 +449,7 @@ export default async function ListadoSorteos({
             <EmptyState
               variante="sin_resultados"
               titulo={msg("listado.sin_coincidencias")}
-              limpiarHref={`${BASE}/`}
+              limpiarHref={SIN_FILTROS}
               limpiarTexto={msg("listado.quitar")}
             />
           )}

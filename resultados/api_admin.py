@@ -385,6 +385,57 @@ class ConfirmarLoteEntrada(Schema):
     advertencias: bool = False
 
 
+class PrepararEliminacionEntrada(Schema):
+    """[004] HU-10: ``numeros`` = los sorteos marcados; sin ``numeros``, todos los filtrados."""
+
+    filtros: dict[str, str] = {}
+    numeros: list[int] | None = None
+
+
+class SorteoEliminacionDTO(Schema):
+    numero: int
+    fecha: date
+    se_elimina: bool
+    motivo: str
+
+
+class PaginaSorteosEliminacion(Schema):
+    elementos: list[SorteoEliminacionDTO]
+    pagina: int
+    paginas: int
+    total: int
+    tiene_anterior: bool
+    tiene_siguiente: bool
+
+
+class ConteosEliminacionDTO(Schema):
+    eliminar: int
+    fuera: int
+
+
+class ResultadoEliminacionDTO(Schema):
+    eliminados: int
+    fuera: int
+
+
+class EliminacionLoteDTO(Schema):
+    """[004] HU-10, contracts/api.md § 6."""
+
+    id: int
+    estado: str
+    estado_texto: str
+    creada_en: FechaHora
+    creada_por: str
+    vence_en: FechaHora | None
+    filtros: FiltrosSorteosDTO
+    seleccion: bool
+    conteos: ConteosEliminacionDTO
+    sorteos: PaginaSorteosEliminacion
+    avance: AvanceLoteDTO
+    resultado: ResultadoEliminacionDTO | None
+    volver: str
+
+
 class FormularioSorteo(Schema):
     numero: int | None
     formulario: FormularioDTO
@@ -979,6 +1030,124 @@ def confirmar_publicacion(request, id: int, datos: ConfirmarLoteEntrada):
     if clave is not None:
         idempotencia.registrar(request, clave, "lote.confirmar", str(resultado.pk))
     return Status(202, _lote_dto(request, resultado))
+
+
+def _eliminacion_dto(lote, pagina=None) -> dict:
+    from dominio.filtros_sorteos import ErroresFiltros, FiltrosSorteos, leer_filtros
+    from resultados import eliminaciones
+    from resultados.views_admin import _direccion_listado
+
+    detalle = eliminaciones.detalle(lote, pagina)
+    filtros = leer_filtros(lote.filtros or {}, consultas.anios_con_sorteos())
+    if isinstance(filtros, ErroresFiltros):
+        filtros = FiltrosSorteos()
+    sorteos = detalle["sorteos"]
+    return {
+        "id": lote.pk,
+        "estado": lote.estado,
+        "estado_texto": mensaje(f"lote.estado_{lote.estado.lower()}"),
+        "creada_en": lote.creada_en,
+        "creada_por": lote.creada_por.email,
+        "vence_en": lote.vence_en if lote.estado == lote.Estado.PREPARADA else None,
+        "filtros": _filtros_dto(filtros),
+        "seleccion": lote.seleccion,
+        "conteos": detalle["conteos"],
+        "sorteos": {
+            "elementos": sorteos.elementos,
+            "pagina": sorteos.pagina,
+            "paginas": sorteos.paginas,
+            "total": sorteos.total,
+            "tiene_anterior": sorteos.tiene_anterior,
+            "tiene_siguiente": sorteos.tiene_siguiente,
+        },
+        "avance": detalle["avance"],
+        "resultado": detalle["resultado"],
+        "volver": _direccion_listado(dict(lote.filtros or {})),
+    }
+
+
+def _eliminacion_visible(request, id: int):
+    from resultados import eliminaciones
+
+    lote = eliminaciones.de_sesion(id, request.session.session_key)
+    if lote is None:
+        raise ProblemaAPI(404, "lote.vencido", tipo="no-encontrado")
+    return lote
+
+
+@router.post("/admin/sorteos/eliminaciones/", response={201: EliminacionLoteDTO})
+@nivel("A", ruta_pendiente=f"{BASE_HTML}/")
+def preparar_eliminacion(request, datos: PrepararEliminacionEntrada):
+    """[004] FR-042, FR-043, contracts/api.md § 6. ⟳ ``Idempotency-Key``. No modifica ningún
+    sorteo; filtros inválidos o ``numeros`` vacío → ``422`` por campo."""
+    from dominio.filtros_sorteos import ErroresFiltros, leer_filtros
+    from quini6.api_base import error_de_campo
+    from resultados import eliminaciones
+    from resultados.views_admin import numeros_elegidos
+
+    clave, anterior = idempotencia.anterior_api(request, "elim_lote.preparar")
+    if anterior is not None:
+        lote = _eliminacion_visible(request, int(anterior["resultado"]))
+        return Status(201, _eliminacion_dto(lote))
+    filtros = leer_filtros(datos.filtros, consultas.anios_con_sorteos())
+    if isinstance(filtros, ErroresFiltros):
+        raise ProblemaAPI(
+            422,
+            "api.detalle_validacion",
+            tipo="validacion",
+            errores=[error_de_campo(c, k) for c, k in filtros.por_campo.items()],
+        )
+    numeros = None if datos.numeros is None else numeros_elegidos(datos.numeros)
+    if numeros == []:
+        raise ProblemaAPI(
+            422,
+            "api.detalle_validacion",
+            tipo="validacion",
+            errores=[error_de_campo("numeros", "elim_lote.ninguno_seleccionado")],
+        )
+    if not request.session.session_key:
+        request.session.save()
+    lote = eliminaciones.preparar(request.user, request.session.session_key, filtros, numeros)
+    if clave is not None:
+        idempotencia.registrar(request, clave, "elim_lote.preparar", str(lote.pk))
+    return Status(201, _eliminacion_dto(lote))
+
+
+@router.get("/admin/sorteos/eliminaciones/{id}/", response=EliminacionLoteDTO)
+@nivel("A")
+def ver_eliminacion(request, id: int, pagina: str = ""):
+    """[004] AC-10.3, AC-10.5, AC-10.6: ``404 lote.vencido`` si venció o es de otra sesión."""
+    return _eliminacion_dto(_eliminacion_visible(request, id), pagina)
+
+
+@router.post(
+    "/admin/sorteos/eliminaciones/{id}/confirmar/",
+    response={200: EliminacionLoteDTO, 202: EliminacionLoteDTO},
+)
+@nivel("A", ruta_pendiente=f"{BASE_HTML}/eliminaciones/{{id}}/")
+def confirmar_eliminacion(request, id: int):
+    """[004] AC-10.4, AC-10.7. ⟳ ``Idempotency-Key``: ``202`` al confirmar, ``200`` si ya estaba
+    confirmada; ``422 elim_lote.ninguno``; ``404 lote.vencido``."""
+    from quini6.api_base import error_de_campo
+    from resultados import eliminaciones, lotes
+
+    lote = _eliminacion_visible(request, id)
+    clave, anterior = idempotencia.anterior_api(request, "elim_lote.confirmar")
+    if anterior is not None or lote.estado != lote.Estado.PREPARADA:
+        return Status(200, _eliminacion_dto(lote))
+    resultado = eliminaciones.confirmar(request.user, lote)
+    if isinstance(resultado, lotes.ErrorLote):
+        if resultado.clave == "lote.vencido":
+            raise ProblemaAPI(404, "lote.vencido", tipo="no-encontrado")
+        raise ProblemaAPI(
+            422,
+            "api.detalle_validacion",
+            tipo="validacion",
+            errores=[error_de_campo("", resultado.clave)],
+        )
+    if clave is not None:
+        idempotencia.registrar(request, clave, "elim_lote.confirmar", str(resultado.pk))
+    return Status(202, _eliminacion_dto(resultado))
 
 
 @router.get("/admin/sorteos/nuevo/", response=FormularioSorteo)
