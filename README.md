@@ -87,6 +87,7 @@ El proyecto sigue **Spec-Driven Development** con GitHub Spec Kit: nada se imple
 - Estado de cada feature: [specs/README.md](specs/README.md)
 - Decisiones técnicas vigentes: [CLAUDE.md](CLAUDE.md)
 - Patrones de pantalla: [ui/patrones.md](ui/patrones.md)
+- Harness del agente de IA (agentes, skills, hooks y permisos): [.claude/README.md](.claude/README.md)
 - Verificación manual por escenarios: `specs/*/quickstart.md`
 
 | Feature | Contenido |

@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git branch --show-current)",
+      "Bash(.venv/Scripts/ruff.exe check:*)",
+      "Bash(ruff check:*)",
+      "Bash(pytest:*)",
+      "Bash(python -m pytest:*)",
+      "Bash(python manage.py check:*)",
+      "Bash(python manage.py makemigrations --check:*)",
+      "Bash(python manage.py exportar_contratos)",
+      "Bash(npm run lint -w frontend)",
+      "Bash(npm run typecheck -w frontend)",
+      "Bash(npm run test -w frontend)",
+      "Bash(npm run css)"
+    ],
+    "ask": [
+      "Edit(./.specify/memory/constitution.md)",
+      "Edit(./extracciones/fuentes/fichas.py)",
+      "Edit(./specs/002-extraccion-historica-csv/contracts/csv.md)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Edit(./.env)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git commit --no-verify:*)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/ruff_al_editar.py\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}
