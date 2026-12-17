@@ -493,7 +493,7 @@ Nombres de las modalidades: **Tradicional – Primer Sorteo** (abreviado "Primer
 |----|-------|--------|-----------|
 | RN-40 | La frecuencia de un número en una modalidad y un período es la cantidad de sorteos de ese período en los que el número figura entre los números publicados de esa modalidad. | Aprobada | US6 |
 | RN-41 | Las estadísticas se calculan solo con números publicados (incluidos los que están "En revisión", con sus valores publicados vigentes) de concursos en los que la modalidad es aplicable. Nunca incluyen información en Borrador u Observado. | Aprobada | US6 |
-| RN-42 | Si el visitante no elige un período, se consideran todos los sorteos publicados de la modalidad. La modalidad predeterminada es Tradicional – Primer Sorteo. | Aprobada (sujeta a D-14) | US6 |
+| RN-42 | Si el visitante no elige un período, se consideran los sorteos publicados de la modalidad en el año en curso (del 01/01 hasta hoy); el historial completo se pide con el atajo "Todo el historial". La modalidad predeterminada es Tradicional – Primer Sorteo. | Aprobada (sujeta a D-14); enmendada el 17/12/2026 por pedido del responsable: antes, sin período se consideraba todo el historial | US6 |
 | RN-43 | El porcentaje de un número es su frecuencia dividida por la cantidad de sorteos considerados, multiplicada por 100, con dos decimales en formato argentino. | Aprobada | US6 |
 | RN-44 | No se fija un umbral mínimo de sorteos: siempre se informa la cantidad de sorteos considerados; con cero sorteos se muestra el mensaje de ausencia de información (AC-6.4). | Aprobada (sujeta a D-14) | US6 |
 | RN-45 | Si el período incluye concursos registrados sin la modalidad publicada, se informa su cantidad. | Aprobada | US6 |

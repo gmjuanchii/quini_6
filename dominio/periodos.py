@@ -32,12 +32,18 @@ class Atajo:
         return _CLAVES_TEXTO[self.clave]
 
 
+def anio_en_curso(hoy: date) -> tuple[date, date]:
+    """Del 01/01 del año de ``hoy`` hasta ``hoy``: atajo "Año en curso" y período predeterminado
+    de Estadísticas ([001] RN-42, enmendada el 17/12/2026)."""
+    return date(hoy.year, 1, 1), hoy
+
+
 def atajos(hoy: date, formulario: Formulario, primer_sorteo: date | None) -> list[Atajo]:
     """Atajos de cada formulario: la extracción histórica ofrece "Año en curso" y "Año anterior"
     (ambos dentro de los 12 meses de [002] RN-04); Estadísticas, además, "Todo el historial"
     desde el primer sorteo publicado (se omite si no hay ninguno)."""
     lista = [
-        Atajo("anio_en_curso", date(hoy.year, 1, 1), hoy),
+        Atajo("anio_en_curso", *anio_en_curso(hoy)),
         Atajo("anio_anterior", date(hoy.year - 1, 1, 1), date(hoy.year - 1, 12, 31)),
     ]
     if formulario == "estadisticas" and primer_sorteo is not None:

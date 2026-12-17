@@ -11,6 +11,9 @@ from dominio.tipos import Modalidad
 from jugadas.models import Jugada
 from tests.fabricas import cargar_numeros, cargar_premios, crear_concurso
 
+#: Sin período, Estadísticas usa el año en curso ([001] RN-42, enmendada el 17/12/2026).
+ANIO_2025 = {"desde": "01/01/2025", "hasta": "31/12/2025"}
+
 pytestmark = pytest.mark.django_db
 
 PS, LS, RV, SS, PE = (
@@ -91,6 +94,6 @@ def test_estadisticas(client, datos, modalidad):
 
 
 def test_estadisticas_primer_sorteo(client, datos):
-    contenido = client.get("/estadisticas/").content.decode()
+    contenido = client.get("/estadisticas/", ANIO_2025).content.decode()
     fila = re.search(r'<tr id="frecuencia-17">(.*?)</tr>', contenido, re.S).group(1)
     assert ">0<" in fila

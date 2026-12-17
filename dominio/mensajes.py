@@ -123,7 +123,7 @@ MENSAJES: dict[str, str] = {
     "disc.valor": "Valor distinto",
     # est
     "est.atajo_todo": "Todo el historial",
-    "est.ayuda_periodo": "Sin período, se consideran todos los sorteos publicados de la modalidad.",
+    "est.ayuda_periodo": "Sin período, se consideran los sorteos publicados del año en curso.",
     "est.consultar_numero": "Consultar un número",
     "est.huecos": "El período incluye {n} sorteos sin información disponible para esta modalidad",
     "est.leyenda": "Estadística descriptiva de sorteos pasados. No predice resultados futuros.",

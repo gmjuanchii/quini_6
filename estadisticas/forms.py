@@ -9,8 +9,9 @@ from django import forms
 
 from dominio.extraccion.periodo import parsear_fecha
 from dominio.mensajes import MENSAJES, mensaje
-from dominio.periodos import error_de_fecha
+from dominio.periodos import anio_en_curso, error_de_fecha
 from dominio.tipos import Modalidad
+from quini6.fechas import hoy_buenos_aires
 
 MODALIDADES = (
     Modalidad.PRIMER_SORTEO,
@@ -127,6 +128,8 @@ class EstadisticasForm(forms.Form):
             numero, errores = None, [*errores, NUMERO_INVALIDO]
         if desde and hasta and desde > hasta:
             errores.append("PERIODO_INVALIDO")
+        if desde is None and hasta is None:  # RN-42 (enmendada el 17/12/2026): sin período
+            desde, hasta = anio_en_curso(hoy_buenos_aires())
         return Consulta(modalidad, desde, hasta, numero), errores
 
     def consulta_actual(self) -> tuple[Consulta, list[str]]:
@@ -154,4 +157,6 @@ class EstadisticasForm(forms.Form):
     def consulta_anterior(self) -> Consulta:
         """La consulta que se estaba mostrando; si es inválida o falta, la predeterminada."""
         consulta, errores = self._leer("anterior_")
-        return Consulta() if errores else consulta
+        if errores:
+            return Consulta(PREDETERMINADA, *anio_en_curso(hoy_buenos_aires()))
+        return consulta
