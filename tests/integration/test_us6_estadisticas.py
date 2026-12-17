@@ -21,6 +21,15 @@ PS, LS, RV, SS, PE = (
 LEYENDA = "Estadística descriptiva de sorteos pasados. No predice resultados futuros."
 
 
+#: [001] RN-42 (enmendada el 17/12/2026): sin período, el año en curso; los datos son de 2025.
+HOY = date(2025, 12, 31)
+
+
+@pytest.fixture(autouse=True)
+def hoy_fijo(monkeypatch):
+    monkeypatch.setattr("estadisticas.forms.hoy_buenos_aires", lambda: HOY)
+
+
 @pytest.fixture
 def sorteos(db):
     """Ocho concursos de enero de 2025. En Primer Sorteo, el 14 sale una sola vez."""
@@ -46,6 +55,17 @@ def _fila(contenido, numero):
 
 
 class TestConsulta:
+    def test_rn_42_sin_periodo_el_anio_en_curso(self, client, sorteos):
+        """RN-42 (enmendada el 17/12/2026): sin período, del 01/01 hasta hoy; "Todo el historial"
+        sigue incluyendo los años anteriores."""
+        c = crear_concurso(99, date(2024, 12, 30), modalidades=[PS])
+        cargar_numeros(c, PS, frozenset({1, 2, 3, 4, 5, 6}))
+        contenido = _get(client)
+        assert 'name="desde" id="est-desde" value="2025-01-01"' in contenido
+        assert 'name="hasta" id="est-hasta" value="2025-12-31"' in contenido
+        assert "(8 sorteos del 01/01/2025 al 22/01/2025)" in contenido
+        assert "(9 sorteos del 30/12/2024 al 22/01/2025)" in _get(client, atajo="todo_el_historial")
+
     def test_ac_6_1_predeterminado(self, client, sorteos):
         contenido = _get(client)
         assert "TRADICIONAL" in contenido
@@ -224,7 +244,7 @@ class TestPremiosDelPeriodo:
         assert 'aria-current="true">TRADICIONAL</a>' in contenido
 
     def test_todas_las_modalidades(self, client, premios):
-        contenido = _get(client, evolucion="todas")
+        contenido = _get(client, desde="01/07/2024", hasta="31/07/2024", evolucion="todas")
         assert contenido.count('class="serie serie--') == 4
         assert "serie--la-segunda" in contenido
         assert 'aria-current="true">Todas las modalidades</a>' in contenido

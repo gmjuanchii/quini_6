@@ -20,6 +20,15 @@ PS, LS = Modalidad.PRIMER_SORTEO, Modalidad.LA_SEGUNDA
 API = "/api/v1/estadisticas/"
 
 
+#: [001] RN-42 (enmendada el 17/12/2026): sin período, el año en curso; los datos son de 2025.
+HOY = date(2025, 12, 31)
+
+
+@pytest.fixture(autouse=True)
+def hoy_fijo(monkeypatch):
+    monkeypatch.setattr("estadisticas.forms.hoy_buenos_aires", lambda: HOY)
+
+
 @pytest.fixture
 def sorteos(db):
     """Ocho sorteos de enero de 2025 (los de test_us6_estadisticas.py)."""
@@ -53,6 +62,15 @@ def test_ac_6_1_predeterminado(visitante, sorteos):
         "SIEMPRE_SALE",
         "PREMIO_EXTRA",  # rediseño (08/12/2026)
     ]
+
+
+def test_rn_42_sin_periodo_el_anio_en_curso(visitante, sorteos):
+    """[001] RN-42 (enmendada el 17/12/2026): la consulta informa el año en curso."""
+    c = crear_concurso(99, date(2024, 12, 30), modalidades=[PS])
+    cargar_numeros(c, PS, frozenset({1, 2, 3, 4, 5, 6}))
+    datos = visitante.get(API).json()
+    assert (datos["consulta"]["desde"], datos["consulta"]["hasta"]) == ("2025-01-01", "2025-12-31")
+    assert datos["cantidad_sorteos"] == 8
 
 
 def test_ac_6_2_y_6_3_modalidad_y_periodo(visitante, sorteos):

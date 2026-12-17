@@ -11,6 +11,9 @@ from dominio.tipos import Modalidad
 from tests.extraccion_estados import crear_extraccion
 from tests.fabricas import cargar_numeros, crear_concurso
 
+#: Sin período, Estadísticas usa el año en curso ([001] RN-42, enmendada el 17/12/2026).
+ANIO_2025 = {"desde": "01/01/2025", "hasta": "31/12/2025"}
+
 pytestmark = pytest.mark.django_db
 
 
@@ -97,7 +100,8 @@ def test_ac_8_1_estadisticas_sin_sorteos(client):
 def test_estadisticas_con_datos_no_muestra_vacio(client):
     c = crear_concurso(1, date(2025, 1, 1), modalidades=[Modalidad.PRIMER_SORTEO])
     cargar_numeros(c, Modalidad.PRIMER_SORTEO, frozenset({1, 2, 3, 4, 5, 6}))
-    assert "data-estado-vacio" not in client.get("/estadisticas/").content.decode()
+    contenido = client.get("/estadisticas/", ANIO_2025).content.decode()
+    assert "data-estado-vacio" not in contenido
 
 
 def test_administracion_de_sorteos_sin_sorteos(cliente_admin):

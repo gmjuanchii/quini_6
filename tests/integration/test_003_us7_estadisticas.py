@@ -16,6 +16,15 @@ pytestmark = pytest.mark.django_db
 PS, LS = Modalidad.PRIMER_SORTEO, Modalidad.LA_SEGUNDA
 
 
+#: [001] RN-42 (enmendada el 17/12/2026): sin período, el año en curso; los datos son de 2025.
+HOY = date(2025, 12, 31)
+
+
+@pytest.fixture(autouse=True)
+def hoy_fijo(monkeypatch):
+    monkeypatch.setattr("estadisticas.forms.hoy_buenos_aires", lambda: HOY)
+
+
 @pytest.fixture
 def sorteos(db):
     """Cuatro sorteos de Primer Sorteo: el 01 sale 4 veces, el 14 una, el 30 dos."""

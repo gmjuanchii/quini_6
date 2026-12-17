@@ -20,6 +20,9 @@ from jugadas.forms import JugadaForm
 from jugadas.models import Jugada
 from tests.fabricas import cargar_numeros, crear_concurso
 
+#: Sin período, Estadísticas usa el año en curso ([001] RN-42, enmendada el 17/12/2026).
+ANIO_2025 = {"desde": "01/01/2025", "hasta": "31/12/2025"}
+
 pytestmark = pytest.mark.django_db
 PS, SS = Modalidad.PRIMER_SORTEO, Modalidad.SIEMPRE_SALE
 
@@ -120,7 +123,7 @@ def test_ac_1_4_estadisticas_con_un_sorteo_sin_informacion(client):
     publicado = crear_concurso(500, date(2025, 1, 5), modalidades=[SS])
     cargar_numeros(publicado, SS, [1, 2, 3, 4, 5, 6])
     crear_concurso(501, date(2025, 1, 8), modalidades=[SS])
-    html = client.get("/estadisticas/", {"modalidad": "SIEMPRE_SALE"}).content.decode()
+    html = client.get("/estadisticas/", {"modalidad": "SIEMPRE_SALE", **ANIO_2025}).content.decode()
     assert "El período incluye 1 sorteo sin información disponible para esta modalidad" in html
 
 
