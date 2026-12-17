@@ -24,7 +24,7 @@ Cómo leer los esquemas: `[ Texto ]` botón secundario, `(( Texto ))` botón pri
 | Medida | Valor | Regla |
 |--------|-------|-------|
 | Ancho de contenido | 72 rem (`container-lectura`) | Administración y listados |
-| Columna de lectura pública | 48 rem | Resultados, detalle de sorteo, Estadísticas (texto y búsqueda) |
+| Columna de lectura pública | 48 rem | Resultados, detalle de sorteo, Estadísticas (texto y búsqueda), Simulación |
 | Formulario de una columna | 28 rem (`container-formulario`) | Ingresar, Crear cuenta, Registrar jugada, Modificar sorteo, Cargar a mano, Otorgar permiso |
 | Confirmación | 32 rem (`container-confirmacion`) | Las cinco confirmaciones (página y diálogo) |
 | Tabla compacta | 32 rem (`container-datos`) | Frecuencias |
@@ -334,6 +334,9 @@ Tamaños: `md` (44 px) siempre; `sm` (36 px) solo desde 768 px.
 
 Encabezado sobre el fondo de la página con borde inferior; logotipo a la izquierda (nombre accesible = texto visible "QUINI_6"; el isotipo "Q6" con `aria-hidden`, AC-1.9); secciones con `white-space: nowrap`; **horizontal desde 1024 px**, plegadas en el botón "Menú" por debajo (spec, Clarifications `/speckit-plan`). **"Menú" se ve en todos los anchos** (pedido del responsable, 09/12/2026): al final del encabezado, abre un panel con el selector de tema (que deja el pie) y la ayuda (preguntas frecuentes en `<details>`); por debajo de 1024 px despliega además las secciones y la cuenta, arriba del panel; desde 1024 px el panel flota bajo el encabezado, alineado a la derecha, con sombra. Escape o un clic afuera lo cierran; sin scripts el botón no está y el panel queda visible al final del encabezado (`ui/_menu_ajustes.html` / `menu-ajustes.tsx`); la sección actual con un único indicador (píldora de fondo `muted` con borde `border-input`, ≥ 3:1, y `aria-current="page"`). El encabezado **no es fijo**: se desplaza con la página, así que no tapa el elemento con foco ni el título de un ancla.
 
+- **Secciones, en este orden**: "Resultados", "Estadísticas", **"Simulación"** ([006], `nav.simulacion`, `/simulacion/`, visible para todos los perfiles), "Mis jugadas" (con sesión) y "Administración" (administradores); después, la cuenta (o "Ingresar" y "Crear cuenta") y "Menú".
+- **Cuenta entre 1024 y 1279 px** ([006], aprobado el 13/12/2026, se aplica en T023; excepción registrada en el contrato de 006, § 4, a "ningún componente existente cambia de aspecto"): el botón de `AccountMenu` muestra **solo el icono**; el correo pasa a texto solo para lectores (`lg:max-xl:sr-only`), así que el nombre accesible (`nav.cuenta` con el correo completo) y el `title` no cambian y los guiones E2E siguen sirviendo. Por debajo de 1024 px (panel de "Menú") y desde 1280 px se ve como antes. Motivo: con "Simulación", la sesión de un administrador no entra en una línea a 1024 px (faltan 77 px con un correo corto y 120 px con uno de 16 caracteres; capturas en [006 contracts/patrones.md](../specs/006-simulacion-historico/contracts/patrones.md) § 3). El correo sigue a la vista en el panel de la cuenta.
+
 ### 4.3 Contenido largo
 
 `overflow-wrap: anywhere` **solo** en contenido escrito por personas (`.contenido-usuario`: correos, nombres de archivo, motivos); el resto, `break-word`. Navegación y encabezados de tabla no se parten (`white-space: nowrap`); insignias y botones tampoco, pero como elementos atómicos (`inline-flex`, `max-width: 100%`, sin `nowrap`): una insignia o un botón que no entra solo en la línea pasa a dos líneas dentro de él, solo como último recurso. Títulos con `text-wrap: balance`.
@@ -483,6 +486,79 @@ Formulario centrado de una columna (auditoría § 4.10), con los enlaces alterna
 
 **Crear cuenta** (rediseño del 09/12/2026, a pedido del responsable): la misma boleta (`.ingreso--registro`). Debajo de "Contraseña" va "Repetir contraseña", con "Las contraseñas coinciden" (región `aria-live`, solo con scripts), y debajo de las dos, la **lista de requisitos** (`ui/_requisitos_contrasena.html` / `requisitos-contrasena.tsx`, en el `aria-describedby` de la primera): un casillero por requisito que se marca en verde con su tilde al cumplirse y, si la contraseña tiene error, en rojo con una cruz; el estado se lee también como texto. En el talón, 6 huecos de la grilla se marcan con el resaltador a medida que se cumplen los 5 requisitos y la coincidencia (solo CSS, decorativos). Sin scripts, el servidor marca la lista con la contraseña rechazada.
 
+### 5.6 Simulación
+
+[006] HU-01 a HU-05, NFR-006; aprobada por el responsable el 13/12/2026 ([contrato](../specs/006-simulacion-historico/contracts/patrones.md) § 1 y § 2, T002). Consulta con parámetros, no un listado con filtros: la combinación es obligatoria y **"Simular" es el único principal** de la pantalla (RN-01). Columna pública de hasta 64 rem, con el mismo marcado, rol y nombre accesible en las dos interfaces. Rediseño del 15/12/2026 (interface-design): paleta "papel, birome y resaltador" de Resultados y Estadísticas, con la boleta marcada como firma; medidas en `.interface-design/system.md` § Simulación y estilos en `ui/simulacion.css`.
+
+Orden:
+
+1. **`PageHeader`**: `h1` "Simulación" y la bajada (`sim.bajada`). Sin ruta (pantalla pública de primer nivel).
+2. **Leyenda** (`sim.leyenda`) como `Callout` informativo, siempre visible, también sin consulta.
+3. **Formulario** (`method="get"`, `action="/simulacion/"`, `novalidate`) en una hoja (la boleta):
+   - Resumen de errores arriba (`role="alert"`, `sim.errores_resumen` + un enlace por campo con error), como en § 3.3, solo si hay errores.
+   - **`fieldset` "Combinación"** (leyenda `sim.combinacion`, ayuda `sim.ayuda_combinacion`) con la **rejilla de 6** de § 3.3 como 6 casilleros en una fila (también a 360 px): "Número 1" … "Número 6" (`n1`…`n6`, rótulos solo para lectores); el casillero escrito se pinta con el resaltador (solo CSS, `placeholder=" "`); `type="text"`, `inputmode="numeric"`, `maxlength="2"`, `autocomplete="off"`.
+   - **`fieldset` "Período (opcional)"** (leyenda `sim.periodo`, ayuda `sim.ayuda_periodo`): "Fecha desde" y "Fecha hasta" con `<input type="date">` (sin `showPicker()`, D-27), en la misma fila desde 34 rem de hoja; desde 50 rem, al lado de la combinación. Siempre desplegado, sin `<details>`.
+   - **Acción** al pie: "Simular" (`data-variante="principal"`, estado `sim.simulando`). Sin "Cancelar": no hay nada que cancelar en una consulta. Con una consulta en la dirección (válida o con errores), antes de "Simular" va **"Simular otra combinación"** (`sim.otra_combinacion`, enlace secundario a `/simulacion/` vacía, que también borra el período; a 360 px debajo de "Simular", RN-01), a pedido del responsable el 16/12/2026.
+   - **Con scripts** (16/12/2026, a pedido del responsable; `static/js/simulacion.js` / `casilleros.tsx`): con la página vacía (`data-foco-inicial`), el foco inicial va a "Número 1" solo con un puntero fino (en el teléfono no se abre el teclado, § 8: `autoFocus` nunca en el teléfono); al completar un número (dos cifras, o una de 5 a 9) el foco pasa al casillero siguiente, y la tecla de borrar en un casillero vacío vuelve al anterior.
+4. **Resultado**, solo con una consulta válida:
+   - **"Resumen"** (`h2`) con `ListaDatos`: Combinación (seis casilleros resaltados de dos dígitos, ordenados; texto accesible "03, 07, 11, 15, 28, 42"), Período ("del 01/01/2020 al 31/12/2021"), Sorteos considerados y Premios (total y, debajo, uno por modalidad: "REVANCHA: 2"). Con pendientes, una línea de texto `sim.pendientes` al pie (RN-13), sin insignia ni color de alerta: es información, no un error.
+   - **"Premios"** (`h2` con `id="premios"`, `tabindex="-1"` y `scroll-margin-top` de 16 px, como `#todos-los-sorteos` de § 5.1): `BarraResultados` ("Premios 1 a 20 de 47", sin filtros) → `DataTable` → `Pagination` de 20 con enlaces a `#premios`.
+   - **Sin premios**: `EmptyState` `sin_resultados`, título `h3` (`sim.sin_premios` o `sim.sin_informacion`), icono `circle-dashed`, **sin acción**, en el lugar de la barra, la tabla y la paginación.
+
+**Tabla de premios** (tipos de columna de § 4.4):
+
+| Columna | Tipo | Contenido |
+|---------|------|-----------|
+| Sorteo | `numero` (primer dato, enlace) | "N.º 3200" → `/resultados/3200/?volver=‹esta consulta y su página›` (ver abajo) |
+| Fecha | `fecha` | dd/mm/aaaa |
+| Modalidad | `texto` (`translate="no"`) | Nombre vigente de la modalidad |
+| Aciertos | `cifra` | "6 aciertos" / "1 acierto", precedido de una tira decorativa (`aria-hidden`) de 6 casilleros con k resaltados |
+| Categoría | `texto` | Categoría de la comparación; si está en revisión, debajo la insignia "Información en revisión" (estado "En revisión" de § 4.5) |
+| Importe individual | `cifra` | "$ 1.234,56" o, en texto común sin alinear como cifra, "Información de premios pendiente de publicación" |
+
+A 360 px, cada renglón es una tarjeta compacta (§ 3.1): "N.º 3200 · 12/10/2025" como título enlazado y los demás datos con rótulo y valor en la misma línea.
+
+**Del premio al sorteo y de vuelta** (16/12/2026, a pedido del responsable): el enlace del sorteo lleva `?volver=` con la consulta y su página (`simulaciones/views.py` `volver_detalle` / `volverDetalle`). El detalle del sorteo lo valida con `quini6.navegacion.volver_a_simulacion` / `volverASimulacion` (ruta propia bajo `/simulacion/` y consulta válida); si no lo es, se ve como siempre. Si lo es:
+
+- "Volver" lleva a la simulación en `#premios` con el nombre del destino, **"← Simulación"** (`nav.volver_simulacion`), en lugar de "← Resultados".
+- Django: "Mis 6 números" (la boleta de § 5.1) con la combinación escrita y sus números pintados con el resaltador en cada modalidad, desde el servidor (`data-simulada`: se ve también sin scripts); con scripts se puede seguir cambiando, como en la portada. Next.js (sin la hoja rediseñada): una sección "Mis 6 números" con las bolillas de la combinación y, en cada modalidad, las acertadas con `bolilla--acertada` y "(acertado)" para lectores, como la comparación de una jugada.
+- `noindex` (el contenido depende de la dirección).
+
+**Errores en la rejilla de 6** (variante de § 3.3, que hoy informa un solo error para el bloque de números):
+
+- Cada campo con error lleva `aria-invalid="true"` y `aria-describedby` hacia su mensaje.
+- Los mensajes van **debajo de la rejilla**, no dentro de cada celda (en 2 filas de 3, una celda de ~100 px partiría el mensaje en tres líneas): una línea por campo, con el icono `circle-x`, que empieza por el nombre del campo: "Número 5: El 07 ya está en la combinación".
+- El resumen de errores de arriba enlaza a cada campo.
+
+```
+1280 (columna de 48 rem)                         360
+Simulación                                       Simulación
+Qué premios habría obtenido una combinación…     Qué premios habría…
+(i) Simulación sobre sorteos pasados. No …       (i) Simulación sobre sorteos…
+┌───────────────────────────────────────────┐    ┌──────────────────────────┐
+│ Combinación                               │    │ Combinación              │
+│ Seis números distintos entre 00 y 45…     │    │ Número 1 Número 2 Número 3│
+│ Número 1 Número 2 … Número 6              │    │ [ 03 ]   [ 07 ]   [ 11 ] │
+│ [ 03 ]   [ 07 ]   … [ 42 ]                │    │ Número 4 Número 5 Número 6│
+│ Período (opcional)                        │    │ [ 15 ]   [ 28 ]   [ 42 ] │
+│ Fecha desde [  📅]  Fecha hasta [  📅]     │    │ Período (opcional)       │
+│                           (( Simular ))   │    │ Fecha desde [        📅] │
+└───────────────────────────────────────────┘    │ Fecha hasta [        📅] │
+Resumen                                          │ ((      Simular       )) │
+Combinación   (03)(07)(11)(15)(28)(42)           └──────────────────────────┘
+Período       del 03/01/2014 al 10/12/2026       Resumen
+Sorteos considerados   1.312                     Combinación (03)(07)(11)…
+Premios       47                                 …
+              TRADICIONAL: 30 · REVANCHA: 1 …    Premios
+3 resultados no se pudieron determinar…          Premios 1 a 20 de 47
+Premios                                          ┌──────────────────────────┐
+Premios 1 a 20 de 47                             │ N.º 3200 · 12/10/2025    │
+Sorteo   Fecha       Modalidad  Aciertos …       │ Modalidad    REVANCHA    │
+N.º 3200 12/10/2025  REVANCHA   6 aciertos …     │ Aciertos     6 aciertos  │
+…                                                │ …                        │
+← 1 [2] 3 →   Página 2 de 3                      ← 1 [2] 3 →
+```
+
 ---
 
 ## 6. Decisiones que se confirman al aprobar este documento
@@ -533,6 +609,7 @@ Estas elecciones aplican reglas ya aprobadas, pero cambian lo que hoy se ve; se 
 | 31 | Eliminar extracción | Confirmación | HU-03 |
 | 32 | Administrar permisos | Formulario (otorgar) + Listado | HU-04, HU-05 |
 | 33 | Quitar permiso | Confirmación | HU-03 |
+| 34 | Simulación | Composición propia § 5.6 | [006] HU-01 a HU-05 |
 
 ---
 

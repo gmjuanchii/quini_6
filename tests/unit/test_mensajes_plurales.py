@@ -29,6 +29,9 @@ EXCLUIDAS = {
     "resumen.en_borrador": "invariable ([005] § 4)",
     "resumen.con_correccion": "invariable ([005] § 4)",
     "resumen.bloques_publicados": "aprobado sin gemela: M es el total de bloques ([005] § 4)",
+    "sim.numero_n": "rótulo de posición (1 a 6), no una cantidad ([006] § 2)",
+    "sim.falta_numero": "{n} es la posición (1 a 6), no una cantidad ([006] § 3)",
+    "sim.premios_modalidad": "sin sustantivo ([006] § 4)",
 }
 
 

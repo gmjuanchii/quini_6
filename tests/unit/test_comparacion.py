@@ -1,4 +1,6 @@
-"""Comparación de jugadas (RN-28 a RN-33, RN-49 a RN-54; AC-5.1 a AC-5.33; SC-005).
+"""Comparación de jugadas (RN-28 a RN-32, RN-49 a RN-54; AC-5.1 a AC-5.33; SC-005).
+
+[006] RN-11 (modifica [001] RN-33): sin corte por fecha (AC-2.15).
 
 Pruebas del dominio puro: no usan la base de datos.
 """
@@ -521,19 +523,70 @@ class TestImporte:
         assert r.importe is None and r.importe_pendiente is False
 
 
-# --- RN-33 --------------------------------------------------------------------------------
+# --- [006] RN-11 (modifica [001] RN-33) ---------------------------------------------------
+
+FECHAS_HISTORICAS = [date(2024, 6, 17), date(2015, 3, 1)]
 
 
-class TestReglasPorPeriodo:
-    def test_ac_5_11_anterior_a_la_vigencia(self):
+class TestReglasEnTodoElHistorico:
+    """[006] AC-2.15, RN-11, FR-015 (reemplaza [001] AC-5.11): las reglas de [001] RN-31 y
+    RN-49 a RN-54 rigen para todo sorteo cargado, sin corte por fecha."""
+
+    @pytest.mark.parametrize("fecha", FECHAS_HISTORICAS)
+    @pytest.mark.parametrize(
+        ("modalidad", "categoria"),
+        [(PS, "Primer Premio"), (LS, "Primer Premio"), (RV, "Premio Revancha")],
+    )
+    def test_seis_aciertos_en_extraccion(self, fecha, modalidad, categoria):
+        r = comparar(BASE, {modalidad: set(BASE)}, modalidades=[modalidad], fecha=fecha)
+        assert (r[modalidad].resultado_premio, r[modalidad].categoria) == (CON, categoria)
+
+    @pytest.mark.parametrize("fecha", FECHAS_HISTORICAS)
+    def test_siempre_sale_ganadora_de_seis(self, fecha):
+        premios = {SS: _premios({"GANADORA": {"ganadores": 5}}, aciertos=6)}
+        r = comparar(BASE, {SS: set(BASE)}, premios, modalidades=[SS], fecha=fecha)[SS]
+        assert (r.resultado_premio, r.categoria) == (CON, "SIEMPRE SALE (6 aciertos)")
+
+    @pytest.mark.parametrize("fecha", FECHAS_HISTORICAS)
+    def test_premio_extra_seis_en_el_conjunto(self, fecha):
+        premios = {PE: _premios({"GANADORA": {"ganadores": 2}}, aciertos=6)}
+        r = comparar(EJ3_JUGADA, EJ3_NUMEROS, premios, fecha=fecha)[PE]
+        assert r.elegibilidad is Elegibilidad.PARTICIPA
+        assert (r.resultado_premio, r.categoria) == (CON, "POZO EXTRA (6 aciertos)")
+
+    @pytest.mark.parametrize("fecha", FECHAS_HISTORICAS)
+    def test_ejemplo_de_referencia_igual_que_desde_la_vigencia(self, fecha):
         jugada, numeros = EJEMPLOS[1]
-        r = comparar(jugada, numeros, fecha=date(2024, 6, 17))
-        for modalidad in (PS, LS, RV, SS, PE):
-            assert r[modalidad].resultado_premio is PEND
-            assert r[modalidad].aciertos is not None
-        assert r[PS].aciertos == 6
+        assert comparar(jugada, numeros, fecha=fecha) == comparar(jugada, numeros)
 
-    def test_desde_la_vigencia_aplica_reglas(self):
-        jugada, numeros = EJEMPLOS[1]
-        r = comparar(jugada, numeros, fecha=date(2024, 6, 18))
-        assert r[PS].resultado_premio is CON
+
+# --- [006] R-06: código de la categoría alcanzada -----------------------------------------
+
+
+class TestCodigoCategoria:
+    """[006] R-06, data-model § 3: ``codigo_categoria`` solo con ``CON_PREMIO``; no cambia el
+    texto de la categoría."""
+
+    def test_codigo_por_modalidad(self):
+        r1 = comparar(*EJEMPLOS[1])
+        r2 = comparar(*EJEMPLOS[2])
+        r3 = comparar(*EJEMPLOS[3])
+        assert (r1[PS].codigo_categoria, r1[PS].categoria) == ("PRIMER", "Primer Premio")
+        assert (r1[LS].codigo_categoria, r1[LS].categoria) == ("SEGUNDO", "Segundo Premio")
+        assert (r2[PS].codigo_categoria, r2[PS].categoria) == ("TERCER", "Tercer Premio")
+        assert (r2[RV].codigo_categoria, r2[RV].categoria) == ("UNICO", "Premio Revancha")
+        assert (r3[PE].codigo_categoria, r3[PE].categoria) == (
+            "GANADORA",
+            "POZO EXTRA (6 aciertos)",
+        )
+        r_ss = _ss(5, categoria=5)
+        assert (r_ss.codigo_categoria, r_ss.categoria) == ("GANADORA", "SIEMPRE SALE (5 aciertos)")
+
+    def test_sin_codigo_si_no_hay_premio(self):
+        r1 = comparar(*EJEMPLOS[1])
+        assert r1[RV].resultado_premio is SIN and r1[RV].codigo_categoria is None
+        assert r1[PE].elegibilidad is Elegibilidad.EXCLUIDA and r1[PE].codigo_categoria is None
+        assert _ss(4, categoria=None).codigo_categoria is None  # pendiente de determinación
+        assert _ss(5, categoria=6).codigo_categoria is None
+        no_publicado = {PS: _num(BASE, EstadoBloque.BORRADOR)}
+        assert comparar(BASE, no_publicado, modalidades=[PS])[PS].codigo_categoria is None

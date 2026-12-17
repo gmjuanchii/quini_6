@@ -17,4 +17,5 @@ urlpatterns = [
     path("", include("resultados.urls_admin")),
     path("", include("extracciones.urls")),
     path("", include("cargas.urls")),  # [004]
+    path("", include("simulaciones.urls")),  # [006] R-08
 ]

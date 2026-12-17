@@ -30,19 +30,28 @@ export function Bolillas({
   numeros,
   rotulo,
   grande = false,
+  acertados,
 }: {
   numeros: number[];
   rotulo?: string;
   /** [005] AC-9.8: solo en "Últimos resultados". */
   grande?: boolean;
+  /** 16/12/2026: los de la combinación simulada, marcados como en la comparación de una jugada
+   * (`bolilla--acertada` y "(acertado)" para lectores). */
+  acertados?: readonly number[];
 }) {
   return (
     <ul className="numeros" aria-label={rotulo ?? msg("rot.numeros_bolillas")}>
-      {numeros.map((n) => (
-        <li key={n} className={grande ? "bolilla bolilla--grande" : "bolilla"}>
-          {dosDigitos(n)}
-        </li>
-      ))}
+      {numeros.map((n) => {
+        const acertado = acertados?.includes(n) ?? false;
+        const clase = grande ? "bolilla bolilla--grande" : "bolilla";
+        return (
+          <li key={n} className={acertado ? `${clase} bolilla--acertada` : clase}>
+            {dosDigitos(n)}
+            {acertado ? <span className="visualmente-oculto"> {msg("rot.acertado")}</span> : null}
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -221,7 +230,14 @@ function Ganadores({ n }: { n: number | null }) {
 /** `templates/resultados/_modalidad.html` ([005] T107, AC-6.5, RN-07): SeccionDetalle con los
  * números (o el conjunto de Premio Extra) y los premios en una tabla: categorías en filas, datos en
  * columnas (cifras a la derecha); a 360 px, una tarjeta por categoría. */
-export function SeccionModalidad({ m }: { m: Modalidad }) {
+export function SeccionModalidad({
+  m,
+  acertados,
+}: {
+  m: Modalidad;
+  /** 16/12/2026: la combinación simulada (detalle abierto desde la Simulación). */
+  acertados?: readonly number[];
+}) {
   const premiosPublicados =
     m.estado_premios.codigo === "PUBLICADO" || m.estado_premios.codigo === "EN_REVISION";
   const conPozo = m.categorias.some((c) => c.pozo_vacante_acumulado !== null);
@@ -239,7 +255,11 @@ export function SeccionModalidad({ m }: { m: Modalidad }) {
             <p className="m-0 text-sm text-muted-foreground">
               {msg("rot.conjunto_explicacion", { n: m.conjunto.length })}
             </p>
-            <Bolillas numeros={m.conjunto} rotulo={msg("rot.conjunto_premio_extra")} />
+            <Bolillas
+              numeros={m.conjunto}
+              rotulo={msg("rot.conjunto_premio_extra")}
+              acertados={acertados}
+            />
             <Marcas revision={m.revision_numeros} corregido={m.corregido_numeros} />
           </>
         ) : (
@@ -247,7 +267,11 @@ export function SeccionModalidad({ m }: { m: Modalidad }) {
         )
       ) : m.numeros ? (
         <>
-          <Bolillas numeros={m.numeros} rotulo={msg("rot.numeros_ganadores")} />
+          <Bolillas
+            numeros={m.numeros}
+            rotulo={msg("rot.numeros_ganadores")}
+            acertados={acertados}
+          />
           <Marcas revision={m.revision_numeros} corregido={m.corregido_numeros} />
           {m.fuente_numeros ? (
             <p className="m-0 text-sm text-muted-foreground">

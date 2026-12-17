@@ -79,6 +79,7 @@ INSTALLED_APPS = [
     "estadisticas",
     "extracciones",
     "cargas",  # [004] R-01
+    "simulaciones",  # [006] R-07
 ]
 
 MIDDLEWARE = [

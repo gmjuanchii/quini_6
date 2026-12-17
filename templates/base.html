@@ -6,6 +6,7 @@
   {% if tema_actual == "dispositivo" %}<meta name="theme-color" media="(prefers-color-scheme: light)" content="{{ color_tema.claro }}" data-color-tema>
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="{{ color_tema.oscuro }}" data-color-tema>{% else %}<meta name="theme-color" content="{% if tema_actual == "oscuro" %}{{ color_tema.oscuro }}{% else %}{{ color_tema.claro }}{% endif %}" data-color-tema>{% endif %}
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% block meta %}{% endblock %}
   <title>{% block titulo %}Resultados del Quini 6{% endblock %} · QUINI_6</title>
   <link rel="icon" href="{% static 'marca/favicon.svg' %}" type="image/svg+xml">
   {# [005] T168: solo el archivo de la fuente (uno para todos los pesos), nunca next/font. #}
@@ -35,6 +36,8 @@
           {% with clase_enlace="flex min-h-control min-w-control items-center rounded-full border border-transparent px-3 font-medium whitespace-nowrap text-foreground no-underline transition-colors hover:bg-muted active:bg-border aria-[current=page]:border-border-input aria-[current=page]:bg-muted" %}
           <li><a href="/resultados/" class="{{ clase_enlace }}"{% if seccion_activa == "resultados" %} aria-current="page"{% endif %}>{% msg "nav.resultados" %}</a></li>
           <li><a href="/estadisticas/" class="{{ clase_enlace }}"{% if seccion_activa == "estadisticas" %} aria-current="page"{% endif %}>{% msg "nav.estadisticas" %}</a></li>
+          {# [006] R-08, T023 (ui/patrones.md § 4.2): "Simulación" para todos los perfiles, antes de "Mis jugadas". #}
+          <li><a href="/simulacion/" class="{{ clase_enlace }}"{% if seccion_activa == "simulacion" %} aria-current="page"{% endif %}>{% msg "nav.simulacion" %}</a></li>
           {% if user.is_authenticated %}
             <li><a href="/mis-jugadas/" class="{{ clase_enlace }}"{% if seccion_activa == "jugadas" %} aria-current="page"{% endif %}>{% msg "nav.mis_jugadas" %}</a></li>
             {% if user.es_administrador %}<li><a href="/administracion/" class="{{ clase_enlace }}"{% if seccion_activa == "administracion" %} aria-current="page"{% endif %}>{% msg "nav.administracion" %}</a></li>{% endif %}

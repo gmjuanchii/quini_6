@@ -16,6 +16,7 @@ CATALOGO_002 = RAIZ / "specs" / "002-extraccion-historica-csv" / "contracts" / "
 CATALOGO_003 = RAIZ / "specs" / "003-modernizacion-ui-ux" / "contracts" / "mensajes.md"
 CATALOGO_004 = RAIZ / "specs" / "004-administracion-carga-csv" / "contracts" / "mensajes.md"
 CATALOGO_005 = RAIZ / "specs" / "005-sistema-diseno-patrones" / "contracts" / "mensajes.md"
+CATALOGO_006 = RAIZ / "specs" / "006-simulacion-historico" / "contracts" / "mensajes.md"
 
 _MARCA = re.compile(r"\s*[✓†‡].*$")
 _CLAVE = re.compile(r"^`([a-z0-9_]+(?:\.[a-z0-9_]+)+)`")
@@ -126,6 +127,23 @@ def retiradas_005(numeros) -> set[str]:
     }
 
 
+#: [006] T009: las secciones con tablas del catálogo 006 (§§ 1 a 5).
+SECCIONES_006 = range(1, 6)
+
+REUTILIZADA = "="
+"""Prefijo del texto de una fila del catálogo [006] cuya clave ya existe y no cambia."""
+
+
+def secciones_006() -> dict[str, str]:
+    """Textos nuevos del catálogo [006]: sin las claves que se reutilizan (``REUTILIZADA``)."""
+    return {
+        clave: texto
+        for numero in SECCIONES_006
+        for clave, texto in leer_seccion(CATALOGO_006, numero).items()
+        if not texto.startswith(REUTILIZADA)
+    }
+
+
 def normalizar(texto: str) -> str:
     """[005] T134: el catálogo usa espacios sin corte (U+00A0) en "N.º 3319", "5 MB" y "Página 2 de
     6"; los contratos se escriben con espacios comunes, así que se comparan sin esa diferencia."""
@@ -137,8 +155,8 @@ SECCIONES_005 = range(2, 17)
 
 
 def catalogo_esperado() -> dict[str, str]:
-    """Catálogo vigente: [001] y [002], con lo que [003], [004] y [005] reescriben, agregan o
-    retiran encima, en ese orden."""
+    """Catálogo vigente: [001] y [002], con lo que [003], [004], [005] y [006] reescriben, agregan
+    o retiran encima, en ese orden."""
     esperado: dict[str, str] = {}
     esperado.update(leer_tabla(CATALOGO_001))
     esperado.update(leer_tabla(CATALOGO_002))
@@ -147,4 +165,5 @@ def catalogo_esperado() -> dict[str, str]:
     esperado.update(secciones_005(SECCIONES_005))
     for clave in retiradas_005(SECCIONES_005):
         esperado.pop(clave, None)
+    esperado.update(secciones_006())
     return esperado

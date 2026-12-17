@@ -1,7 +1,8 @@
 # Sistema visual — páginas públicas de consulta (prototipo/interface-design)
 
 Alcance: Resultados (`/resultados/`, 04/12/2026), Estadísticas (`/estadisticas/`, 08/12/2026), Ingresar
-(`/ingresar/`, 09/12/2026) y Crear cuenta (`/registrarse/`, 09/12/2026). El resto
+(`/ingresar/`, 09/12/2026), Crear cuenta (`/registrarse/`, 09/12/2026) y Simulación (`/simulacion/`,
+15/12/2026). El resto
 del sitio sigue con los tokens base de `ui/tokens.css`. Precedencia del proyecto: constitución >
 CLAUDE.md > specs > `ui/patrones.md` (§ 5.1 y § 5.2 describen estas pantallas) > este archivo.
 
@@ -145,6 +146,28 @@ Contraste medido (mínimo 6,33:1): birome/resaltador 6,33 · rótulo muted/hoja 
 - **Coincidencia** (`.coincidencia`): el mismo casillero con tilde, vacío (sin alto) hasta coincidir.
 - **Movimiento**: 160 ms `cubic-bezier(0.23, 1, 0.32, 1)` en color, sombra y `transform`; nada con
   `prefers-reduced-motion`.
+
+## Simulación: la boleta marcada (15/12/2026, `ui/simulacion.css`)
+
+- **Activación**: contenedor `.pagina-simulacion` (la raíz toma la paleta con `:has()`); Archivo
+  precargada; ancho máximo 64 rem. Clases `.sim-*`; el marcado sigue los componentes comunes
+  (`encabezado-pagina`, `seccion-detalle`, `lista-datos`, `apilable`) y solo los viste.
+- **Firma**: los 6 campos son **casilleros** de 3,5 × 3,25 rem (3 rem de alto en teléfono), en una
+  fila también a 360 px, cifra 1,5 rem / 700 / 90 % en `--birome`, borde 1,5 px `--q-border-input`.
+  Al escribir, el casillero se pinta con `--resaltador` / `--sobre-resaltador`
+  (`:not(:placeholder-shown)`, con `placeholder=" "`; 160 ms, nada con `prefers-reduced-motion`).
+  Con error manda el rojo (borde 2 px, sin resaltador). Rótulos "Número k" solo para lectores.
+- **Boleta**: hoja con relleno 1,5 rem (1,25/1 en teléfono); combinación y período lado a lado
+  desde 50 rem de hoja (`@container`), con filete vertical; fechas en dos columnas desde 34 rem;
+  "Simular" al pie tras un filete, a la derecha (a todo el ancho en teléfono).
+- **Resumen**: hoja; la combinación en bolillas-casillero resaltadas (2,75 rem; 2,5 rem en la fila
+  ancha) y, debajo, período · sorteos · premios; desde 56 rem de hoja, todo en una fila con filete
+  tras la combinación. La cifra que manda es **Premios** (2,25 rem / 750 / 88 % `--birome`); sorteos
+  1,375 rem / 700; las modalidades como fichas `--q-muted` de 0,8125 rem / 600.
+- **Premios**: hoja con la planilla (margen −0,75 rem para alinear el texto con el rótulo); en
+  teléfono la sección deja de ser hoja y cada premio es una tarjeta-hoja sin borde. Aciertos: tira
+  decorativa de 6 casilleros de 0,625 rem (k con `--resaltador`, el resto vacío con borde interior
+  1,5 px) junto al texto "k aciertos".
 
 ## Tintas de modalidad (única excepción a "un solo color con significado")
 

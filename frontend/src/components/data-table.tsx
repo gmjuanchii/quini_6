@@ -45,12 +45,15 @@ export function DataTable({
   filas,
   clasesCelda = {},
   columnaAcciones,
+  sinTraducir = [],
   className,
 }: {
   titulo: string;
   encabezados: Encabezado[];
   filas: Fila[];
   clasesCelda?: ClasesCelda;
+  /** [006] T024: columnas con nombres propios (modalidades): sus celdas llevan `translate="no"`. */
+  sinTraducir?: string[];
   /** Rótulo oculto de la última columna (menú ⋮), si la hay. */
   columnaAcciones?: string;
   className?: string;
@@ -99,6 +102,7 @@ export function DataTable({
                   key={id}
                   data-rotulo={rotulo}
                   data-tipo={tipoDe(e, id)}
+                  translate={sinTraducir.includes(id) ? "no" : undefined}
                   className={cn(columna({ tipo: tipoDe(e, id) }), clasesCelda[id])}
                 >
                   {fila.celdas[id]}

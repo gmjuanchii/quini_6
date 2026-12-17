@@ -1,14 +1,16 @@
 {% load formato_ar ui %}{% comment %}
 La hoja de un sorteo: una banda por modalidad con sus números y sus premios, y la fuente al pie.
-Parámetros: vista (VistaConcurso) y boleta (True: "Mis 6 números", que solo pinta en el navegador: no
-guarda nada ni calcula aciertos o premios; requiere scripts y sin ellos no se muestra).
+Parámetros: vista (VistaConcurso), boleta (True: "Mis 6 números", que solo pinta en el navegador: no
+guarda nada ni calcula aciertos o premios; requiere scripts y sin ellos no se muestra) y simulados
+(16/12/2026, detalle abierto desde la Simulación: la boleta con esos números ya escritos y pintados
+desde el servidor, visible también sin scripts; los títulos de modalidad siguen siendo h2).
 {% endcomment %}<div class="hoja">
-  {% if boleta %}
-  <form class="banda boleta" id="boleta" data-msg-ayuda="{% msg 'res.mis_numeros_ayuda' %}" data-msg-rango="{% msg 'jugada.fuera_de_rango' %}" data-msg-repetido="{% msg 'res.repetido' nn='{nn}' %}">
+  {% if boleta or simulados %}
+  <form class="banda boleta{% if simulados %} con-numeros{% endif %}" id="boleta"{% if simulados %} data-simulada{% endif %} data-msg-ayuda="{% msg 'res.mis_numeros_ayuda' %}" data-msg-rango="{% msg 'jugada.fuera_de_rango' %}" data-msg-repetido="{% msg 'res.repetido' nn='{nn}' %}">
     <fieldset><legend>{% msg "res.mis_numeros" %}</legend>
-      <div class="tira">{% for n in "123456" %}<input type="text" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="{% msg 'res.mi_numero' posicion=n %}" aria-describedby="ayuda-boleta">{% endfor %}</div>
+      <div class="tira">{% for n in "123456" %}<input type="text" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="{% msg 'res.mi_numero' posicion=n %}" aria-describedby="ayuda-boleta"{% if simulados %}{% with v=simulados|slice:n|last %} value="{{ v }}" class="sale"{% endwith %}{% endif %}>{% endfor %}</div>
     </fieldset>
-    <div class="boleta__ayuda"><p id="ayuda-boleta" role="status">{% msg "res.mis_numeros_ayuda" %}</p><button type="reset" data-variante="secundario" class="boleta__borrar" hidden>{% msg "res.borrar" %}</button></div>
+    <div class="boleta__ayuda"><p id="ayuda-boleta" role="status">{% if not simulados %}{% msg "res.mis_numeros_ayuda" %}{% endif %}</p><button type="reset" data-variante="secundario" class="boleta__borrar" hidden>{% msg "res.borrar" %}</button></div>
   </form>
   {% endif %}
   <div class="banda rotulos" aria-hidden="true"><span></span><table class="premios">{% include "resultados/_premios_encabezado.html" %}</table></div>
@@ -17,7 +19,7 @@ guarda nada ni calcula aciertos o premios; requiere scripts y sin ellos no se mu
     <div>
       <h{% if boleta %}3{% else %}2{% endif %} class="jugada__nombre" id="titulo-{{ m.modalidad.slug }}" translate="no">{{ m.nombre }}</h{% if boleta %}3{% else %}2{% endif %}>
       {% if m.numeros or m.conjunto %}
-        <ul class="tira{% if m.conjunto %} tira--extra{% endif %}" aria-label="{% msg 'rot.numeros_ganadores' %}">{% for n in m.numeros|default:m.conjunto %}<li data-n="{{ n|dos_digitos }}">{{ n|dos_digitos }}</li>{% endfor %}</ul>
+        <ul class="tira{% if m.conjunto %} tira--extra{% endif %}" aria-label="{% msg 'rot.numeros_ganadores' %}">{% for n in m.numeros|default:m.conjunto %}<li data-n="{{ n|dos_digitos }}"{% if n|dos_digitos in simulados %} class="sale"{% endif %}>{{ n|dos_digitos }}</li>{% endfor %}</ul>
       {% else %}
         <p class="pendiente">{% include "ui/_insignia.html" with i=m.texto_estado_numeros|insignia:"estado--neutral" only %}</p>
       {% endif %}

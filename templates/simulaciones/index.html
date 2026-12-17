@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% load formato_ar static ui %}
+{% comment %}
+Simulación ([006] HU-01, T022; ui/patrones.md § 5.6, aprobado el 13/12/2026): PageHeader sin ruta
+con la bajada → la leyenda como Callout (siempre) → el formulario GET con la rejilla de 6 y "Simular",
+el único principal → con una consulta válida, "Resumen" (ListaDatos) y "Premios" (DataTable o
+EmptyState sin acción). [006] T033 (US2): la línea de pendientes al pie del Resumen y la
+insignia "Información en revisión" (estado "En revisión" de § 4.5) debajo de la categoría.
+Rediseño (interface-design, 15/12/2026; ui/simulacion.css, .interface-design/system.md § Simulación):
+paleta "papel, birome y resaltador" (la raíz la toma con :has(.pagina-simulacion)), la boleta con
+los 6 casilleros que se pintan con el resaltador al escribir (solo CSS), el resumen con las cifras
+que mandan y los aciertos de cada premio como 6 casilleros (decorativos). Mismo marcado, rol y nombre accesible que
+frontend/src/app/simulacion/page.tsx y sus _componentes.
+
+[006] T038 (US3): el resumen de errores arriba (role="alert", sim.errores_resumen y un enlace por
+campo), aria-invalid y aria-describedby en cada campo con error y las líneas "Número 5: …"
+(sim.error_campo) debajo de la rejilla; los errores de fecha, junto a su campo. [006] T043 (US4):
+el fieldset "Período (opcional)" después de "Combinación". [006] T047 (US5): BarraResultados
+("Premios 1 a 20 de 47", sin filtros) antes de la tabla y la Pagination común después, con enlaces
+que conservan la consulta normalizada ("parametros") y llevan a #premios (AC-5.1, AC-5.5, R-08); con
+una consulta en la dirección (válida o con errores), noindex (R-08).
+16/12/2026 (a pedido del responsable; ui/patrones.md § 5.6): "Simular otra combinación" con una
+consulta, y static/js/simulacion.js (foco inicial con la página vacía y avance entre casilleros).
+{% endcomment %}
+{% block titulo %}{% msg "sim.titulo" %}{% endblock %}
+{% block meta %}{% if hay_consulta %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
+{% block precarga %}<link rel="preload" href="{% static 'fuentes/archivo-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
+  {% endblock %}
+{% block contenido %}
+<div class="pagina-simulacion" data-simulacion>
+{% encabezado_pagina "sim.titulo" con_ruta=False %}
+<p class="sim-bajada">{% msg "sim.bajada" %}</p>
+{% msg "sim.leyenda" as t_leyenda %}{% include "ui/_aviso.html" with variante="info" texto=t_leyenda extra="sim-leyenda" only %}
+
+<form method="get" action="/simulacion/" class="sim-boleta" novalidate data-trabajando data-formulario-simulacion{% if not hay_consulta %} data-foco-inicial{% endif %}>
+  {# [006] T038, AC-3.7: resumen arriba con un enlace por campo con error, en el orden del formulario. #}
+  {% if errores %}{% msg "sim.errores_resumen" as t_errores %}{% componente "ui/_aviso.html" variante="danger" texto=t_errores rol="alert" %}<ul class="mb-0 pl-5" data-resumen-errores>{% for e in errores %}<li><a class="inline-flex min-h-6 items-center" href="#sim-{{ e.nombre }}">{{ e.linea }}</a></li>{% endfor %}</ul>{% endcomponente %}{% endif %}
+  <div class="sim-boleta__campos">
+  <fieldset class="campo sim-combinacion" aria-describedby="sim-combinacion-ayuda">
+    <legend>{% msg "sim.combinacion" %}</legend>
+    <p class="ayuda" id="sim-combinacion-ayuda">{% msg "sim.ayuda_combinacion" %}</p>
+    <div class="sim-casilleros">
+      {% for c in campos_numeros %}
+        <div class="campo{% if c.error %} campo--error{% endif %}" data-campo="{{ c.nombre }}"><label for="sim-{{ c.nombre }}">{{ c.rotulo }}</label><input type="text" inputmode="numeric" maxlength="2" autocomplete="off" class="cifras" id="sim-{{ c.nombre }}" name="{{ c.nombre }}" value="{{ c.valor }}" placeholder=" "{% if c.error %} aria-invalid="true" aria-describedby="sim-{{ c.nombre }}_error"{% endif %}></div>
+      {% endfor %}
+    </div>
+    {# [006] T038, ui/patrones.md § 5.6: los mensajes debajo de la rejilla, una línea por campo (sim.error_campo). Los errores llegan en el orden del formulario: si el primero no es de una fecha, hay alguno de la combinación. #}
+    {% if errores and errores.0.nombre != "desde" and errores.0.nombre != "hasta" %}<ul class="m-0 flex list-none flex-col gap-1 p-0" data-errores-combinacion>{% for c in campos_numeros %}{% if c.error %}<li class="error flex items-start gap-1.5 text-sm" id="sim-{{ c.nombre }}_error">{% icono "circle-x" clase="mt-0.5 size-4 shrink-0" %}<span>{{ c.linea }}</span></li>{% endif %}{% endfor %}</ul>{% endif %}
+  </fieldset>
+  {# [006] T043, ui/patrones.md § 5.6: siempre desplegado; <input type="date"> del navegador, sin showPicker() (D-27). #}
+  <fieldset class="campo sim-periodo" aria-describedby="sim-periodo-ayuda">
+    <legend>{% msg "sim.periodo" %}</legend>
+    <p class="ayuda" id="sim-periodo-ayuda">{% msg "sim.ayuda_periodo" %}</p>
+    <div class="sim-periodo__campos">
+      {% include "simulaciones/_campo_fecha.html" with f=campo_desde only %}
+      {% include "simulaciones/_campo_fecha.html" with f=campo_hasta only %}
+    </div>
+  </fieldset>
+  </div>
+  <div class="sim-boleta__accion">
+    {# 16/12/2026, a pedido del responsable: con una consulta en la dirección, "Simular otra combinación" (secundario, antes de la acción) vuelve a /simulacion/ vacía. #}
+    {% if hay_consulta %}{% msg "sim.otra_combinacion" as t_otra %}{% include "ui/_boton.html" with texto=t_otra href="/simulacion/" variante="secundario" extra="w-full md:w-auto" only %}{% endif %}
+    {% msg "sim.simular" as t_simular %}{% msg "sim.simulando" as t_simulando %}{% include "ui/_boton.html" with texto=t_simular texto_trabajando=t_simulando variante="principal" extra="w-full md:w-auto" only %}
+  </div>
+</form>
+
+{% if simulacion %}
+<section class="seccion-detalle sim-hoja sim-resumen" aria-labelledby="resumen" data-seccion>
+  <h2 id="resumen" class="sim-rotulo">{% msg "sim.resumen" %}</h2>
+  <dl class="lista-datos" data-lista-datos>
+    <div class="lista-datos__par"><dt>{% msg "sim.dato_combinacion" %}</dt><dd><span class="visualmente-oculto">{{ combinacion_texto }}</span><ul class="numeros m-0" aria-hidden="true">{% for n in combinacion %}<li class="bolilla">{{ n }}</li>{% endfor %}</ul></dd></div>
+    {% if periodo_texto %}<div class="lista-datos__par"><dt>{% msg "sim.dato_periodo" %}</dt><dd>{{ periodo_texto }}</dd></div>{% endif %}
+    <div class="lista-datos__par"><dt>{% msg "sim.dato_sorteos" %}</dt><dd><span class="cifras">{{ simulacion.sorteos_considerados|cantidad_ar|default:"0" }}</span></dd></div>
+    <div class="lista-datos__par"><dt>{% msg "sim.dato_premios" %}</dt><dd><span class="cifras">{{ simulacion.total_premios|cantidad_ar|default:"0" }}</span>{% if premios_por_modalidad %} <ul class="sim-modalidades" data-premios-modalidad>{% for m in premios_por_modalidad %}<li translate="no">{{ m.texto }}</li>{% endfor %}</ul>{% endif %}</dd></div>
+  </dl>
+  {# [006] RN-13, AC-2.12 (T033): al pie del resumen, solo con pendientes; texto común, sin insignia ni color de alerta. #}
+  {% if simulacion.pendientes_determinacion %}<p class="sim-nota" data-pendientes-determinacion>{% msg_cantidad "sim.pendientes" simulacion.pendientes_determinacion n=simulacion.pendientes_determinacion|cantidad_ar %}</p>{% endif %}
+</section>
+
+<section class="seccion-detalle sim-hoja sim-premios" aria-labelledby="premios" data-seccion>
+  <h2 id="premios" tabindex="-1" class="sim-rotulo scroll-mt-4">{% msg "sim.titulo_premios" %}</h2>
+  {% if mensaje_vacio %}
+    {% include "ui/_estado_vacio.html" with variante="sin_resultados" icono="circle-dashed" titulo=mensaje_vacio nivel=3 only %}
+  {% else %}
+  {% msg_cantidad "sim.barra_premios" pagina.total desde=pagina.desde hasta=pagina.hasta total=pagina.total as t_rango %}{% include "ui/_barra_resultados.html" with rango=t_rango only %}
+  {% msg "sim.col_sorteo" as c_sorteo %}{% msg "sim.col_fecha" as c_fecha %}{% msg "sim.col_modalidad" as c_modalidad %}{% msg "sim.col_aciertos" as c_aciertos %}{% msg "sim.col_categoria" as c_categoria %}{% msg "sim.col_importe" as c_importe %}
+  <div class="premios-simulados sim-planilla">
+  <table class="apilable">
+    <caption class="visualmente-oculto">{% msg "sim.titulo_premios" %}</caption>
+    <thead><tr>
+      <th scope="col" class="{% clases 'columna' 'numero' extra='font-medium' %}">{{ c_sorteo }}</th>
+      <th scope="col" class="{% clases 'columna' 'fecha' extra='font-medium' %}">{{ c_fecha }}</th>
+      <th scope="col" class="{% clases 'columna' 'texto' extra='font-medium' %}">{{ c_modalidad }}</th>
+      <th scope="col" class="{% clases 'columna' 'cifra' extra='font-medium' %}">{{ c_aciertos }}</th>
+      <th scope="col" class="{% clases 'columna' 'texto' extra='font-medium' %}">{{ c_categoria }}</th>
+      <th scope="col" class="{% clases 'columna' 'cifra' extra='font-medium' %}">{{ c_importe }}</th>
+    </tr></thead>
+    <tbody>
+      {% for p in pagina.elementos %}
+        <tr>
+          <td data-rotulo="{{ c_sorteo }}" data-tipo="numero" class="{% clases 'columna' 'numero' extra='font-semibold' %}"><a href="/resultados/{{ p.concurso }}/?{{ volver_detalle }}">{% msg "rot.numero_sorteo" numero=p.concurso %}</a></td>
+          <td data-rotulo="{{ c_fecha }}" data-tipo="fecha" class="{% clases 'columna' 'fecha' %}">{{ p.fecha|fecha_ar }}</td>
+          <td data-rotulo="{{ c_modalidad }}" data-tipo="texto" class="{% clases 'columna' 'texto' %}" translate="no">{{ p.modalidad.nombre }}</td>
+          <td data-rotulo="{{ c_aciertos }}" data-tipo="cifra" class="{% clases 'columna' 'cifra' %}"><span class="sim-aciertos"><span class="sim-aciertos__tira" aria-hidden="true">{% for k in "123456" %}<span{% if forloop.counter <= p.aciertos %} data-acierto{% endif %}></span>{% endfor %}</span><span>{% msg_cantidad "rot.n_aciertos" p.aciertos %}</span></span></td>
+          <td data-rotulo="{{ c_categoria }}" data-tipo="texto" class="{% clases 'columna' 'texto' %}">{% if p.en_revision %}<span class="flex flex-col gap-1 max-md:items-end"><span>{{ p.categoria }}</span> {% msg "rot.en_revision" as t_revision %}<span>{% include "ui/_insignia.html" with i=t_revision|insignia:"estado--warning" only %}</span></span>{% else %}{{ p.categoria }}{% endif %}</td>
+          <td data-rotulo="{{ c_importe }}" data-tipo="cifra" class="{% clases 'columna' 'cifra' %}">{% if p.importe_pendiente %}<span class="block text-left whitespace-normal" data-importe-pendiente>{% msg "rot.premios_pendientes" %}</span>{% else %}{{ p.importe|pesos }}{% endif %}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% include "ui/_paginacion.html" with pagina=pagina parametros=parametros ancla="premios" only %}
+  {% endif %}
+</section>
+{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}<script defer src="{% static 'js/simulacion.js' %}"></script>{% endblock %}

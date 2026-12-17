@@ -281,7 +281,15 @@
     color: var(--q-danger-text);
     font-weight: 500;
   }
-  .campo--error :is(input, select, textarea) {
+  /* [006] T040: con (input, select, textarea), esta regla (0,1,1) no le ganaba a
+     `.campo :is(input[type="text"], …, select, textarea)` de arriba (0,2,1: :is toma la
+     especificidad de su argumento más específico), así que los controles que esa regla alcanza
+     quedaban con el borde de 1 px. input[type] la iguala y, por ir después, gana.
+     Pendiente fuera de [006] (defecto previo): los controles con clases de borde de Tailwind
+     (utilities, que ganan a esta capa) siguen sin el borde de error: templates/ui/_filtros.html
+     (líneas 26 y 30), frontend/src/components/filtros.tsx (línea 39) y
+     templates/resultados/admin/eliminar.html (línea 19). */
+  .campo--error :is(input[type], input, select, textarea) {
     border-width: 2px;
     border-color: var(--q-danger-text);
   }
@@ -600,6 +608,45 @@
       color: var(--q-muted-foreground);
       font-size: 0.75rem;
       font-weight: 600;
+    }
+  }
+
+  /*
+   * [006] ui/patrones.md § 5.6 (T022): a 360 px, cada premio simulado es una tarjeta compacta con
+   * "N.º ‹n› · ‹fecha›" como título (el enlace al sorteo y la fecha en una línea, sin rótulos) y los
+   * demás datos con rótulo y valor en la misma línea, también los de texto (modalidad, categoría).
+   * Solo cambia la presentación: el texto de cada celda es el mismo (Django y Next.js).
+   */
+  @media (max-width: 767.98px) {
+    .premios-simulados > table.apilable > tbody > tr {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+    }
+    .premios-simulados > table.apilable > tbody > tr > td:nth-child(-n + 2) {
+      width: auto;
+      font-weight: 600;
+    }
+    .premios-simulados > table.apilable > tbody > tr > td:nth-child(-n + 2)::before {
+      content: none;
+    }
+    .premios-simulados > table.apilable > tbody > tr > td:nth-child(2) {
+      display: block;
+      margin-left: -1rem;
+    }
+    .premios-simulados > table.apilable > tbody > tr > td:nth-child(2)::before {
+      content: "·" / "";
+      display: inline;
+      margin-right: 0.375rem;
+      color: var(--q-muted-foreground);
+      font-size: inherit;
+    }
+    .premios-simulados > table.apilable > tbody > tr > td[data-tipo="texto"][data-rotulo] {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0 0.75rem;
     }
   }
 
