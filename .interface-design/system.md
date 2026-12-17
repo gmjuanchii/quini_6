@@ -186,8 +186,8 @@ lado; REVANCHA (cortado 7-4) y POZO EXTRA (punteado 2-4) no dependen solo del co
 
 - Estadísticas: título + aviso compacto → franja "Período" → premios del período y evolución (dos
   hojas a todo el ancho) → mesa: hoja (resumen, ficha, gráfico) y
-  planilla. Desde 72 rem: `minmax(0,1fr) 22rem` y la hoja `sticky` (`top: 1rem`) solo si la ventana
-  mide al menos 44 rem de alto.
+  planilla. Desde 72 rem: `minmax(0,1fr) 22rem` y la hoja `sticky` (`top`: encabezado fijo + 1rem) solo si la
+  ventana mide al menos 48 rem de alto.
 - Resultados: dos zonas (hoja del último sorteo | anteriores, `min(19rem, 36%)`); por debajo de 72 rem,
   una sola zona por vez con un selector sin scripts.
 

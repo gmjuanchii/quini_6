@@ -42,7 +42,9 @@ test("AC-9.5: encabezado global sobre el fondo, con borde y un solo indicador", 
   const encabezado = page.locator("header.encabezado-q");
   expect(await estilo(encabezado, "background-color")).toBe(await fondoDePagina(page));
   expect(await estilo(encabezado, "border-bottom-width")).toBe("1px");
-  expect(await estilo(encabezado, "position")).not.toBe("fixed");
+  // ui/patrones.md § 4.2 (17/12/2026): con scripts queda fijo arriba al desplazar; sin scripts, no.
+  const conScripts = /\bjs\b/.test((await page.locator("html").getAttribute("class")) ?? "");
+  expect(await estilo(encabezado, "position")).toBe(conScripts ? "sticky" : "static");
   const actual = page.locator('header [aria-current="page"]');
   await expect(actual).toHaveCount(1);
   expect(await estilo(actual, "text-decoration-line")).toBe("none");

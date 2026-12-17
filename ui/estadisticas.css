@@ -830,11 +830,12 @@
   }
   /* Fija solo si entra entera en la ventana: si no, su pie quedaría tapado hasta el final de la tabla.
      Solo la hoja de frecuencias, junto a la planilla: el resumen y la evolución también son
-     .est-hoja y, fijos, se quedaban arriba mientras la página seguía. */
-  @media (min-width: 72rem) and (min-height: 44rem) {
+     .est-hoja y, fijos, se quedaban arriba mientras la página seguía. Va debajo de la barra fija
+     (ui/dominio.css), así que la ventana necesita 4 rem más (44 + 4). */
+  @media (min-width: 72rem) and (min-height: 48rem) {
     .est-mesa > .est-hoja {
       position: sticky;
-      top: 1rem;
+      top: calc(var(--encabezado-fijo) + 1rem);
     }
   }
 
