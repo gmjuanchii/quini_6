@@ -42,7 +42,7 @@ export function NavegacionMovil({
   return (
     <div
       ref={raiz}
-      className="contenedor relative flex min-h-16 flex-wrap items-center gap-x-6 gap-y-2 py-2"
+      className="contenedor-encabezado relative flex min-h-16 flex-wrap items-center gap-x-6 gap-y-2 py-2"
       onKeyDown={(e) => {
         if (e.key === "Escape" && abierto) {
           setAbierto(false);

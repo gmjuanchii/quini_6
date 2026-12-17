@@ -28,7 +28,7 @@
   secciones, la cuenta, el tema y la ayuda; desde 1024 px, solo el panel de tema y ayuda. En el teléfono,
   "order" lleva las secciones y el panel debajo del botón.{% endcomment %}
   <header class="encabezado-q border-b border-border bg-background">
-    <div class="contenedor relative flex min-h-16 flex-wrap items-center gap-x-6 gap-y-2 py-2" x-data="navegacion" @keydown.escape="cerrar(true)" @click.outside="cerrar(false)">
+    <div class="contenedor-encabezado relative flex min-h-16 flex-wrap items-center gap-x-6 gap-y-2 py-2" x-data="navegacion" @keydown.escape="cerrar(true)" @click.outside="cerrar(false)">
       {# [005] AC-1.9, FR-007: el nombre del enlace es el texto visible ("QUINI_6"); el isotipo "Q6" queda oculto para los lectores y la marca no se traduce. #}
       <a href="/" translate="no" class="flex min-h-control items-center rounded-control text-primary no-underline">{% msg "nav.logotipo" as t_logotipo %}{% marca "logotipo" clase="h-8 w-auto" nombre_accesible=t_logotipo %}</a>
       <nav id="nav-principal" aria-label="{% msg 'nav.principal' %}" class="nav-q order-1 w-full lg:order-none lg:flex lg:w-auto lg:flex-1 lg:flex-wrap lg:items-center lg:gap-6" :class="{ 'abierta': abierto }">
