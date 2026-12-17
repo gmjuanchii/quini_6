@@ -80,6 +80,21 @@
     margin-inline: auto;
     padding-inline: 1rem;
   }
+  /* ui/patrones.md § 4.2 (aprobado el 17/12/2026): la barra usa todo el ancho; el contenido, 72 rem. */
+  .contenedor-encabezado {
+    width: 100%;
+    padding-inline: 1rem;
+  }
+  @media (min-width: 48rem) {
+    .contenedor-encabezado {
+      padding-inline: 1.5rem;
+    }
+  }
+  @media (min-width: 80rem) {
+    .contenedor-encabezado {
+      padding-inline: 2rem;
+    }
+  }
   .principal {
     flex: 1 0 auto; /* [005] AC-2.4: el pie queda al final de la ventana */
     min-height: 60vh;
