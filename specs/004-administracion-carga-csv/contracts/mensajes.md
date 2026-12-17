@@ -123,8 +123,8 @@ Todos los textos entran al catálogo único `dominio/mensajes.py` ([003] R-13) y
 | `carga.numeros_no_disponibles` | Números no disponibles: no se cargan | Spec RN-03 |
 | `carga.numeros_sin_determinar` | Números sin determinar: no se cargan | Spec RN-03 |
 | `carga.numeros_distintos` | Los números de {modalidad} no son iguales en todas sus filas: no se cargan | ‡ |
-| `carga.pozo_extra_distinto` | Los números de Premio Extra del archivo no coinciden con los de Primer Sorteo, La Segunda y Revancha | ‡ |
-| `admin.premio_extra_requiere` | Premio Extra requiere Primer Sorteo, La Segunda y Revancha | Existente ([001] RN-13) |
+| `carga.pozo_extra_distinto` | Los números de POZO EXTRA del archivo no coinciden con los de TRADICIONAL, LA SEGUNDA y REVANCHA | ‡ |
+| `admin.premio_extra_requiere` | POZO EXTRA requiere TRADICIONAL, LA SEGUNDA y REVANCHA | Existente ([001] RN-13) |
 | `carga.categoria_n_aciertos` | {categoria}: no tiene lugar en las categorías de premios y no se carga | ‡ |
 | `carga.aciertos_distintos` | {categoria} de {modalidad}: el archivo informa {valor} aciertos | ‡ |
 | `carga.estado_pozo_incoherente` | {categoria} de {modalidad}: el estado del pozo ({estado}) no coincide con la cantidad de ganadores | ‡ |
@@ -330,3 +330,5 @@ Textos aprobados por el responsable el 26/11/2026 (P-06; incluidos los cuatro de
 | `eliminar.hecho` | Se eliminó el sorteo N.º {numero}. | Spec AC-9.4 |
 | `eliminar.en_uso` | El sorteo se está usando en una carga o en una publicación en curso. Inténtelo cuando termine. | Spec AC-9.7 |
 | `eliminar.no_existe` | El sorteo ya no existe. | Spec AC-9.9 |
+
+**Enmienda del 13/12/2026** (aprobada por el responsable): los textos de `carga.pozo_extra_distinto` y `admin.premio_extra_requiere` se alinearon con el catálogo vigente (`dominio/mensajes.py`) tras el renombre de modalidades del commit 9437b16 ("nueva pantalla de Resultados", 05/12/2026), que pasó los nombres de las modalidades a mayúsculas (TRADICIONAL, LA SEGUNDA, REVANCHA, POZO EXTRA).

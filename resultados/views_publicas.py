@@ -7,7 +7,9 @@ from django.utils.cache import patch_vary_headers
 
 from dominio.extraccion.periodo import parsear_fecha
 from dominio.mensajes import MENSAJES, mensaje
+from dominio.numeros import formatear
 from dominio.periodos import error_de_fecha
+from quini6.navegacion import volver_a_simulacion
 from quini6.tablas import paginar
 from quini6.tema import COLOR_TEMA_RESULTADOS
 from quini6.templatetags.formato_ar import fecha_ar
@@ -111,9 +113,13 @@ def buscar(request):
 
 
 def detalle(request, numero: int):
+    """Con ``?volver=`` de la Simulación (16/12/2026, ``volver_a_simulacion``): "Mis 6 números"
+    con la combinación simulada, sus números pintados en cada modalidad y "← Simulación" de vuelta
+    a la consulta (``#premios``); sin él, o si no es una consulta válida, "← Resultados"."""
     concurso = consultas.cargar_concurso(numero)
     if concurso is None:
         return render(request, "404.html", {"mensaje": PAGINA_INEXISTENTE}, status=404)
+    simulacion = volver_a_simulacion(request.GET.get("volver"))
     return render(
         request,
         "resultados/detalle.html",
@@ -123,5 +129,8 @@ def detalle(request, numero: int):
             "estado": _estado(concurso),
             "admite_jugadas": consultas.admite_jugadas(concurso),
             "color_tema": COLOR_TEMA_RESULTADOS,
+            "simulados": [formatear(n) for n in simulacion[1]] if simulacion else None,
+            "volver_href": f"{simulacion[0]}#premios" if simulacion else "/resultados/",
+            "volver_texto": mensaje("nav.volver_simulacion" if simulacion else "nav.resultados"),
         },
     )

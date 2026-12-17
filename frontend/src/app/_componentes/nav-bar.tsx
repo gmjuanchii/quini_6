@@ -25,6 +25,8 @@ const PUBLICAS: Seccion[] = [
     activa: (r) => r === "/" || r.startsWith("/resultados/"),
   },
   { href: "/estadisticas/", clave: "nav.estadisticas", activa: empiezaCon("/estadisticas/") },
+  // [006] R-08, T023 (ui/patrones.md § 4.2): para todos los perfiles, antes de "Mis jugadas".
+  { href: "/simulacion/", clave: "nav.simulacion", activa: empiezaCon("/simulacion/") },
 ];
 const REGISTRADAS: Seccion[] = [
   { href: "/mis-jugadas/", clave: "nav.mis_jugadas", activa: empiezaCon("/mis-jugadas/") },

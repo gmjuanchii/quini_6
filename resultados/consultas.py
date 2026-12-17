@@ -33,6 +33,7 @@ from resultados.models import (
     Concurso,
     EstadoVersion,
     ModalidadConcurso,
+    PremioCategoria,
     VersionNumeros,
     VersionPremios,
 )
@@ -239,10 +240,14 @@ def _vista_premios(estado: EstadoBloque, version) -> BloquePremiosVista:
 
 def datos_concurso(concurso: Concurso) -> DatosConcurso:
     """Solo valores publicados vigentes; ``numeros`` es ``None`` si no están publicados."""
+    return _datos(concurso.fecha_sorteo, _modalidades(concurso))
+
+
+def _datos(fecha_sorteo: date, mcs: Iterable[ModalidadConcurso]) -> DatosConcurso:
     numeros: dict[Modalidad, BloqueNumerosVista] = {}
     premios: dict[Modalidad, BloquePremiosVista] = {}
     modalidades = set()
-    for mc in _modalidades(concurso):
+    for mc in mcs:
         modalidad = mc.modalidad_enum
         modalidades.add(modalidad)
         if modalidad.tiene_extraccion_propia:
@@ -253,11 +258,104 @@ def datos_concurso(concurso: Concurso) -> DatosConcurso:
             estado_bloque(mc, PREMIOS), version_vigente(mc, PREMIOS)
         )
     return DatosConcurso(
-        fecha_sorteo=concurso.fecha_sorteo,
+        fecha_sorteo=fecha_sorteo,
         modalidades=frozenset(modalidades),
         numeros=numeros,
         premios=premios,
     )
+
+
+@dataclass(frozen=True)
+class SorteoPublico:
+    """Un sorteo considerado por la simulación ([006] data-model § 2)."""
+
+    numero: int
+    fecha: date
+    datos: DatosConcurso
+
+
+def datos_publicados(desde: date | None, hasta: date | None) -> list[SorteoPublico]:
+    """[006] R-03, RN-01, FR-004: concursos del período (extremos incluidos) con alguna
+    ``VersionNumeros`` ``PUBLICADA``, del más reciente al más antiguo, con sus ``DatosConcurso``.
+
+    Lee solo las versiones ``PUBLICADA``: lo que está en Borrador u Observado queda como
+    "Sin cargar" (sin valores) y lo "En revisión" conserva sus valores publicados (los mismos
+    ``DatosConcurso`` que ``datos_concurso``). Cuatro consultas sin importar cuántos sorteos:
+    modalidades con su concurso, números, premios y categorías, como tuplas y no como
+    instancias del ORM ([006] R-04, medida 1: la lectura era el 97 % del tiempo de simular)."""
+    considerados = Concurso.objects.filter(
+        modalidades__versiones_numeros__estado=EstadoVersion.PUBLICADA,
+        **_filtro_periodo("", desde, hasta),
+    )
+    publicada = {
+        "estado": EstadoVersion.PUBLICADA,
+        "modalidad_concurso__concurso__in": considerados,
+    }
+    numeros = {
+        mc_id: frozenset(seis)
+        for mc_id, *seis in VersionNumeros.objects.filter(**publicada).values_list(
+            "modalidad_concurso_id", "n1", "n2", "n3", "n4", "n5", "n6"
+        )
+    }
+    versiones_premios = VersionPremios.objects.filter(**publicada).values_list(
+        "id", "modalidad_concurso_id", "aciertos_categoria_ganadora", "sin_ganadores"
+    )
+    categorias: dict[int, list[CategoriaPublicada]] = {}
+    for version_id, *valores in (
+        PremioCategoria.objects.filter(**{f"version_premios__{k}": v for k, v in publicada.items()})
+        .order_by("id")
+        .values_list(
+            "version_premios_id",
+            "categoria",
+            "ganadores",
+            "importe_categoria",
+            "importe_individual",
+            "pozo_vacante_acumulado",
+        )
+    ):
+        categorias.setdefault(version_id, []).append(CategoriaPublicada(*valores))
+    premios = {
+        mc_id: (tuple(categorias.get(version_id, ())), aciertos, sin_ganadores)
+        for version_id, mc_id, aciertos, sin_ganadores in versiones_premios
+    }
+
+    por_concurso: dict[int, tuple[int, date, list]] = {}
+    for mc_id, concurso_id, numero, fecha, modalidad, revision_n, revision_p in (
+        ModalidadConcurso.objects.filter(concurso__in=considerados)
+        .order_by("-concurso__fecha_sorteo", "-concurso__numero")
+        .values_list(
+            "id",
+            "concurso_id",
+            "concurso__numero",
+            "concurso__fecha_sorteo",
+            "modalidad",
+            "numeros_en_revision",
+            "premios_en_revision",
+        )
+    ):
+        grupo = por_concurso.setdefault(concurso_id, (numero, fecha, []))
+        grupo[2].append((mc_id, Modalidad(modalidad), revision_n, revision_p))
+
+    sorteos = []
+    for numero, fecha, grupo in por_concurso.values():
+        datos = DatosConcurso(fecha_sorteo=fecha, modalidades=frozenset(m for _, m, _, _ in grupo))
+        for mc_id, modalidad, revision_n, revision_p in grupo:
+            if modalidad.tiene_extraccion_propia:
+                seis = numeros.get(mc_id)
+                datos.numeros[modalidad] = BloqueNumerosVista(_estado(seis, revision_n), seis)
+            publicados = premios.get(mc_id, ())
+            datos.premios[modalidad] = BloquePremiosVista(
+                _estado(publicados or None, revision_p), *publicados
+            )
+        sorteos.append(SorteoPublico(numero, fecha, datos))
+    return sorteos
+
+
+def _estado(publicado, en_revision: bool) -> EstadoBloque:
+    """``estado_bloque`` cuando solo se leyó lo publicado (Borrador u Observado → Sin cargar)."""
+    if publicado is None:
+        return EstadoBloque.SIN_CARGAR
+    return EstadoBloque.EN_REVISION if en_revision else EstadoBloque.PUBLICADO
 
 
 # --- Vista pública -----------------------------------------------------------------------

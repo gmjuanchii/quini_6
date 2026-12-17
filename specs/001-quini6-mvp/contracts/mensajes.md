@@ -31,7 +31,7 @@ Variables: `{N}` = número de concurso, `{fecha}` = `dd/mm/aaaa`, `{nn}` = núme
 |-------|-------|--------|
 | `admin.concurso_duplicado` | El concurso N.º {N} ya existe | AC-2.2 |
 | `admin.sin_permiso` | No tenés permisos para acceder a esta sección | AC-2.11 |
-| `admin.premio_extra_requiere` † | Premio Extra requiere Primer Sorteo, La Segunda y Revancha | P-06 |
+| `admin.premio_extra_requiere` † | POZO EXTRA requiere TRADICIONAL, LA SEGUNDA y REVANCHA | P-06 |
 | `admin.confirmar_cotejo` † | Confirmo que cotejé esta información con la fuente oficial | RN-17 e |
 
 ## Cuentas
@@ -75,7 +75,7 @@ Variables: `{N}` = número de concurso, `{fecha}` = `dd/mm/aaaa`, `{nn}` = núme
 | `comp.pendiente_determinacion` | Premio pendiente de determinación | AC-5.11, RN-29 |
 | `comp.en_revision` | Información en revisión: el resultado podría cambiar | AC-5.12 |
 | `comp.actualizado` | Actualizado por corrección del resultado oficial el {fecha} | AC-5.9, RN-32 |
-| `comp.excluida` | Excluida del Premio Extra: obtuvo 6 aciertos en {sorteo} | AC-5.25, RN-53 |
+| `comp.excluida` | Excluida del POZO EXTRA: obtuvo 6 aciertos en {sorteo} | AC-5.25, RN-53 |
 | `comp.participa` | Participa | RN-29 |
 | `comp.aciertos_superan` | Los aciertos de tu jugada superan la categoría ganadora publicada. Verificá los números y el concurso de tu jugada. | RN-52 e |
 
@@ -97,3 +97,5 @@ Nombres de categoría: "Primer Premio", "Segundo Premio", "Tercer Premio", "Prem
 | `gral.cargando` † | Cargando… | NFR-004, NFR-008 |
 | `gral.pagina_inexistente` † | La página que buscás no existe | NFR-008 |
 | `gral.error` † | Ocurrió un error. Intentá de nuevo en unos minutos. | NFR-008 |
+
+**Enmienda del 13/12/2026** (aprobada por el responsable): los textos de `admin.premio_extra_requiere` y `comp.excluida` se alinearon con el catálogo vigente (`dominio/mensajes.py`) tras el renombre de modalidades del commit 9437b16 ("nueva pantalla de Resultados", 05/12/2026), que pasó los nombres de las modalidades a mayúsculas (TRADICIONAL, LA SEGUNDA, REVANCHA, POZO EXTRA).

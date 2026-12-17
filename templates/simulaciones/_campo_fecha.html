@@ -1,0 +1,10 @@
+{% load ui %}{% comment %}
+"Fecha desde" / "Fecha hasta" de la simulación ([006] T043, T038; ui/patrones.md § 5.6 y § 3.3):
+<input type="date"> del navegador (sin showPicker(), D-27) con el error junto al campo, con
+aria-invalid y aria-describedby. "f" = {nombre, rotulo, valor, error} de la vista. Mismo marcado que
+frontend/src/app/simulacion/_componentes/periodo-campos.tsx.
+{% endcomment %}<div class="campo{% if f.error %} campo--error{% endif %} flex min-w-0 flex-col gap-1.5" data-campo="{{ f.nombre }}">
+  <label for="sim-{{ f.nombre }}">{{ f.rotulo }}</label>
+  <input type="date" id="sim-{{ f.nombre }}" name="{{ f.nombre }}" value="{{ f.valor }}" autocomplete="off"{% if f.error %} aria-invalid="true" aria-describedby="sim-{{ f.nombre }}_error"{% endif %}>
+  {% if f.error %}<p class="error flex items-start gap-1.5 text-sm" id="sim-{{ f.nombre }}_error">{% icono "circle-x" clase="mt-0.5 size-4 shrink-0" %}<span>{{ f.error }}</span></p>{% endif %}
+</div>

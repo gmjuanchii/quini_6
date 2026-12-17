@@ -1173,6 +1173,52 @@ MENSAJES: dict[str, str] = {
         "Del extracto oficial que se indica en cada resultado. La información es de consulta: "
         "ante cualquier diferencia, vale el extracto oficial."
     ),
+    # Simulación sobre el histórico ([006] contracts/mensajes.md, R-11).
+    "nav.simulacion": "Simulación",
+    "nav.volver_simulacion": "← Simulación",  # detalle de un sorteo abierto desde la Simulación
+    "sim.titulo": "Simulación",
+    "sim.bajada": (
+        "Qué premios habría obtenido una combinación de seis números en los sorteos ya publicados."
+    ),
+    "sim.leyenda": "Simulación sobre sorteos pasados. No predice resultados futuros.",
+    "sim.combinacion": "Combinación",
+    "sim.numero_n": "Número {n}",
+    "sim.ayuda_combinacion": "Seis números distintos entre 00 y 45, en cualquier orden.",
+    "sim.periodo": "Período (opcional)",
+    "sim.ayuda_periodo": "Sin fechas, se consideran todos los sorteos publicados.",
+    "sim.simular": "Simular",
+    "sim.simulando": "Simulando…",
+    "sim.otra_combinacion": "Simular otra combinación",  # enlace a /simulacion/ vacía (16/12/2026)
+    "sim.falta_numero": "Falta el número {n}",
+    "sim.repetido": "El {nn} ya está en la combinación",
+    "sim.periodo_invertido": "La fecha hasta no puede ser anterior a la fecha desde",
+    "sim.errores_resumen": "Revisar los datos marcados para simular.",
+    "sim.error_campo": "{campo}: {mensaje}",  # línea de error de la rejilla (patrones.md § 2)
+    "sim.resumen": "Resumen",
+    "sim.dato_combinacion": "Combinación",
+    "sim.dato_periodo": "Período",
+    "sim.periodo_del_al": "del {desde} al {hasta}",
+    "sim.dato_sorteos": "Sorteos considerados",
+    "sim.dato_premios": "Premios",
+    "sim.premios_modalidad": "{modalidad}: {n}",
+    "sim.pendientes": (
+        "{n} resultados no se pudieron determinar porque falta información publicada."
+    ),
+    "sim.pendientes_uno": "1 resultado no se pudo determinar porque falta información publicada.",
+    "sim.titulo_premios": "Premios",
+    "sim.barra_premios": "Premios {desde} a {hasta} de {total}",
+    "sim.barra_premios_uno": "1 premio",
+    "sim.col_sorteo": "Sorteo",
+    "sim.col_fecha": "Fecha",
+    "sim.col_modalidad": "Modalidad",
+    "sim.col_aciertos": "Aciertos",
+    "sim.col_categoria": "Categoría",
+    "sim.col_importe": "Importe individual",
+    "sim.sin_premios": "La combinación no obtuvo premios en los {n} sorteos considerados.",
+    "sim.sin_premios_uno": "La combinación no obtuvo premios en el único sorteo considerado.",
+    "sim.sin_informacion": (
+        "No hay sorteos publicados en el período elegido (0 sorteos considerados)."
+    ),
 }
 
 

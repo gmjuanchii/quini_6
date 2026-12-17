@@ -4,7 +4,9 @@
  * con la actual señalada, "Anterior", "Siguiente" y "Página N de M"; ventana: primera, última,
  * actual ± 1 y "…"; por debajo de 768 px solo la primera, la actual y la última. Enlaces `<a>`
  * comunes (no `next/link`): la navegación del cliente no fija el punto de partida del foco en el
- * ancla de HU-10 (R-07). Conserva filtros y orden; `ancla` agrega `#‹id›`.
+ * ancla de HU-10 (R-07). Conserva filtros y orden; `ancla` agrega `#‹id›`. [006] T049: la página
+ * actual se rellena con `primary-solid` (el del botón principal), no con `primary`, que en el tema
+ * oscuro es el celeste claro de los enlaces y no contrasta con el texto blanco.
  */
 import { Icono } from "@/components/icono";
 import { msg } from "@/lib/mensajes";
@@ -61,7 +63,7 @@ export function Pagination({
                   className={cn(
                     ENLACE,
                     v.n === pagina &&
-                      "border-primary bg-primary text-primary-foreground hover:bg-primary",
+                      "border-primary-solid bg-primary-solid text-primary-foreground hover:bg-primary-solid",
                   )}
                 >
                   {v.n}

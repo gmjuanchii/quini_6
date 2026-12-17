@@ -117,6 +117,27 @@
 | `res.rango` | — | Sorteos {desde} a {hasta} de {total} ✓ (listado público, HU-10) |
 | `res.rango_uno` | — | 1 sorteo ✓ |
 
+**Enmienda del 13/12/2026** (aprobada por el responsable): se registran las claves que agregó el commit 9437b16 ("nueva pantalla de Resultados", 05/12/2026): el último sorteo y los sorteos anteriores, la búsqueda por número o fecha, "Mostrar más sorteos" y "Mis 6 números". Los textos son los vigentes en `dominio/mensajes.py`.
+
+| Clave | Antes | Texto |
+|-------|-------|-------|
+| `res.ultimo` | — | Último sorteo ✓ |
+| `res.anteriores` | — | Sorteos anteriores ✓ |
+| `res.anteriores_corto` | — | Anteriores ✓ |
+| `res.que_ver` | — | Qué sorteos ver ✓ |
+| `res.mis_numeros` | — | Mis 6 números ✓ |
+| `res.mis_numeros_ayuda` | — | Escribilos y se pintan en cada jugada donde salieron. ✓ |
+| `res.mi_numero` | — | Número {posicion} de 6 ✓ |
+| `res.repetido` | — | El {nn} está repetido ✓ |
+| `res.borrar` | — | Limpiar ✓ |
+| `res.buscar` | — | Número o fecha del sorteo ✓ |
+| `res.buscar_ejemplo` | — | {numero} o {fecha} ✓ |
+| `res.mostrar_mas` | — | Mostrar más sorteos ✓ |
+| `res.mas_recientes` | — | Volver a los más recientes ✓ |
+| `res.ver_premios` | — | Ver premios del sorteo ✓ |
+| `res.por_ganador` | — | Importe por ganador ✓ |
+| `res.destinado` | — | Destinado a la categoría ✓ |
+
 ## 7. Navegación, títulos y vocabulario (HU-08, RN-12)
 
 | Clave | Antes | Ahora |

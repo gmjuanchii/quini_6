@@ -2,7 +2,9 @@
  * AccountMenu ([003] contracts/componentes.md, AC-5.3, FR-015, FR-030): botón con el correo
  * abreviado (completo en `title` y en el nombre accesible) que despliega "Salir", un formulario POST
  * a `/salir/` que atiende Django (hasta la pantalla 5) y cierra la sesión en ambas interfaces
- * (AC-14.2). Mismo marcado que `templates/ui/_menu_cuenta.html`.
+ * (AC-14.2). Mismo marcado que `templates/ui/_menu_cuenta.html`. [006] T023 (ui/patrones.md § 4.2):
+ * entre 1024 y 1279 px el botón muestra solo el icono; el correo queda para los lectores
+ * (`lg:max-xl:sr-only`), con el mismo nombre accesible y `title`.
  */
 import { CampoCsrf } from "@/components/campos-ocultos";
 import { Icono } from "@/components/icono";
@@ -20,7 +22,7 @@ export function AccountMenu({ correo }: { correo: string }) {
       disparador={
         <>
           <Icono nombre="circle-user-round" />
-          <span className="max-w-[16ch] truncate">{correo}</span>
+          <span className="max-w-[16ch] truncate lg:max-xl:sr-only">{correo}</span>
         </>
       }
     >

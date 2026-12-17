@@ -16,6 +16,7 @@ from quini6.api_pendiente import router as router_pendiente
 from quini6.api_periodos import router as router_periodos
 from resultados.api import router as router_resultados
 from resultados.api_admin import router as router_admin_sorteos
+from simulaciones.api import router as router_simulaciones
 
 __all__ = ["api", "crear_api", "nivel", "problema", "ProblemaAPI", "error_de_campo"]
 
@@ -31,3 +32,4 @@ api.add_router("", router_resultados)  # [003] pantalla 4 (T195)
 api.add_router("", router_admin_sorteos)  # [003] pantalla 6 (T207)
 api.add_router("", router_cargas)  # [004] pantalla 7 (T051)
 api.add_router("", router_inicio)  # [004] pantalla 7 (T085)
+api.add_router("", router_simulaciones)  # [006] R-09

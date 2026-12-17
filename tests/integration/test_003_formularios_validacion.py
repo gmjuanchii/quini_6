@@ -21,6 +21,10 @@ EXENTOS = (
     'class="busqueda-sorteos"',
     'class="mostrar-mas"',
 )
+#: [006] R-10, `/speckit-analyze` I4: excepción aprobada por el responsable el 13/12/2026. El
+#: formulario GET de Simulación no valida en el cliente (sin JavaScript nuevo), pero sí lleva
+#: ``novalidate``, ``data-trabajando`` y el estado "Simulando…" (ui/patrones.md § 5.6).
+SIN_VALIDACION_PREVIA = ('action="/simulacion/"',)
 _FORMULARIO = re.compile(r"<form\b[^>]*>.*?</form>", re.S)
 
 
@@ -36,6 +40,10 @@ def test_fr_033_034_cada_formulario_con_validacion_previa_y_estado_de_trabajo():
     for ruta, formulario in _formularios():
         apertura = formulario.split(">", 1)[0]
         for atributo in ("novalidate", "data-validar-formulario", "data-trabajando"):
+            if atributo == "data-validar-formulario" and any(
+                e in apertura for e in SIN_VALIDACION_PREVIA
+            ):
+                continue
             if atributo not in apertura:
                 faltan.append(f"{ruta}: {atributo}")
     assert faltan == []

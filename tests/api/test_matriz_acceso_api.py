@@ -78,6 +78,7 @@ NIVEL_ESPERADO: dict[tuple[str, str], str] = {
     ("GET", "/admin/cargas/{id}/"): "A",
     ("POST", "/admin/cargas/{id}/confirmar/"): "A",
     ("POST", "/admin/sorteos/{numero}/{modalidad}/{bloque}/corregir/"): "A",
+    ("GET", "/simulacion/"): "P",  # [006] R-09, contracts/api.md § 1
 }
 
 

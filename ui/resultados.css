@@ -157,7 +157,8 @@
   }
 
   /* "Mis 6 números": la boleta apoyada sobre el extracto; queda a la vista al bajar. */
-  html:not(.js) .boleta {
+  /* Abierta desde la Simulación (data-simulada), ya viene escrita y pintada: se ve sin scripts. */
+  html:not(.js) .boleta:not([data-simulada]) {
     display: none;
   }
   .boleta {

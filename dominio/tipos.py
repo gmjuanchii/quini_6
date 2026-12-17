@@ -12,7 +12,8 @@ from enum import Enum
 
 Numeros = frozenset[int]
 
-#: RN-33: las reglas de RN-31 y RN-49 a RN-54 rigen desde esta fecha del sorteo.
+#: [002] RN-25: antes de esta fecha del sorteo, la extracción registra las categorías tal como
+#: las informan las fuentes, con el aviso "Reglas del período no verificadas".
 FECHA_VIGENCIA_REGLAS = date(2024, 6, 18)
 
 

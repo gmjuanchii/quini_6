@@ -856,6 +856,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/simulacion/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Simular Combinacion
+         * @description [006] HU-01, R-05, R-09, AC-1.1, AC-1.8, AC-1.10, AC-3.6. Los parámetros se declaran para
+         *     el contrato; se leen de ``request.GET`` porque la ausencia de ``n1``…``n6`` significa "sin
+         *     consulta" y un parámetro repetido vale por el primero (R-05).
+         */
+        get: operations["simulaciones_api_simular_combinacion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sorteos/": {
         parameters: {
             query?: never;
@@ -1388,6 +1410,17 @@ export interface components {
             modalidad_nombre: string;
             /** Numero */
             numero: number | null;
+        };
+        /** ConsultaSimulada */
+        ConsultaSimulada: {
+            /** Combinacion */
+            combinacion: number[];
+            /** Desde */
+            desde: string | null;
+            /** Hasta */
+            hasta: string | null;
+            /** Numeros */
+            numeros: number[];
         };
         /** ConteoModalidadDTO */
         ConteoModalidadDTO: {
@@ -2302,6 +2335,21 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** PaginaPremiosSimulados */
+        PaginaPremiosSimulados: {
+            /** Desde */
+            desde: number;
+            /** Elementos */
+            elementos: components["schemas"]["PremioSimulado"][];
+            /** Hasta */
+            hasta: number;
+            /** Pagina */
+            pagina: number;
+            /** Paginas */
+            paginas: number;
+            /** Total */
+            total: number;
+        };
         /** PaginaSorteos */
         PaginaSorteos: {
             /**
@@ -2448,6 +2496,39 @@ export interface components {
             importe: string;
             /** Sorteo */
             sorteo: number;
+        };
+        /** PremioSimulado */
+        PremioSimulado: {
+            /** Aciertos */
+            aciertos: number;
+            /** Categoria */
+            categoria: string;
+            /** Concurso */
+            concurso: number;
+            /** En Revision */
+            en_revision: boolean;
+            /**
+             * Fecha
+             * Format: date
+             */
+            fecha: string;
+            /** Importe */
+            importe: string | null;
+            /** Importe Pendiente */
+            importe_pendiente: boolean;
+            /** Modalidad */
+            modalidad: string;
+            /** Modalidad Nombre */
+            modalidad_nombre: string;
+        };
+        /** PremiosModalidadSimulada */
+        PremiosModalidadSimulada: {
+            /** Cantidad */
+            cantidad: number;
+            /** Modalidad */
+            modalidad: string;
+            /** Modalidad Nombre */
+            modalidad_nombre: string;
         };
         /**
          * PremiosPeriodoEst
@@ -2609,6 +2690,21 @@ export interface components {
              */
             tono: "neutral" | "warning";
         };
+        /** ResumenSimulacion */
+        ResumenSimulacion: {
+            /** Pendientes Determinacion */
+            pendientes_determinacion: number;
+            /** Periodo Desde */
+            periodo_desde: string | null;
+            /** Periodo Hasta */
+            periodo_hasta: string | null;
+            /** Premios Por Modalidad */
+            premios_por_modalidad: components["schemas"]["PremiosModalidadSimulada"][];
+            /** Sorteos Considerados */
+            sorteos_considerados: number;
+            /** Total Premios */
+            total_premios: number;
+        };
         /** RevisionPublicacion */
         RevisionPublicacion: {
             /** Aciertos Categoria Ganadora */
@@ -2700,6 +2796,12 @@ export interface components {
             reanudar?: components["schemas"]["Reanudar"] | null;
             /** Vence En */
             vence_en: string | null;
+        };
+        /** SimulacionResultado */
+        SimulacionResultado: {
+            consulta: components["schemas"]["ConsultaSimulada"] | null;
+            premios: components["schemas"]["PaginaPremiosSimulados"] | null;
+            resumen: components["schemas"]["ResumenSimulacion"] | null;
         };
         /** SorteoARevisar */
         SorteoARevisar: {
@@ -4303,6 +4405,36 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    simulaciones_api_simular_combinacion: {
+        parameters: {
+            query?: {
+                n1?: string | null;
+                n2?: string | null;
+                n3?: string | null;
+                n4?: string | null;
+                n5?: string | null;
+                n6?: string | null;
+                desde?: string | null;
+                hasta?: string | null;
+                pagina?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulacionResultado"];
+                };
             };
         };
     };

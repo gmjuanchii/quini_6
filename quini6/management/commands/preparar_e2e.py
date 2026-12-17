@@ -71,6 +71,33 @@ PERIODO_UN_HUECO = (date(2022, 6, 1), date(2022, 6, 10))
 #: [005] AC-1.3, AC-1.4: sorteo con exactamente 1 jugada de usuarios, la de "usuaria", con
 #: exactamente 1 acierto (y sin premio) en Primer Sorteo.
 SORTEO_UNA_JUGADA = 3319
+#: [006] T014: combinaciones y sorteos de la simulación (e2e/apoyo/datos.ts, DATOS_006, que dice
+#: qué se espera de cada uno). Clave → (sorteo, combinación con la que se simula). Todos de 2025
+#: (del 02/01 al 26/01, sin otros sorteos publicados de preparar_e2e) salvo el de 2015.
+SORTEOS_006 = {
+    "primer_premio_2015": (2240, (1, 5, 14, 22, 33, 40)),  # AC-2.1, AC-2.15
+    "revancha_cinco": (3240, (2, 8, 13, 21, 30, 39)),  # AC-2.2
+    "tres_mas_tres": (3241, (5, 12, 20, 29, 35, 41)),  # AC-2.3
+    "dos_modalidades": (3242, (4, 10, 19, 26, 33, 38)),  # AC-2.4
+    "importe_pendiente": (3243, (6, 14, 23, 31, 37, 43)),  # AC-2.5
+    "borrador": (3244, (8, 16, 24, 32, 40, 44)),  # AC-2.6
+    "en_revision": (3245, (7, 13, 22, 30, 38, 41)),  # AC-2.7
+    "extra_incompleto": (3246, (1, 11, 21, 31, 41, 44)),  # AC-2.8
+    "extra_repartido": (3247, (2, 12, 22, 32, 42, 43)),  # AC-2.9
+    "revancha_con_extra": (3248, (3, 14, 25, 30, 35, 40)),  # AC-2.10
+    "siempre_sale_cinco": (3249, (6, 13, 20, 29, 34, 39)),  # AC-2.11, ganadora de 5
+    "siempre_sale_ganadora_seis": (3250, (6, 13, 20, 29, 34, 39)),  # AC-2.11, ganadora de 6
+    "siempre_sale_sin_ganadora": (3251, (5, 10, 16, 23, 31, 38)),  # AC-2.12, RN-13
+    "vacante": (3252, (8, 17, 26, 35, 41, 44)),  # AC-2.14, RN-12
+}
+#: [006] AC-5.1: 12 sorteos (3270 a 3281, febrero de 2025) con Tercer Premio en Primer Sorteo y en
+#: La Segunda para COMBINACION_CON_PREMIOS: 24 premios en PERIODO_SERIE, sin pendientes.
+COMBINACION_CON_PREMIOS = (3, 7, 11, 15, 28, 42)
+#: [006] AC-1.5: sin premio en ningún sorteo publicado de preparar_e2e.
+COMBINACION_SIN_PREMIOS = (0, 9, 18, 27, 36, 45)
+PRIMER_SORTEO_SERIE = 3270
+SORTEOS_SERIE = 12
+PERIODO_SERIE = (date(2025, 2, 1), date(2025, 2, 28))
 BASES = {"F1": "http://e2e.local/f1", "F2": "http://e2e.local/f2", "F3": "http://e2e.local/f3"}
 CUENTAS = {
     "admin": ("admin@e2e.local", True),
@@ -145,6 +172,7 @@ class Command(BaseCommand):
             self._publicado_a_mano(cuentas["admin"][0])
             self._sorteos_ampliacion()
             self._sorteos_005(cuentas["usuaria"][0])
+            self._sorteos_006(cuentas["usuaria"][0])
             if total_sorteos:
                 self._completar_sorteos(total_sorteos)
         self._archivos_de_carga()
@@ -361,6 +389,138 @@ class Command(BaseCommand):
         )
         jugada.asignar_numeros([2, 9, 17, 23, 31, 40])
         jugada.save()
+
+    def _sorteos_006(self, usuaria: Usuario) -> None:
+        """[006] T014 (quickstart § 3.B): un sorteo por regla de premios de HU-02, cada uno con
+        su combinación de ``SORTEOS_006``; la serie de AC-5.1 y la jugada de 2015 de AC-2.15.
+
+        Ninguno queda "Listo para publicar" ni "Con errores bloqueantes" ([005] HU-11): el
+        Borrador de AC-2.6 repite los números en dos modalidades ("Con advertencias")."""
+        from tests.fabricas import cargar_numeros, cargar_premios, crear_concurso
+        from tests.fabricas import marcar_en_revision as en_revision
+
+        ps, ls, rv, ss, pe = ORDEN_MODALIDADES
+        importes = {
+            "PRIMER": "250000000.00",
+            "SEGUNDO": "1250000.00",
+            "TERCER": "9500.00",
+            "UNICO": "80000000.00",
+            "GANADORA": "4500000.00",
+        }
+
+        def caso(clave: str, modalidades) -> tuple[Concurso, tuple[int, ...]]:
+            numero, combinacion = SORTEOS_006[clave]
+            fecha = date(2025, 1, 2) + timedelta(days=2 * (numero - 3240))
+            if numero < 3000:
+                fecha = date(2015, 6, 7)
+            return crear_concurso(numero, fecha, modalidades), combinacion
+
+        def publicar(concurso, modalidad, numeros=None, premios=True, ganadora=None, **cambios):
+            """Números y premios publicados el día del sorteo; por defecto, 2 ganadores por
+            categoría con su importe individual."""
+            fecha = concurso.fecha_sorteo
+            if numeros is not None:
+                cargar_numeros(concurso, modalidad, numeros, publicada_en=fecha)
+            if premios:
+                pagados = {
+                    c: {"ganadores": 2, "importe_individual": importes[c]}
+                    for c in modalidad.categorias
+                }
+                pagados.update(cambios)
+                cargar_premios(
+                    concurso,
+                    modalidad,
+                    pagados,
+                    aciertos_categoria_ganadora=ganadora,
+                    publicada_en=fecha,
+                )
+
+        # AC-2.1: 6 aciertos en Primer Sorteo de 2015 (sin Premio Extra, AC-2.13).
+        concurso, combinacion = caso("primer_premio_2015", (ps, ls, rv, ss))
+        publicar(concurso, ps, combinacion)
+        publicar(concurso, ls, (2, 6, 13, 24, 31, 44))
+        publicar(concurso, rv, (4, 8, 16, 25, 35, 43))
+        publicar(concurso, ss, (10, 17, 20, 29, 37, 41), ganadora=6)
+        # AC-2.15: jugada registrada la víspera, antes de publicar los números.
+        vispera = timezone.make_aware(datetime(2015, 6, 6, 20, 0))
+        jugada = Jugada(
+            usuario=usuaria,
+            concurso=concurso,
+            costo=Decimal("1500.00"),
+            creada_en=vispera,
+            modificada_en=vispera,
+        )
+        jugada.asignar_numeros(combinacion)
+        jugada.save()
+
+        # AC-2.2: 5 aciertos en Revancha.
+        concurso, _ = caso("revancha_cinco", (ps, ls, rv))
+        publicar(concurso, ps, (1, 6, 17, 25, 34, 41))
+        publicar(concurso, ls, (4, 11, 19, 26, 37, 43))
+        publicar(concurso, rv, (2, 8, 13, 21, 30, 44))
+        # AC-2.3: 3 aciertos en Primer Sorteo y otros 3 en La Segunda.
+        concurso, _ = caso("tres_mas_tres", (ps, ls))
+        publicar(concurso, ps, (1, 5, 6, 12, 20, 44))
+        publicar(concurso, ls, (2, 8, 16, 29, 35, 41))
+        # AC-2.4: Tercer Premio (4) en Primer Sorteo y Segundo Premio (5) en La Segunda.
+        concurso, _ = caso("dos_modalidades", (ps, ls))
+        publicar(concurso, ps, (1, 4, 10, 19, 26, 44))
+        publicar(concurso, ls, (2, 4, 10, 19, 26, 33))
+        # AC-2.5: Primer Premio sin importe individual publicado y Tercer Premio sin premios.
+        concurso, combinacion = caso("importe_pendiente", (ps, ls))
+        publicar(concurso, ps, combinacion, PRIMER={"ganadores": 1, "importe_individual": None})
+        publicar(concurso, ls, (1, 2, 6, 14, 23, 31), premios=False)
+        # AC-2.6: la combinación sale entera en La Segunda y en Revancha, ambas en Borrador.
+        concurso, combinacion = caso("borrador", (ps, ls, rv))
+        publicar(concurso, ps, (1, 5, 13, 21, 29, 37))
+        cargar_numeros(concurso, ls, combinacion, estado=EstadoVersion.BORRADOR)
+        cargar_numeros(concurso, rv, combinacion, estado=EstadoVersion.BORRADOR)
+        # AC-2.7: Primer Premio en una extracción "En revisión".
+        concurso, combinacion = caso("en_revision", (ps,))
+        publicar(concurso, ps, combinacion)
+        en_revision(concurso, ps, "numeros", "Revisión de prueba")
+        # AC-2.8: 3 + 3 en el conjunto del Premio Extra, con La Segunda sin cargar.
+        concurso, _ = caso("extra_incompleto", (ps, ls, rv, pe))
+        publicar(concurso, ps, (1, 5, 6, 8, 11, 21))
+        publicar(concurso, rv, (10, 12, 14, 31, 41, 44))
+        publicar(concurso, pe, ganadora=6)
+        # AC-2.9: 2 + 2 + 2 en el conjunto del Premio Extra (ganadora de 6).
+        concurso, _ = caso("extra_repartido", (ps, ls, rv, pe))
+        publicar(concurso, ps, (1, 2, 5, 6, 8, 12))
+        publicar(concurso, ls, (4, 10, 14, 16, 22, 32))
+        publicar(concurso, rv, (17, 19, 20, 23, 42, 43))
+        publicar(concurso, pe, ganadora=6)
+        # AC-2.10: 6 aciertos en Revancha en un sorteo con Premio Extra (RN-53).
+        concurso, combinacion = caso("revancha_con_extra", (ps, ls, rv, pe))
+        publicar(concurso, ps, (1, 2, 5, 6, 8, 10))
+        publicar(concurso, ls, (4, 12, 16, 19, 22, 24))
+        publicar(concurso, rv, combinacion)
+        publicar(concurso, pe, ganadora=6)
+        # AC-2.11: 5 aciertos en Siempre Sale, con ganadora de 5 y, en el siguiente, de 6.
+        for clave, ganadora in (("siempre_sale_cinco", 5), ("siempre_sale_ganadora_seis", 6)):
+            concurso, _ = caso(clave, (ps, ss))
+            publicar(concurso, ps, (2, 4, 8, 10, 12, 14))
+            publicar(concurso, ss, (1, 6, 13, 20, 29, 34), ganadora=ganadora)
+        # AC-2.12: 3 aciertos en Siempre Sale sin premios publicados (sin categoría ganadora).
+        concurso, _ = caso("siempre_sale_sin_ganadora", (ps, ss))
+        publicar(concurso, ps, (1, 8, 12, 14, 20, 22))
+        publicar(concurso, ss, (2, 4, 5, 6, 10, 16), premios=False)
+        # AC-2.14: 6 aciertos con el Primer Premio vacante.
+        concurso, combinacion = caso("vacante", (ps,))
+        publicar(concurso, ps, combinacion, PRIMER={"ganadores": 0, "importe_individual": "0.00"})
+
+        # AC-5.1: Tercer Premio en Primer Sorteo y en La Segunda en cada sorteo de la serie.
+        relleno = [
+            n for n in range(46) if n not in COMBINACION_CON_PREMIOS + COMBINACION_SIN_PREMIOS
+        ]
+        for i in range(SORTEOS_SERIE):
+            concurso = crear_concurso(
+                PRIMER_SORTEO_SERIE + i, PERIODO_SERIE[0] + timedelta(days=2 * i), (ps, ls)
+            )
+            otros = (relleno[i], relleno[i + 12])
+            tercer = {"ganadores": 300 + i, "importe_individual": f"{9000 + 250 * i}.00"}
+            publicar(concurso, ps, (3, 7, 11, 15, *otros), TERCER=tercer)
+            publicar(concurso, ls, (11, 15, 28, 42, *otros), TERCER=tercer)
 
     def _completar_sorteos(self, total: int) -> None:
         """[005] NFR-007, quickstart 11.6: completa hasta ``total`` sorteos con todos sus bloques

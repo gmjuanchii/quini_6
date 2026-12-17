@@ -14,6 +14,7 @@
 @import "../ui/resultados.css";
 @import "../ui/estadisticas.css";
 @import "../ui/cuenta.css";
+@import "../ui/simulacion.css";
 
 @source "../templates";
 @source "../ui/variantes.json";

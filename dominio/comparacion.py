@@ -1,6 +1,7 @@
 """Comparación de una jugada con los resultados oficiales (contracts/dominio.md).
 
-RN-28 a RN-33 y RN-49 a RN-54, con las decisiones P-02 y P-04 (Clarifications 13/11/2026).
+RN-28 a RN-32 y RN-49 a RN-54, con las decisiones P-02 y P-04 (Clarifications 13/11/2026).
+[006] RN-11 (modifica [001] RN-33): esas reglas rigen para todos los sorteos, sin corte por fecha.
 Funciones puras: no importan Django. El importe es siempre el individual publicado; nunca
 se divide un pozo ni se estima un valor (RN-27).
 """
@@ -16,7 +17,6 @@ from enum import Enum
 from dominio.mensajes import MENSAJES, mensaje_cantidad
 from dominio.numeros import conjunto_premio_extra
 from dominio.tipos import (
-    FECHA_VIGENCIA_REGLAS,
     MODALIDADES_PREMIO_EXTRA,
     NOMBRE_CATEGORIA,
     ORDEN_MODALIDADES,
@@ -89,6 +89,9 @@ class ResultadoModalidad:
     avisos: frozenset[str] = field(default_factory=frozenset)
     conjunto: Numeros | None = None  # solo Premio Extra (AC-5.24, AC-5.26)
     numeros_oficiales: Numeros | None = None  # números de la extracción comparada
+    #: [006] R-06: código interno de la categoría alcanzada (PRIMER, SEGUNDO, TERCER, UNICO o
+    #: GANADORA), solo con ``CON_PREMIO``; la simulación lee con él ganadores e importe (RN-12).
+    codigo_categoria: str | None = None
 
     @property
     def publicado(self) -> bool:
@@ -196,9 +199,7 @@ def _comparar_extraccion(
     avisos = _avisos_revision(bloque.estado, premios.estado)
     codigo = None
     categoria = None
-    if concurso.fecha_sorteo < FECHA_VIGENCIA_REGLAS:
-        resultado = ResultadoPremio.PENDIENTE_DETERMINACION  # RN-33
-    elif modalidad is Modalidad.SIEMPRE_SALE:
+    if modalidad is Modalidad.SIEMPRE_SALE:
         ganadora, _ = _categoria_ganadora(premios)
         resultado, superan = _decidir_variable(aciertos, ganadora, False, extra=False)
         if superan:
@@ -227,6 +228,7 @@ def _comparar_extraccion(
         importe_pendiente=pendiente,
         avisos=frozenset(avisos),
         numeros_oficiales=frozenset(bloque.numeros),
+        codigo_categoria=codigo,
     )
 
 
@@ -249,12 +251,6 @@ def _comparar_premio_extra(jugada: Numeros, concurso: DatosConcurso) -> Resultad
         "conjunto": conjunto,
         "numeros_oficiales": conjunto,
     }
-    if concurso.fecha_sorteo < FECHA_VIGENCIA_REGLAS:
-        return ResultadoModalidad(
-            **base,
-            resultado_premio=ResultadoPremio.PENDIENTE_DETERMINACION,
-            avisos=frozenset(avisos),
-        )
     for m, bloque in zip(MODALIDADES_PREMIO_EXTRA, bloques, strict=True):
         if len(frozenset(jugada) & bloque.numeros) == 6:  # RN-53
             return ResultadoModalidad(
@@ -267,11 +263,12 @@ def _comparar_premio_extra(jugada: Numeros, concurso: DatosConcurso) -> Resultad
     resultado, superan = _decidir_variable(aciertos, ganadora, sin_ganadores, extra=True)
     if superan:
         avisos.add(AVISO_ACIERTOS_SUPERAN_CATEGORIA)
-    categoria = None
+    categoria = codigo = None
     importe, pendiente = None, False
     if resultado is ResultadoPremio.CON_PREMIO:
+        codigo = "GANADORA"
         categoria = f"{modalidad.nombre} ({aciertos} aciertos)"
-        importe, pendiente = _importe(premios, "GANADORA")
+        importe, pendiente = _importe(premios, codigo)
     return ResultadoModalidad(
         **base,
         elegibilidad=Elegibilidad.PARTICIPA,
@@ -280,6 +277,7 @@ def _comparar_premio_extra(jugada: Numeros, concurso: DatosConcurso) -> Resultad
         importe=importe,
         importe_pendiente=pendiente,
         avisos=frozenset(avisos),
+        codigo_categoria=codigo,
     )
 
 

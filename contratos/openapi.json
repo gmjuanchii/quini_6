@@ -1450,6 +1450,56 @@
         "title": "ConsultaEstadistica",
         "type": "object"
       },
+      "ConsultaSimulada": {
+        "properties": {
+          "combinacion": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Combinacion",
+            "type": "array"
+          },
+          "desde": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Desde"
+          },
+          "hasta": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hasta"
+          },
+          "numeros": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Numeros",
+            "type": "array"
+          }
+        },
+        "required": [
+          "numeros",
+          "combinacion",
+          "desde",
+          "hasta"
+        ],
+        "title": "ConsultaSimulada",
+        "type": "object"
+      },
       "ConteoModalidadDTO": {
         "properties": {
           "modalidad": {
@@ -4072,6 +4122,47 @@
         "title": "PaginaExtracciones",
         "type": "object"
       },
+      "PaginaPremiosSimulados": {
+        "properties": {
+          "desde": {
+            "title": "Desde",
+            "type": "integer"
+          },
+          "elementos": {
+            "items": {
+              "$ref": "#/components/schemas/PremioSimulado"
+            },
+            "title": "Elementos",
+            "type": "array"
+          },
+          "hasta": {
+            "title": "Hasta",
+            "type": "integer"
+          },
+          "pagina": {
+            "title": "Pagina",
+            "type": "integer"
+          },
+          "paginas": {
+            "title": "Paginas",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "elementos",
+          "pagina",
+          "paginas",
+          "total",
+          "desde",
+          "hasta"
+        ],
+        "title": "PaginaPremiosSimulados",
+        "type": "object"
+      },
       "PaginaSorteos": {
         "properties": {
           "desde": {
@@ -4452,6 +4543,90 @@
           "fecha"
         ],
         "title": "PremioDestacadoEst",
+        "type": "object"
+      },
+      "PremioSimulado": {
+        "properties": {
+          "aciertos": {
+            "title": "Aciertos",
+            "type": "integer"
+          },
+          "categoria": {
+            "title": "Categoria",
+            "type": "string"
+          },
+          "concurso": {
+            "title": "Concurso",
+            "type": "integer"
+          },
+          "en_revision": {
+            "title": "En Revision",
+            "type": "boolean"
+          },
+          "fecha": {
+            "format": "date",
+            "title": "Fecha",
+            "type": "string"
+          },
+          "importe": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Importe"
+          },
+          "importe_pendiente": {
+            "title": "Importe Pendiente",
+            "type": "boolean"
+          },
+          "modalidad": {
+            "title": "Modalidad",
+            "type": "string"
+          },
+          "modalidad_nombre": {
+            "title": "Modalidad Nombre",
+            "type": "string"
+          }
+        },
+        "required": [
+          "concurso",
+          "fecha",
+          "modalidad",
+          "modalidad_nombre",
+          "aciertos",
+          "categoria",
+          "importe",
+          "importe_pendiente",
+          "en_revision"
+        ],
+        "title": "PremioSimulado",
+        "type": "object"
+      },
+      "PremiosModalidadSimulada": {
+        "properties": {
+          "cantidad": {
+            "title": "Cantidad",
+            "type": "integer"
+          },
+          "modalidad": {
+            "title": "Modalidad",
+            "type": "string"
+          },
+          "modalidad_nombre": {
+            "title": "Modalidad Nombre",
+            "type": "string"
+          }
+        },
+        "required": [
+          "modalidad",
+          "modalidad_nombre",
+          "cantidad"
+        ],
+        "title": "PremiosModalidadSimulada",
         "type": "object"
       },
       "PremiosPeriodoEst": {
@@ -4860,6 +5035,63 @@
         "title": "ResumenModalidadesDTO",
         "type": "object"
       },
+      "ResumenSimulacion": {
+        "properties": {
+          "pendientes_determinacion": {
+            "title": "Pendientes Determinacion",
+            "type": "integer"
+          },
+          "periodo_desde": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Periodo Desde"
+          },
+          "periodo_hasta": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Periodo Hasta"
+          },
+          "premios_por_modalidad": {
+            "items": {
+              "$ref": "#/components/schemas/PremiosModalidadSimulada"
+            },
+            "title": "Premios Por Modalidad",
+            "type": "array"
+          },
+          "sorteos_considerados": {
+            "title": "Sorteos Considerados",
+            "type": "integer"
+          },
+          "total_premios": {
+            "title": "Total Premios",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "periodo_desde",
+          "periodo_hasta",
+          "sorteos_considerados",
+          "total_premios",
+          "premios_por_modalidad",
+          "pendientes_determinacion"
+        ],
+        "title": "ResumenSimulacion",
+        "type": "object"
+      },
       "RevisionPublicacion": {
         "properties": {
           "aciertos_categoria_ganadora": {
@@ -5165,6 +5397,47 @@
           "vence_en"
         ],
         "title": "SesionIniciada",
+        "type": "object"
+      },
+      "SimulacionResultado": {
+        "properties": {
+          "consulta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConsultaSimulada"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "premios": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginaPremiosSimulados"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "resumen": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResumenSimulacion"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "consulta",
+          "resumen",
+          "premios"
+        ],
+        "title": "SimulacionResultado",
         "type": "object"
       },
       "SorteoARevisar": {
@@ -8075,6 +8348,174 @@
         "summary": "Ingresar",
         "tags": [
           "Sesión y cuentas"
+        ]
+      }
+    },
+    "/api/v1/simulacion/": {
+      "get": {
+        "description": "[006] HU-01, R-05, R-09, AC-1.1, AC-1.8, AC-1.10, AC-3.6. Los parámetros se declaran para\nel contrato; se leen de ``request.GET`` porque la ausencia de ``n1``…``n6`` significa \"sin\nconsulta\" y un parámetro repetido vale por el primero (R-05).",
+        "operationId": "simulaciones_api_simular_combinacion",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "n1",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "N1"
+            }
+          },
+          {
+            "in": "query",
+            "name": "n2",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "N2"
+            }
+          },
+          {
+            "in": "query",
+            "name": "n3",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "N3"
+            }
+          },
+          {
+            "in": "query",
+            "name": "n4",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "N4"
+            }
+          },
+          {
+            "in": "query",
+            "name": "n5",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "N5"
+            }
+          },
+          {
+            "in": "query",
+            "name": "n6",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "N6"
+            }
+          },
+          {
+            "in": "query",
+            "name": "desde",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Desde"
+            }
+          },
+          {
+            "in": "query",
+            "name": "hasta",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Hasta"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pagina",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pagina"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulacionResultado"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Simular Combinacion",
+        "tags": [
+          "Simulación"
         ]
       }
     },

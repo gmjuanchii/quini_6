@@ -3,21 +3,25 @@
 {% comment %}
 Detalle público de un sorteo (prototipo/interface-design): la misma hoja que el último sorteo, sin "Tus
 6 números". "Registrar una jugada" es la única acción principal. Estilos: ui/resultados.css.
+16/12/2026: abierto desde la Simulación (?volver=), "Mis 6 números" con la combinación simulada y sus
+números pintados desde el servidor (también sin scripts), "← Simulación" y noindex.
 {% endcomment %}
 {% block titulo %}{% msg "rot.sorteo_numero" numero=concurso.numero %}{% endblock %}
+{% block meta %}{% if simulados %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
 {% block atributos_html %} class="pagina-resultados"{% endblock %}
 {% block precarga %}<link rel="preload" href="{% static 'fuentes/archivo-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
   {% endblock %}
 {% block contenido %}
 <header class="encabezado-sorteo">
-  {% msg "nav.resultados" as t_resultados %}{% include "ui/_volver.html" with href="/resultados/" texto=t_resultados only %}
+  {% include "ui/_volver.html" with href=volver_href texto=volver_texto only %}
   <h1 class="titulo-zona">{% msg "rot.sorteo_numero" numero=concurso.numero %}</h1>
   <p class="dato-sorteo">{{ concurso.fecha_sorteo|date:"l"|capfirst }} {{ concurso.fecha_sorteo|fecha_ar }}{% if estado %} {% include "ui/_insignia.html" with i=estado only %}{% endif %}</p>
   {% if admite_jugadas %}{% msg "rot.registrar_jugada" as t_jugada %}<a data-variante="principal" class="{% clases 'boton' variante='principal' %}" href="/mis-jugadas/nueva/?concurso={{ concurso.numero }}">{{ t_jugada }}</a>{% endif %}
 </header>
 {% if vista.modalidades %}
-  {% include "resultados/_hoja.html" with vista=vista only %}
+  {% include "resultados/_hoja.html" with vista=vista simulados=simulados only %}
 {% else %}
   {% msg "rot.sin_modalidades" as t_vacio %}{% include "ui/_estado_vacio.html" with variante="sin_datos" icono="circle-dashed" titulo=t_vacio nivel=2 %}
 {% endif %}
 {% endblock %}
+{% block scripts %}{% if simulados %}<script defer src="{% static 'js/resultados.js' %}"></script>{% endif %}{% endblock %}

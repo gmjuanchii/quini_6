@@ -69,7 +69,7 @@ Variables: `{N}` número de sorteo, `{fecha}` `dd/mm/aaaa`, `{fecha_hora}` `dd/m
 | `jugada.elegir_numeros` | Elegí seis números (00 a 45) | Seis números (00 a 45) † |
 | `jugada.escribir_numero` | Escribí un número | Número † |
 | `comp.tu_jugada` | Tu jugada (los números acertados están resaltados): | Números de la jugada (los acertados están resaltados): † |
-| `comp.numeros_resaltados` | Conjunto de números del Premio Extra: {n} números distintos. Tus números están resaltados. | Conjunto de números del Premio Extra: {n} números distintos. Los números de la jugada están resaltados. † |
+| `comp.numeros_resaltados` | Conjunto de números del Premio Extra: {n} números distintos. Tus números están resaltados. | Conjunto de números del POZO EXTRA: {n} números distintos. Los números de la jugada están resaltados. † |
 | `comp.aciertos_superan` | Los aciertos de tu jugada superan la categoría ganadora publicada. Verificá los números y el concurso de tu jugada. | Los aciertos de la jugada superan la categoría ganadora publicada. Es necesario verificar los números y el sorteo de la jugada. † |
 | `est.huecos` | El período incluye {n} concursos sin información disponible para esta modalidad | El período incluye {n} sorteos sin información disponible para esta modalidad |
 | `est.periodo_invalido` | La fecha desde no puede ser posterior a la fecha hasta. Corregí el período. | La fecha «Desde» no puede ser posterior a la fecha «Hasta» † |
@@ -319,8 +319,8 @@ Textos que las plantillas de Django de [002] tenían escritos directamente. Se c
 | `rot.sorteo_del` | Sorteo del {fecha} | `templates/resultados/` ([001]) |
 | `rot.registrar_jugada` | Registrar una jugada | `templates/resultados/` ([001]) |
 | `rot.sin_modalidades` | Este sorteo no tiene modalidades aplicables. | `templates/resultados/` ([001]) |
-| `rot.conjunto_premio_extra` | Conjunto de números del Premio Extra | `templates/resultados/` ([001]) |
-| `rot.conjunto_explicacion` | {n} números distintos, reunidos de Tradicional – Primer Sorteo, Tradicional – La Segunda y Revancha. | `templates/resultados/` ([001]) |
+| `rot.conjunto_premio_extra` | Conjunto de números del POZO EXTRA | `templates/resultados/` ([001]) |
+| `rot.conjunto_explicacion` | {n} números distintos, reunidos de TRADICIONAL, LA SEGUNDA y REVANCHA. | `templates/resultados/` ([001]) |
 | `rot.corregido_el` | Corregido el {fecha} | `templates/resultados/` ([001]) |
 | `rot.fuente_consultada` | Fuente: {fuente}, consultada el {fecha} | `templates/resultados/` ([001]) |
 | `rot.fuente_sola` | Fuente: {fuente} | `templates/resultados/` ([001]) |
@@ -388,7 +388,7 @@ Textos que las plantillas de Django de [002] tenían escritos directamente. Se c
 | `rot.adm_resumen` | Sorteo del {fecha} · Completitud: {completitud} · {jugadas} | `templates/resultados/admin/` ([001]) |
 | `rot.adm_admite_jugadas` | Admite jugadas | `templates/resultados/admin/` ([001]) |
 | `rot.adm_no_admite_jugadas` | Ya no admite jugadas | `templates/resultados/admin/` ([001]) |
-| `rot.adm_premio_extra_explicacion` | Premio Extra no tiene números propios: su conjunto surge de Primer Sorteo, La Segunda y Revancha. | `templates/resultados/admin/` ([001]) |
+| `rot.adm_premio_extra_explicacion` | POZO EXTRA no tiene números propios: su conjunto surge de TRADICIONAL, LA SEGUNDA y REVANCHA. | `templates/resultados/admin/` ([001]) |
 | `rot.adm_bloque_estado` | {bloque}: {estado} | `templates/resultados/admin/` ([001]) |
 | `rot.adm_publicado_el` | Publicado el {fecha_hora} | `templates/resultados/admin/` ([001]) |
 | `rot.adm_publicado_el_fuente` | Publicado el {fecha_hora} · Fuente: {fuente} | `templates/resultados/admin/` ([001]) |
@@ -419,7 +419,7 @@ Textos que las plantillas de Django de [002] tenían escritos directamente. Se c
 | `rot.adm_duplicado` | El sorteo N.º {numero} ya existe. | `templates/resultados/admin/` ([001]) |
 | `rot.adm_ir_existente` | Ir al sorteo existente | `templates/resultados/admin/` ([001]) |
 | `rot.adm_modalidades_aplicables` | Modalidades aplicables | `templates/resultados/admin/` ([001]) |
-| `rot.adm_premio_extra_requiere` | Premio Extra requiere Primer Sorteo, La Segunda y Revancha. | `templates/resultados/admin/` ([001]) |
+| `rot.adm_premio_extra_requiere` | POZO EXTRA requiere TRADICIONAL, LA SEGUNDA y REVANCHA. | `templates/resultados/admin/` ([001]) |
 | `rot.adm_numeros_de` | Números de {modalidad} | `templates/resultados/admin/` ([001]) |
 | `rot.adm_premios_de` | Premios de {modalidad} | `templates/resultados/admin/` ([001]) |
 | `rot.adm_correccion_explicacion` | El público sigue viendo los valores publicados hasta que publiques la corrección. | `templates/resultados/admin/` ([001]) |
@@ -485,3 +485,5 @@ Textos de `title` y `detail` de las respuestas de error de `/api/v1/` ([api.md](
 | Frecuencia de un número | Frecuencia | Estadísticas |
 | Porcentaje | Porcentaje | Estadísticas |
 | Aciertos de una jugada | Aciertos | Mis jugadas |
+
+**Enmienda del 13/12/2026** (aprobada por el responsable): los textos de `comp.numeros_resaltados`, `rot.conjunto_premio_extra`, `rot.conjunto_explicacion`, `rot.adm_premio_extra_explicacion` y `rot.adm_premio_extra_requiere` se alinearon con el catálogo vigente (`dominio/mensajes.py`) tras el renombre de modalidades del commit 9437b16 ("nueva pantalla de Resultados", 05/12/2026), que pasó los nombres de las modalidades a mayúsculas (TRADICIONAL, LA SEGUNDA, REVANCHA, POZO EXTRA).

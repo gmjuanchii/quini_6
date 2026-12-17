@@ -17,6 +17,8 @@ VERBOS = {
     # [004] Textos de la spec: "Extraer sorteo" (AC-3.2) y "Otorgar permiso" (AC-4.2).
     "Extraer",
     "Otorgar",
+    # [006] "Simular" (sim.simular, texto aprobado en T003).
+    "Simular",
     "Ingresar",
     "Crear",
     "Registrar",
