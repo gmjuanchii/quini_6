@@ -95,6 +95,31 @@
       padding-inline: 2rem;
     }
   }
+  /* ui/patrones.md § 4.2 (aprobado el 17/12/2026): con scripts, la barra queda fija arriba al
+     desplazar. Sin scripts no: las secciones y el panel de "Menú" están siempre a la vista y, fijos,
+     taparían media pantalla (NFR-007). --encabezado-fijo es su alto (fila de 4 rem + borde): lo usan
+     scroll-padding (anclas y foco no quedan debajo, WCAG 2.4.11) y los demás elementos sticky. */
+  :root {
+    --encabezado-fijo: 0px;
+  }
+  html.js {
+    --encabezado-fijo: calc(4rem + 1px);
+    scroll-padding-top: var(--encabezado-fijo);
+  }
+  html.js .encabezado-q {
+    position: sticky;
+    top: 0;
+    z-index: 35; /* sobre el contenido; debajo de "Cargando…" (40), diálogos y avisos (50) */
+  }
+  /* Por debajo de 1024 px, "Menú" despliega todo dentro de la barra: si no entra en la ventana,
+     se recorre dentro de ella. */
+  @media (max-width: 1023.98px) {
+    html.js .encabezado-q {
+      max-height: 100dvh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+  }
   .principal {
     flex: 1 0 auto; /* [005] AC-2.4: el pie queda al final de la ventana */
     min-height: 60vh;

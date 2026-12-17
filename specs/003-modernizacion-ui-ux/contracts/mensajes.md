@@ -73,7 +73,7 @@ Variables: `{N}` número de sorteo, `{fecha}` `dd/mm/aaaa`, `{fecha_hora}` `dd/m
 | `comp.aciertos_superan` | Los aciertos de tu jugada superan la categoría ganadora publicada. Verificá los números y el concurso de tu jugada. | Los aciertos de la jugada superan la categoría ganadora publicada. Es necesario verificar los números y el sorteo de la jugada. † |
 | `est.huecos` | El período incluye {n} concursos sin información disponible para esta modalidad | El período incluye {n} sorteos sin información disponible para esta modalidad |
 | `est.periodo_invalido` | La fecha desde no puede ser posterior a la fecha hasta. Corregí el período. | La fecha «Desde» no puede ser posterior a la fecha «Hasta» † |
-| `est.ayuda_periodo` | Si no elegís un período, se consideran todos los sorteos publicados de la modalidad. | Sin período, se consideran los sorteos publicados del año en curso (17/12/2026, [001] RN-42 enmendada). † |
+| `est.ayuda_periodo` | Si no elegís un período, se consideran todos los sorteos publicados de la modalidad. | Sin período, se consideran los sorteos publicados del año en curso. † (17/12/2026, [001] RN-42 enmendada) |
 | `gral.fecha_invalida` | Ingresá una fecha válida con el formato dd/mm/aaaa | La fecha no es válida. Formato: dd/mm/aaaa † |
 | `gral.pagina_inexistente` | La página que buscás no existe | La página buscada no existe † |
 | `gral.error` | Ocurrió un error. Intentá de nuevo en unos minutos. | Ocurrió un error. Es posible volver a intentarlo en unos minutos. † |

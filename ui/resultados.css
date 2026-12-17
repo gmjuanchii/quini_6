@@ -163,7 +163,7 @@
   }
   .boleta {
     position: sticky;
-    top: 0;
+    top: var(--encabezado-fijo); /* debajo de la barra fija (ui/dominio.css) */
     z-index: 2;
     border-bottom: 1px solid var(--q-border);
     border-radius: 0.875rem 0.875rem 0 0;
