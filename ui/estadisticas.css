@@ -828,9 +828,11 @@
       gap: 2rem;
     }
   }
-  /* Fija solo si entra entera en la ventana: si no, su pie quedaría tapado hasta el final de la tabla. */
+  /* Fija solo si entra entera en la ventana: si no, su pie quedaría tapado hasta el final de la tabla.
+     Solo la hoja de frecuencias, junto a la planilla: el resumen y la evolución también son
+     .est-hoja y, fijos, se quedaban arriba mientras la página seguía. */
   @media (min-width: 72rem) and (min-height: 44rem) {
-    .est-hoja {
+    .est-mesa > .est-hoja {
       position: sticky;
       top: 1rem;
     }
