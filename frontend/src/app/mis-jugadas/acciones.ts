@@ -14,14 +14,10 @@ import { ejecutarAccion, type EstadoFormulario, type Problema } from "@/lib/acci
 const LISTADO = "/mis-jugadas/";
 
 function cuerpo(datos: FormData) {
-  const numeros = datos.getAll("numeros").map(String);
-  const escrito = String(datos.get("numero_escrito") ?? "").trim();
-  // Como el formulario de Django: un número escrito sin agregar se suma a los elegidos.
-  if (escrito) numeros.push(escrito);
   return {
     sorteo: String(datos.get("sorteo") ?? ""),
-    numeros,
-    costo: String(datos.get("costo") ?? ""),
+    modalidades: datos.getAll("modalidades").map(String),
+    numeros: datos.getAll("numeros").map(String),
     confirmar_duplicado: datos.get("confirmar_duplicado") === "1",
   };
 }
@@ -31,8 +27,8 @@ function conValores(estado: EstadoFormulario, datos: FormData): EstadoFormulario
     ...estado,
     valores: {
       sorteo: String(datos.get("sorteo") ?? ""),
+      modalidades: datos.getAll("modalidades").map(String).join(","),
       numeros: datos.getAll("numeros").map(String).join(","),
-      costo: String(datos.get("costo") ?? ""),
     },
   };
 }

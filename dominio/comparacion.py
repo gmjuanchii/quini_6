@@ -8,7 +8,7 @@ se divide un pozo ni se estima un valor (RN-27).
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
@@ -281,11 +281,19 @@ def _comparar_premio_extra(jugada: Numeros, concurso: DatosConcurso) -> Resultad
     )
 
 
-def comparar_jugada(jugada: Numeros, concurso: DatosConcurso) -> list[ResultadoModalidad]:
-    """Un resultado por modalidad aplicable, en el orden de AC-5.31."""
+def comparar_jugada(
+    jugada: Numeros, concurso: DatosConcurso, elegidas: Collection[Modalidad] | None = None
+) -> list[ResultadoModalidad]:
+    """Un resultado por modalidad aplicable, en el orden de AC-5.31.
+
+    ``elegidas`` son las modalidades en las que participa la jugada (RN-05, enmienda del
+    22/12/2026); ``None`` compara en todas las del concurso (Simulación).
+    """
     resultados = []
     for modalidad in ORDEN_MODALIDADES:
         if modalidad not in concurso.modalidades:
+            continue
+        if elegidas is not None and modalidad not in elegidas:
             continue
         if modalidad.tiene_extraccion_propia:
             resultados.append(_comparar_extraccion(frozenset(jugada), modalidad, concurso))
@@ -324,7 +332,9 @@ def _datos_rn29(r: ResultadoModalidad) -> tuple:
 
 
 def cambio_por_correccion(
-    jugada: Numeros, historial_de_versiones: Sequence[tuple[date, DatosConcurso, DatosConcurso]]
+    jugada: Numeros,
+    historial_de_versiones: Sequence[tuple[date, DatosConcurso, DatosConcurso]],
+    elegidas: Collection[Modalidad] | None = None,
 ) -> dict[Modalidad, date | None]:
     """RN-32 y P-03: para cada modalidad, la fecha de la corrección publicada más reciente que
     cambió alguno de los cinco datos de RN-29, o ``None``.
@@ -334,8 +344,8 @@ def cambio_por_correccion(
     """
     fechas: dict[Modalidad, date | None] = {}
     for fecha, antes, despues in historial_de_versiones:
-        previos = {r.modalidad: r for r in comparar_jugada(jugada, antes)}
-        nuevos = {r.modalidad: r for r in comparar_jugada(jugada, despues)}
+        previos = {r.modalidad: r for r in comparar_jugada(jugada, antes, elegidas)}
+        nuevos = {r.modalidad: r for r in comparar_jugada(jugada, despues, elegidas)}
         for modalidad, nuevo in nuevos.items():
             previo = previos.get(modalidad)
             if previo is None or _datos_rn29(previo) != _datos_rn29(nuevo):

@@ -52,6 +52,13 @@ export async function sorteosDisponibles() {
   return data ?? [];
 }
 
+/** Las modalidades aplicables de un sorteo que ya no está entre los disponibles. */
+export async function modalidadesDelSorteo(numero: number) {
+  const api = await apiServidor();
+  const { data } = await api.GET("/api/v1/sorteos/{numero}/", { params: { path: { numero } } });
+  return (data?.modalidades ?? []).map(({ slug, nombre }) => ({ slug, nombre }));
+}
+
 export async function tokenCsrf(): Promise<string> {
   return (await cookies()).get("csrftoken")?.value ?? "";
 }

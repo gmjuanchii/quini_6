@@ -23,32 +23,29 @@
     <label for="{{ form.concurso.id_for_label }}">{% msg "jugada.campo_sorteo" %}</label>
     {{ form.concurso|widget_accesible }}
     {% if form.concurso.errors %}<p class="error flex items-start gap-1.5 text-sm font-medium text-danger-text" id="{{ form.concurso.auto_id }}_error">{% icono "circle-x" clase="mt-0.5 size-4 shrink-0" %}<span>{{ form.concurso.errors|join:" " }}</span></p>{% endif %}
-    <p class="ayuda" id="vista-modalidades" aria-live="polite">{% if modalidades %}{% msg "rot.participara_en" modalidades=modalidades|join:", " %}{% else %}{% msg "jugada.ayuda_modalidades" %}{% endif %}</p>
   </div>
 
-  <fieldset class="campo{% if form.numeros.errors %} campo--error{% endif %}" id="selector-numeros" data-msg-faltan="{% msg 'jugada.faltan' n='{n}' %}" data-msg-faltan-uno="{% msg 'jugada.faltan_uno' %}" data-msg-completos="{% msg 'rot.seis_elegidos' %}" data-msg-exactamente-seis="{% msg 'jugada.exactamente_seis' %}" data-msg-fuera-de-rango="{% msg 'jugada.fuera_de_rango' %}" data-msg-repetido="{% msg 'jugada.repetido' nn='{nn}' %}" data-msg-participa="{% msg 'rot.participara_en' modalidades='{modalidades}' %}" data-msg-ayuda-modalidades="{% msg 'jugada.ayuda_modalidades' %}"{% if form.numeros.errors %} aria-describedby="numeros_error"{% endif %}>
+  {# [001] RN-05 (enmienda del 22/12/2026): una o varias modalidades. Con scripts solo se ven las del sorteo elegido. #}
+  <fieldset class="campo{% if form.modalidades.errors %} campo--error{% endif %}" id="selector-modalidades" aria-describedby="modalidades_ayuda{% if form.modalidades.errors %} modalidades_error{% endif %}">
+    <legend>{% msg "jugada.campo_modalidades" %}</legend>
+    <p class="ayuda" id="modalidades_ayuda">{% msg "jugada.ayuda_modalidades" %}</p>
+    {% for opcion in form.modalidades %}
+      <label class="casilla" for="{{ opcion.id_for_label }}">{{ opcion.tag }} {{ opcion.choice_label }}</label>
+    {% endfor %}
+    {% if form.modalidades.errors %}<p class="error flex items-start gap-1.5 text-sm font-medium text-danger-text" id="modalidades_error">{% icono "circle-x" clase="mt-0.5 size-4 shrink-0" %}<span>{{ form.modalidades.errors|join:" " }}</span></p>{% endif %}
+  </fieldset>
+
+  <fieldset class="campo{% if form.numeros.errors %} campo--error{% endif %}" id="selector-numeros" data-msg-faltan="{% msg 'jugada.faltan' n='{n}' %}" data-msg-faltan-uno="{% msg 'jugada.faltan_uno' %}" data-msg-completos="{% msg 'rot.seis_elegidos' %}" data-msg-exactamente-seis="{% msg 'jugada.exactamente_seis' %}"{% if form.numeros.errors %} aria-describedby="numeros_error"{% endif %}>
     <legend>{% msg "jugada.elegir_numeros" %}</legend>
     <p class="ayuda" id="contador-numeros" aria-live="polite"></p>
     {% if form.numeros.errors %}<div id="numeros_error">{% for e in form.numeros.errors %}<p class="error flex items-start gap-1.5 text-sm font-medium text-danger-text">{% icono "circle-x" clase="mt-0.5 size-4 shrink-0" %}<span>{{ e }}</span></p>{% endfor %}</div>{% endif %}
-    {# [005] AC-1.11, UX-FOR-06: la grilla y "Número / Agregar" separados con el gap del formulario (gap-4). #}
-    <div class="flex flex-col gap-4">
     <div class="grilla-numeros">
       {% for opcion in form.numeros %}
         <label for="{{ opcion.id_for_label }}">{{ opcion.tag }}<span>{{ opcion.choice_label }}</span></label>
       {% endfor %}
     </div>
-    <div class="flex flex-wrap items-end gap-3">
-      <div class="campo">
-        <label for="{{ form.numero_escrito.id_for_label }}">{{ form.numero_escrito.label }}</label>
-        {{ form.numero_escrito }}
-      </div>
-      <button data-variante="secundario" type="button" class="{% clases 'boton' variante='secundario' %}" id="agregar-numero" hidden>{% msg "rot.agregar" %}</button>
-    </div>
-    </div>
     <p class="error" id="mensaje-selector" aria-live="polite"></p>
   </fieldset>
-
-  {% include "_campo.html" with campo=form.costo %}
 
   {# [005] RN-01, RN-02, T079: pie común ("Cancelar" secundario a la izquierda). #}
   {% if jugada %}{% with id=jugada.pk|stringformat:"s" %}{% include "ui/_acciones_formulario.html" with cancelar="/mis-jugadas/"|add:id|add:"/" texto="rot.guardar_cambios" trabajando="form.trabajando_guardar" variante=duplicado|yesno:"secundario,principal" %}{% endwith %}{% else %}{% include "ui/_acciones_formulario.html" with cancelar="/mis-jugadas/" texto="rot.registrar_jugada_boton" trabajando="form.trabajando_registrar" variante=duplicado|yesno:"secundario,principal" %}{% endif %}

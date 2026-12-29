@@ -257,7 +257,8 @@ Sorteos que requieren revisión ───────────────   
 - **Ayuda** debajo del rótulo; **error** con icono `circle-x` y texto junto al campo (`aria-describedby`, `aria-invalid`).
 - **Ejemplos de importe** siempre con separador de miles: "por ejemplo, 1.500,50" (AC-4.6).
 - **Controles con apariencia de control**: un disparador de `<details>` ("Marcar como Observado") se ve como botón secundario de 44 px (AC-4.2); el selector de archivos es un área con borde punteado y un botón secundario "Elegir archivos" del navegador estilizado (AC-4.3).
-- **Grilla de números 00–45**: borde de campo (`border-input`, ≥ 3:1) en las casillas no elegidas (AC-4.5); el campo "Número" y "Agregar" separados de la grilla con 24 px (AC-1.11).
+- **Grilla de números 00–45**: borde de campo (`border-input`, ≥ 3:1) en las casillas no elegidas (AC-4.5). Es la única forma de elegir los números de una jugada (22/12/2026, [001] AC-4.4).
+- **Elegir varias opciones de una lista corta** (modalidades en Registrar/Editar jugada y en Modificar sorteo): casillas nativas (`.casilla`) en un `fieldset`, no un menú desplegable: las opciones quedan a la vista y funcionan igual en el teléfono y sin scripts.
 - **Teclado del teléfono**: números de sorteo y números sorteados con `type="text" inputmode="numeric"`; importes con `inputmode="decimal"` (admiten la coma de es-AR), como hoy.
 - **Tema oscuro**: `color-scheme` por tema (ya en `ui/tokens.css`); el `<select>` lleva fondo y color explícitos (`bg-surface text-foreground`) para Windows.
 - **Cambios sin guardar** (AC-4.7): en Números, Premios, Cargar a mano, Modificar sorteo y Registrar/Editar jugada, con scripts, el navegador pide confirmar antes de cerrar o recargar con cambios; en la interfaz nueva también antes de seguir un enlace interno, con la confirmación nativa y el texto del catálogo. Enviar el formulario o pulsar "Cancelar" no avisa. Sin scripts, no hay aviso.

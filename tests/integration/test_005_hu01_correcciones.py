@@ -16,7 +16,6 @@ from django.conf import settings
 
 from dominio.mensajes import MENSAJES
 from dominio.tipos import Modalidad
-from jugadas.forms import JugadaForm
 from jugadas.models import Jugada
 from tests.fabricas import cargar_numeros, crear_concurso
 
@@ -144,7 +143,6 @@ def test_ac_4_6_ejemplos_de_importe_con_separador_de_miles():
     for clave in ("rot.costo_ayuda", "jugada.importe_formato", "jugada.costo_invalido"):
         assert "1.500,50" in MENSAJES[clave], clave
         assert "1500,50" not in MENSAJES[clave], clave
-    assert JugadaForm.base_fields["costo"].help_text == MENSAJES["rot.costo_ayuda"]
 
 
 def test_ninguna_plantilla_usa_el_token_inexistente_espacio_3():

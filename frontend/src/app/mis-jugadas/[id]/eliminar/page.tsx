@@ -10,7 +10,7 @@ import { redirect } from "next/navigation";
 import { Confirmacion } from "@/components/confirmacion";
 import { PageHeader } from "@/components/page-header";
 import { nuevaClaveIdempotencia } from "@/lib/acciones";
-import { dosDigitos, fecha, pesos } from "@/lib/formato";
+import { dosDigitos, fecha } from "@/lib/formato";
 import { msg } from "@/lib/mensajes";
 
 import { eliminarJugada } from "../../acciones";
@@ -37,7 +37,6 @@ export default async function EliminarJugada({ params }: { params: Promise<{ id:
         titulo={msg("jugada.eliminar_titulo", { N: j.sorteo.numero })}
         datos={[
           { rotulo: msg("rot.fecha_del_sorteo"), valor: fecha(j.sorteo.fecha) },
-          { rotulo: msg("rot.costo"), valor: pesos(j.costo) },
           {
             rotulo: msg("rot.numeros_jugada"),
             valor: j.numeros.map((n) => dosDigitos(n)).join(" "),

@@ -379,7 +379,7 @@ def panel(request, numero: int):
     filas = _filas(concurso)
     evaluaciones = [b["evaluacion"] for f in filas for b in f["bloques"] if b["evaluacion"]]
     revision = situacion(evaluaciones)
-    admite = consultas.admite_jugadas(concurso)
+    admite = consultas.admite_jugadas_nuevas(concurso)
     numero_texto = str(concurso.numero)
     return render(
         request,

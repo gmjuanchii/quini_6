@@ -259,14 +259,18 @@ MENSAJES: dict[str, str] = {
     # jugada
     "jugada.actualizada": "Jugada actualizada",
     "jugada.ayuda_modalidades": (
-        "Al elegir el sorteo se muestran las modalidades en las que participa la jugada."
+        "Una o varias. POZO EXTRA requiere TRADICIONAL, LA SEGUNDA y REVANCHA."
     ),
+    "jugada.campo_modalidades": "Modalidades",
     "jugada.campo_sorteo": "Sorteo",
     "jugada.concurso_cerrado": (
         "Ya no se pueden registrar jugadas para este sorteo porque sus resultados fueron publicados"
     ),
     "jugada.concurso_no_disponible": (
         "Este sorteo todavía no está disponible para registrar jugadas"
+    ),
+    "jugada.concurso_pasado": (
+        "Ya no se pueden registrar jugadas para este sorteo porque su fecha ya pasó"
     ),
     "jugada.confirmar_eliminacion": "Esta acción no se puede deshacer.",  # [005] § 5
     "jugada.costo_invalido": (
@@ -280,8 +284,8 @@ MENSAJES: dict[str, str] = {
     "jugada.elegi_concurso": "Falta el sorteo de la jugada",
     "jugada.elegir_numeros": "Seis números (00 a 45)",
     "jugada.eliminada": "Jugada eliminada",
-    "jugada.escribir_numero": "Número",
     "jugada.exactamente_seis": "La jugada admite exactamente seis números",
+    "jugada.falta_modalidad": "Falta elegir al menos una modalidad",
     "jugada.faltan": "Faltan {n} números",
     "jugada.fija": (
         "Esta jugada no se puede modificar ni eliminar porque los resultados de su sorteo "
@@ -294,6 +298,7 @@ MENSAJES: dict[str, str] = {
         "Registro de una jugada hecha fuera de la aplicación. QUINI_6 no vende apuestas "
         "ni realiza pagos."
     ),
+    "jugada.modalidad_no_aplicable": "El sorteo elegido no tiene {modalidad}",
     "jugada.no_existe": "La jugada no existe o no está disponible",
     "jugada.opcion_sorteo": "Elegir un sorteo",
     "jugada.registrada": "Jugada registrada",
@@ -494,9 +499,7 @@ MENSAJES: dict[str, str] = {
     "rot.editar_jugada": "Editar jugada",
     "rot.guardar_igual": "Guardar igual",
     "rot.cancelar": "Cancelar",
-    "rot.participara_en": "Participará en: {modalidades}",
     "rot.seis_elegidos": "Seis números elegidos",
-    "rot.agregar": "Agregar",
     "rot.costo_jugada": "Costo de la jugada (en pesos)",
     "rot.costo_ayuda": "Por ejemplo, 1.500,50",
     "rot.guardar_cambios": "Guardar cambios",

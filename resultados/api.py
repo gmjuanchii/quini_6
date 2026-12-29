@@ -131,7 +131,7 @@ def publico_dto(concurso: Concurso) -> dict:
     vista = consultas.vista_publica_concurso(concurso)
     return {
         **resumen_dto(concurso),
-        "admite_jugadas": consultas.admite_jugadas(concurso),
+        "admite_jugadas": consultas.admite_jugadas_nuevas(concurso),
         "modalidades": [
             {
                 "slug": m.modalidad.slug,

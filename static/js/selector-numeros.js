@@ -1,8 +1,9 @@
-/* Selector de números de la jugada: mejora progresiva (R-10).
+/* Formulario de jugada (números y modalidades): mejora progresiva (R-10).
    Sin JavaScript, el formulario funciona igual con las casillas; el servidor repite todas
    las validaciones (AC-4.2 a AC-4.6).
    [003] R-13, HU-11: los textos salen del catálogo; el servidor los escribe en data-msg-* del
-   selector (#selector-numeros) y aquí solo se completan sus variables ({n}, {nn}, {modalidades}). */
+   selector (#selector-numeros) y aquí solo se completan sus variables ({n}).
+   [001] RN-05 (enmienda del 22/12/2026): solo se ofrecen las modalidades del sorteo elegido. */
 (function () {
   "use strict";
 
@@ -12,10 +13,8 @@
   var casillas = Array.prototype.slice.call(form.querySelectorAll('input[name="numeros"]'));
   var contador = document.getElementById("contador-numeros");
   var mensaje = document.getElementById("mensaje-selector");
-  var escrito = form.querySelector('input[name="numero_escrito"]');
-  var agregar = document.getElementById("agregar-numero");
   var concurso = form.querySelector('select[name="concurso"]');
-  var vista = document.getElementById("vista-modalidades");
+  var modalidades = Array.prototype.slice.call(form.querySelectorAll('input[name="modalidades"]'));
   var MAXIMO = 6;
   var selector = document.getElementById("selector-numeros");
   var textos = (selector && selector.dataset) || {};
@@ -26,7 +25,6 @@
     });
   }
 
-  function dosDigitos(n) { return (n < 10 ? "0" : "") + n; }
   function marcadas() { return casillas.filter(function (c) { return c.checked; }); }
   function avisar(texto) { mensaje.textContent = texto || ""; }
 
@@ -49,48 +47,20 @@
     });
   });
 
-  function agregarEscrito() {
-    var texto = (escrito.value || "").trim();
-    if (!/^\d{1,2}$/.test(texto) || parseInt(texto, 10) > 45) {
-      avisar(texto("msgFueraDeRango"));
-      return;
-    }
-    var valor = dosDigitos(parseInt(texto, 10));
-    var casilla = casillas.filter(function (c) { return c.value === valor; })[0];
-    if (casilla.checked) {
-      avisar(texto("msgRepetido", { nn: valor }));
-      return;
-    }
-    if (marcadas().length >= MAXIMO) {
-      avisar(texto("msgExactamenteSeis"));
-      return;
-    }
-    casilla.checked = true;
-    escrito.value = "";
-    avisar("");
-    actualizarContador();
-  }
-
-  if (escrito && agregar) {
-    agregar.hidden = false;
-    agregar.addEventListener("click", agregarEscrito);
-    escrito.addEventListener("keydown", function (e) {
-      if (e.key === "Enter") { e.preventDefault(); agregarEscrito(); }
-    });
-    form.addEventListener("submit", function () {
-      /* Un número escrito sin agregar se marca antes de enviar; si es inválido, lo valida el servidor. */
-      if ((escrito.value || "").trim()) { agregarEscrito(); }
+  /* Una casilla oculta queda deshabilitada: no se envía. Sin sorteo elegido se ven todas. */
+  function mostrarModalidades() {
+    var opcion = concurso.options[concurso.selectedIndex];
+    var aplicables = opcion && opcion.getAttribute("data-modalidades");
+    modalidades.forEach(function (casilla) {
+      var visible = !aplicables || aplicables.split(" ").indexOf(casilla.value) !== -1;
+      casilla.disabled = !visible;
+      casilla.closest("label").hidden = !visible;
     });
   }
 
-  if (concurso && vista) {
-    concurso.addEventListener("change", function () {
-      var opcion = concurso.options[concurso.selectedIndex];
-      var modalidades = opcion && opcion.getAttribute("data-modalidades");
-      vista.textContent = modalidades
-        ? texto("msgParticipa", { modalidades: modalidades })
-        : texto("msgAyudaModalidades");
-    });
+  if (concurso) {
+    concurso.addEventListener("change", mostrarModalidades);
+    mostrarModalidades();
   }
 
   if (mensaje) { mensaje.setAttribute("role", "status"); }

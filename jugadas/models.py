@@ -5,7 +5,12 @@ from django.db import models
 from django.db.models import F, Q
 from django.utils import timezone
 
+from dominio.tipos import ORDEN_MODALIDADES, Modalidad
 from resultados.models import Concurso
+
+
+def todas_las_modalidades() -> list[str]:
+    return [m.value for m in ORDEN_MODALIDADES]
 
 
 class Jugada(models.Model):
@@ -19,7 +24,11 @@ class Jugada(models.Model):
     n4 = models.SmallIntegerField()
     n5 = models.SmallIntegerField()
     n6 = models.SmallIntegerField()
-    costo = models.DecimalField(max_digits=16, decimal_places=2)
+    #: RN-05 (enmienda del 22/12/2026): modalidades elegidas (valores de ``Modalidad``). Las jugadas
+    #: anteriores tienen las cinco: siguen participando en todas las aplicables a su concurso.
+    modalidades = models.JSONField(default=todas_las_modalidades)
+    #: RN-09 suspendida (22/12/2026): el costo no se pide ni se muestra; se conserva el ya guardado.
+    costo = models.DecimalField(max_digits=16, decimal_places=2, null=True, blank=True)
     creada_en = models.DateTimeField(default=timezone.now)
     modificada_en = models.DateTimeField(default=timezone.now)
 
@@ -49,6 +58,13 @@ class Jugada(models.Model):
     @property
     def numeros_ordenados(self) -> list[int]:
         return sorted(self.numeros)
+
+    @property
+    def modalidades_elegidas(self) -> frozenset[Modalidad]:
+        return frozenset(Modalidad(m) for m in self.modalidades)
+
+    def asignar_modalidades(self, elegidas) -> None:
+        self.modalidades = [m.value for m in ORDEN_MODALIDADES if m in elegidas]
 
     def asignar_numeros(self, numeros) -> None:
         self.n1, self.n2, self.n3, self.n4, self.n5, self.n6 = sorted(numeros)

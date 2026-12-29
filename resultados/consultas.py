@@ -28,6 +28,7 @@ from dominio.tipos import (
     Modalidad,
     nombre_categoria,
 )
+from quini6 import fechas
 from resultados.models import (
     ESTADOS_EN_TRABAJO,
     Concurso,
@@ -165,13 +166,18 @@ def tiene_publicaciones(concurso: Concurso) -> bool:
 
 
 def admite_jugadas(concurso: Concurso) -> bool:
-    """RN-07 y RN-08: ninguna ``VersionNumeros`` publicada o reemplazada."""
+    """RN-08 (y parte de RN-07): ninguna ``VersionNumeros`` publicada o reemplazada."""
     cerradas = (EstadoVersion.PUBLICADA, EstadoVersion.REEMPLAZADA)
     for mc in concurso.modalidades.all():
         for version in mc.versiones_numeros.all():
             if version.estado in cerradas:
                 return False
     return True
+
+
+def admite_jugadas_nuevas(concurso: Concurso) -> bool:
+    """RN-07 (enmienda del 22/12/2026): además, el sorteo es de hoy o posterior."""
+    return concurso.fecha_sorteo >= fechas.hoy_buenos_aires() and admite_jugadas(concurso)
 
 
 def _q_publicado() -> Q:

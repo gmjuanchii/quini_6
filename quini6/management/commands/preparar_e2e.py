@@ -34,6 +34,7 @@ from extracciones.fuentes.fichas import obtener_fichas
 from extracciones.models import Extraccion
 from extracciones.servicios import procesar_extraccion
 from jugadas.models import Jugada
+from quini6.fechas import hoy_buenos_aires
 from resultados.models import Concurso, EstadoVersion, ModalidadConcurso, VersionNumeros
 
 ESCENARIOS = Path(settings.BASE_DIR) / "tests" / "fuentes_prueba" / "escenarios"
@@ -222,7 +223,7 @@ class Command(BaseCommand):
         # [003] HU-10, Fase 16: un sorteo próximo, sin números publicados, que admite jugadas
         # ([001] RN-07), fuera de la lista devuelta (las jugadas de ejemplo usan los publicados).
         proximo = Concurso.objects.create(
-            numero=3320, fecha_sorteo=date(2026, 12, 2), creado_por=autor
+            numero=3320, fecha_sorteo=hoy_buenos_aires() + timedelta(days=7), creado_por=autor
         )
         for modalidad in ORDEN_MODALIDADES:
             ModalidadConcurso.objects.create(concurso=proximo, modalidad=modalidad.value)

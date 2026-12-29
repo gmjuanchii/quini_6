@@ -18,13 +18,14 @@ from dominio.comparacion import (
     resumir_jugada,
 )
 from dominio.mensajes import MENSAJES, mensaje, mensaje_cantidad
+from dominio.tipos import ORDEN_MODALIDADES
 from jugadas import servicios
 from jugadas.forms import JugadaForm
 from jugadas.models import Jugada
 from quini6.confirmacion import confirmacion, datos
 from quini6.formulario_pendiente import con_pendiente, reanudable
 from quini6.idempotencia import con_idempotencia
-from quini6.templatetags.formato_ar import dos_digitos, fecha_ar, pesos
+from quini6.templatetags.formato_ar import dos_digitos, fecha_ar
 from resultados import consultas
 from resultados.models import VersionPremios
 
@@ -48,8 +49,13 @@ def _jugada_propia(request, id_: int):
     return jugada, None
 
 
-def _modalidades(concurso) -> list[str]:
-    return [mc.modalidad_enum.nombre for mc in consultas._modalidades(concurso)]
+def _modalidades(jugada) -> list[str]:
+    """RN-05: las elegidas que su concurso tiene como aplicables."""
+    return [
+        mc.modalidad_enum.nombre
+        for mc in consultas._modalidades(jugada.concurso)
+        if mc.modalidad_enum in jugada.modalidades_elegidas
+    ]
 
 
 CLASE_RESUMEN = {
@@ -82,7 +88,7 @@ def _comparacion(jugada, cache: dict | None = None):
         datos = consultas.datos_concurso(jugada.concurso)
         if cache is not None:
             cache[jugada.concurso_id] = datos
-    return comparar_jugada(jugada.numeros, datos)
+    return comparar_jugada(jugada.numeros, datos, jugada.modalidades_elegidas)
 
 
 def _resumen(resultados) -> dict:
@@ -101,7 +107,7 @@ def lista(request):
     filas = [
         {
             "jugada": j,
-            "modalidades_texto": ", ".join(_modalidades(j.concurso)),
+            "modalidades_texto": ", ".join(_modalidades(j)),
             "estado": _resumen(_comparacion(j, cache)),
         }
         for j in jugadas
@@ -136,7 +142,6 @@ def _render_formulario(request, form, jugada=None, duplicado=False, error_concur
             "jugada": jugada,
             "duplicado": duplicado,
             "error_concurso": error_concurso,
-            "modalidades": form.modalidades_elegidas(),
         },
     )
 
@@ -149,7 +154,7 @@ def _guardar(request, form, jugada=None):
             request.user,
             datos["concurso"],
             datos["numeros_validos"],
-            datos["costo"],
+            datos["modalidades"],
             datos["confirmar_duplicado"],
         )
     else:
@@ -157,7 +162,7 @@ def _guardar(request, form, jugada=None):
             jugada,
             datos["concurso"],
             datos["numeros_validos"],
-            datos["costo"],
+            datos["modalidades"],
             datos["confirmar_duplicado"],
         )
     if isinstance(resultado, servicios.ErrorJugada):
@@ -206,7 +211,9 @@ def detalle(request, id: int):
         return error
     resultados = _comparacion(jugada)
     actualizaciones = cambio_por_correccion(
-        jugada.numeros, consultas.historial_versiones(jugada.concurso)
+        jugada.numeros,
+        consultas.historial_versiones(jugada.concurso),
+        jugada.modalidades_elegidas,
     )
     from quini6.templatetags.ui import insignia
 
@@ -232,10 +239,9 @@ def detalle(request, id: int):
                     "rotulo": MENSAJES["rot.fecha_del_sorteo"],
                     "valor": fecha_ar(jugada.concurso.fecha_sorteo),
                 },
-                {"rotulo": MENSAJES["rot.costo"], "valor": pesos(jugada.costo)},
                 {
                     "rotulo": MENSAJES["rot.participa_en_rotulo"],
-                    "valor": ", ".join(_modalidades(jugada.concurso)),
+                    "valor": ", ".join(_modalidades(jugada)),
                 },
             ],
             "acciones": [
@@ -274,7 +280,7 @@ def editar(request, id: int):
     inicial = {
         "concurso": str(jugada.concurso.numero),
         "numeros": [f"{n:02d}" for n in jugada.numeros_ordenados],
-        "costo": f"{jugada.costo:.2f}".replace(".", ","),
+        "modalidades": [m.slug for m in ORDEN_MODALIDADES if m in jugada.modalidades_elegidas],
     }
     inicial = con_pendiente(request, inicial, JugadaForm)  # [003] FR-032
     form = JugadaForm(request.POST or None, initial=inicial, concurso_actual=jugada.concurso)
@@ -321,7 +327,6 @@ def _confirmar_eliminacion(jugada) -> dict:
             titulo=mensaje("jugada.eliminar_titulo", N=numero),
             datos=datos(
                 ("rot.fecha_del_sorteo", fecha_ar(jugada.concurso.fecha_sorteo)),
-                ("rot.costo", pesos(jugada.costo)),
                 ("rot.numeros_jugada", " ".join(dos_digitos(n) for n in jugada.numeros_ordenados)),
             ),
             consecuencia=mensaje("jugada.confirmar_eliminacion"),

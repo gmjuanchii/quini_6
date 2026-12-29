@@ -21,7 +21,6 @@ ticket. Mismo marcado que frontend/src/app/mis-jugadas/page.tsx.
       <th scope="col" class="{% clases 'columna' 'fecha' %}">{% msg "rot.fecha_del_sorteo" %}</th>
       <th scope="col" class="{% clases 'columna' 'texto' %}">{% msg "rot.numeros" %}</th>
       <th scope="col" class="{% clases 'columna' 'estado' %}">{% msg "rot.aciertos" %}</th>
-      <th scope="col" class="{% clases 'columna' 'cifra' %}">{% msg "rot.costo" %}</th>
     </tr></thead>
     <tbody>
       {% for fila in filas %}
@@ -30,7 +29,6 @@ ticket. Mismo marcado que frontend/src/app/mis-jugadas/page.tsx.
           <td data-rotulo="{% msg 'rot.fecha_del_sorteo' %}" class="{% clases 'columna' 'fecha' %}">{{ fila.jugada.concurso.fecha_sorteo|fecha_ar }}</td>
           <td data-rotulo="{% msg 'rot.numeros' %}" class="{% clases 'columna' 'texto' %}">{% msg "rot.numeros_jugada" as t_num %}{% include "resultados/_bolillas.html" with numeros=fila.jugada.numeros_ordenados rotulo=t_num %}<p class="m-0 text-xs text-muted-foreground">{% msg "rot.participa_en" modalidades=fila.modalidades_texto %}</p></td>
           <td data-rotulo="{% msg 'rot.aciertos' %}" class="{% clases 'columna' 'estado' %}">{% include "ui/_insignia.html" with i=fila.estado.texto|insignia:fila.estado.clase %}</td>
-          <td data-rotulo="{% msg 'rot.costo' %}" class="{% clases 'columna' 'cifra' %}">{{ fila.jugada.costo|pesos }}</td>
         </tr>
       {% endfor %}
     </tbody>

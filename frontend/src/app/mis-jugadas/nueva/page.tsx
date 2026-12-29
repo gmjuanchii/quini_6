@@ -30,20 +30,26 @@ export default async function NuevaJugada({
   const pedido = String((Array.isArray(sp.concurso) ? sp.concurso[0] : sp.concurso) ?? "").trim();
   const elegido = sorteos.find((s) => String(s.numero) === pedido);
   // [001] AC-4.7, AC-4.8: el sorteo pedido no admite jugadas (mismos textos que Django): si existe,
-  // ya está cerrado; si no, no está disponible.
+  // ya está cerrado (con números publicados) o su fecha ya pasó; si no, no está disponible.
   let errorSorteo: string | undefined;
   if (pedido && !elegido) {
     const api = await apiServidor();
-    const { response } = await api.GET("/api/v1/sorteos/{numero}/", {
+    const { data } = await api.GET("/api/v1/sorteos/{numero}/", {
       params: { path: { numero: Number(pedido) || 0 } },
     });
-    errorSorteo = msg(response.ok ? "jugada.concurso_cerrado" : "jugada.concurso_no_disponible");
+    errorSorteo = msg(
+      !data
+        ? "jugada.concurso_no_disponible"
+        : data.modalidades.some((m) => m.numeros)
+          ? "jugada.concurso_cerrado"
+          : "jugada.concurso_pasado",
+    );
   }
   const reanudado = await formularioReanudado();
   const inicial = {
     sorteo: reanudado?.sorteo?.[0] ?? (elegido ? String(elegido.numero) : ""),
+    modalidades: reanudado?.modalidades ?? [],
     numeros: reanudado?.numeros ?? [],
-    costo: reanudado?.costo?.[0] ?? "",
   };
   return (
     <>

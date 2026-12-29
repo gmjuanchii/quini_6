@@ -27,7 +27,11 @@ def _dos_veces(cliente, ruta, datos):
 
 def test_registrar_jugada(cliente_a):
     crear_concurso(9001, date(2099, 3, 2))
-    datos = {"concurso": "9001", "numeros": ["03", "08", "14", "21", "32", "40"], "costo": "100"}
+    datos = {
+        "concurso": "9001",
+        "numeros": ["03", "08", "14", "21", "32", "40"],
+        "modalidades": ["primer-sorteo"],
+    }
     _dos_veces(cliente_a, "/mis-jugadas/nueva/", datos)
     assert Jugada.objects.count() == 1
 

@@ -27,19 +27,33 @@ NO_EXISTE = "La jugada no existe o no está disponible"
 DUPLICADA = MENSAJES["jugada.duplicada"]
 
 
-def _datos(concurso="9001", numeros=SEIS, costo="1500,50", **extra):
-    return {"concurso": concurso, "numeros": list(numeros), "costo": costo, **extra}
+TODAS = [m.slug for m in (PS, LS, RV, SS, PE)]
+
+
+def _datos(concurso="9001", numeros=SEIS, modalidades=TODAS, **extra):
+    return {
+        "concurso": concurso,
+        "numeros": list(numeros),
+        "modalidades": list(modalidades),
+        **extra,
+    }
 
 
 def _registrar(cliente, **kwargs):
     return cliente.post("/mis-jugadas/nueva/", _datos(**kwargs), follow=True)
 
 
-def _jugada(usuario, concurso, numeros=(3, 8, 14, 21, 32, 40), costo="100"):
-    j = Jugada(usuario=usuario, concurso=concurso, costo=Decimal(costo))
+def _jugada(usuario, concurso, numeros=(3, 8, 14, 21, 32, 40), costo=None):
+    j = Jugada(usuario=usuario, concurso=concurso, costo=costo)
     j.asignar_numeros(numeros)
     j.save()
     return j
+
+
+@pytest.fixture(autouse=True)
+def hoy_fijo(monkeypatch):
+    """RN-07 (enmienda del 22/12/2026): los sorteos de estas pruebas todavía no ocurrieron."""
+    monkeypatch.setattr("quini6.fechas.hoy_buenos_aires", lambda: date(2025, 3, 1))
 
 
 @pytest.fixture
@@ -55,7 +69,6 @@ class TestRegistro:
         for texto in (
             "N.º 9001",  # [003] HU-09: columna "Sorteo" de la tabla
             "02/03/2025",
-            "$ 1.500,50",
             "REVANCHA",
             "SIEMPRE SALE",
             "POZO EXTRA",
@@ -65,7 +78,8 @@ class TestRegistro:
             assert texto in contenido
         jugada = Jugada.objects.get()
         assert jugada.usuario == usuario_a
-        assert jugada.costo == Decimal("1500.50")
+        assert jugada.costo is None
+        assert jugada.modalidades_elegidas == {PS, LS, RV, SS, PE}
         assert jugada.numeros == frozenset({3, 8, 14, 21, 32, 40})
 
     def test_ac_4_2_faltan(self, cliente_a, concurso):
@@ -80,12 +94,12 @@ class TestRegistro:
 
     @pytest.mark.parametrize("valor", ["46", "abc"])
     def test_ac_4_4_fuera_de_rango(self, cliente_a, concurso, valor):
-        r = _registrar(cliente_a, numeros=SEIS[:5], numero_escrito=valor)
+        r = _registrar(cliente_a, numeros=[*SEIS[:5], valor])
         assert MENSAJES["jugada.fuera_de_rango"] in r.content.decode()
         assert not Jugada.objects.exists()
 
     def test_ac_4_5_repetido(self, cliente_a, concurso):
-        r = _registrar(cliente_a, numeros=["07", "08", "14", "21", "32"], numero_escrito="7")
+        r = _registrar(cliente_a, numeros=["07", "08", "14", "21", "32", "7"])
         assert mensaje("jugada.repetido", nn="07") in r.content.decode()
         assert not Jugada.objects.exists()
 
@@ -94,11 +108,55 @@ class TestRegistro:
         assert MENSAJES["jugada.elegi_concurso"] in r.content.decode()
         assert not Jugada.objects.exists()
 
-    def test_ac_4_6_muestra_modalidades_sin_elegirlas(self, cliente_a, concurso):
+    def test_solo_seis_numeros_sin_campo_de_texto_ni_costo(self, cliente_a, concurso):
+        """Enmienda del 22/12/2026: los números, solo en la grilla; sin costo."""
+        contenido = cliente_a.get("/mis-jugadas/nueva/").content.decode()
+        assert contenido.count('name="numeros"') == 46
+        for ausente in ("numero_escrito", "agregar-numero", 'name="costo"', "Costo"):
+            assert ausente not in contenido
+
+
+class TestModalidades:
+    """RN-05, AC-4.18 a AC-4.20 (enmienda del 22/12/2026): una o varias modalidades."""
+
+    def test_ac_4_18_casillas_del_formulario(self, cliente_a, concurso):
         contenido = cliente_a.get("/mis-jugadas/nueva/?concurso=9001").content.decode()
-        assert "Participará en" in contenido
-        assert "TRADICIONAL" in contenido
-        assert 'name="modalidad' not in contenido
+        assert re.findall(r'name="modalidades" value="([a-z-]+)"', contenido) == TODAS
+        assert f'data-modalidades="{" ".join(TODAS)}"' in contenido
+
+    def test_ac_4_18_solo_algunas(self, cliente_a, concurso):
+        contenido = _registrar(cliente_a, modalidades=[LS.slug, PS.slug]).content.decode()
+        assert "Participa en: TRADICIONAL, LA SEGUNDA<" in contenido
+        j = Jugada.objects.get()
+        assert j.modalidades == ["PRIMER_SORTEO", "LA_SEGUNDA"]
+        editar = cliente_a.get(f"/mis-jugadas/{j.id}/editar/").content.decode()
+        marcadas = re.findall(r'name="modalidades" value="([a-z-]+)"[^>]*checked', editar)
+        assert marcadas == [PS.slug, LS.slug]
+        for modalidad in (PS, LS, RV):
+            cargar_numeros(concurso, modalidad, frozenset({3, 8, 14, 21, 32, 40}))
+        detalle = cliente_a.get(f"/mis-jugadas/{j.id}/").content.decode()
+        assert detalle.count("comparacion__bloque") == 2
+        assert "REVANCHA" not in detalle
+
+    @pytest.mark.parametrize(
+        ("modalidades", "texto"),
+        [
+            ([], MENSAJES["jugada.falta_modalidad"]),
+            ([PS.slug, PE.slug], MENSAJES["admin.premio_extra_requiere"]),
+            (["otra"], MENSAJES["api.dato_invalido"]),
+        ],
+    )
+    def test_ac_4_19_eleccion_invalida(self, cliente_a, concurso, modalidades, texto):
+        r = _registrar(cliente_a, modalidades=modalidades)
+        assert f"<span>{texto}</span>" in r.content.decode()
+        assert not Jugada.objects.exists()
+
+    def test_ac_4_19_no_aplicable_al_sorteo(self, cliente_a):
+        crear_concurso(9001, date(2025, 3, 2), modalidades=[PS, LS])
+        r = _registrar(cliente_a, modalidades=[PS.slug, SS.slug])
+        texto = mensaje("jugada.modalidad_no_aplicable", modalidad="SIEMPRE SALE")
+        assert texto in r.content.decode()
+        assert not Jugada.objects.exists()
 
 
 class TestConcursoDeLaJugada:
@@ -116,11 +174,28 @@ class TestConcursoDeLaJugada:
         assert texto in _registrar(cliente_a).content.decode()
         assert not Jugada.objects.exists()
 
-    def test_ac_4_8_pasado_con_borradores_acepta(self, cliente_a):
-        c = crear_concurso(9001, date(2024, 12, 1))
+    def test_ac_4_8_de_hoy_con_borradores_acepta(self, cliente_a):
+        c = crear_concurso(9001, date(2025, 3, 1))
         cargar_numeros(c, PS, frozenset({1, 2, 3, 4, 5, 6}), estado="BORRADOR")
         r = _registrar(cliente_a)
         assert "Jugada registrada" in r.content.decode()
+
+    def test_ac_4_8_pasado(self, cliente_a, concurso, usuario_a, monkeypatch):
+        """RN-07: con la fecha pasada no se ofrece ni se acepta, aunque no tenga resultados."""
+        j = _jugada(usuario_a, concurso)
+        monkeypatch.setattr("quini6.fechas.hoy_buenos_aires", lambda: date(2025, 3, 3))
+        texto = MENSAJES["jugada.concurso_pasado"]
+        contenido = cliente_a.get("/mis-jugadas/nueva/?concurso=9001").content.decode()
+        assert texto in contenido
+        assert 'value="9001"' not in contenido
+        assert texto in _registrar(cliente_a).content.decode()
+        assert "Registrar una jugada" not in cliente_a.get("/resultados/9001/").content.decode()
+        assert Jugada.objects.count() == 1
+        # RN-08: la jugada ya registrada se puede editar hasta que se publiquen los números.
+        r = cliente_a.post(
+            f"/mis-jugadas/{j.id}/editar/", _datos(modalidades=[PS.slug]), follow=True
+        )
+        assert "Jugada actualizada" in r.content.decode()
 
     def test_ac_4_9_resultado_pendiente(self, cliente_a, concurso):
         r = _registrar(cliente_a)
@@ -129,17 +204,18 @@ class TestConcursoDeLaJugada:
 
 class TestEdicionYEliminacion:
     def test_ac_4_10_editar(self, cliente_a, concurso, usuario_a):
-        j = _jugada(usuario_a, concurso)
+        j = _jugada(usuario_a, concurso, costo=Decimal("100"))
         r = cliente_a.post(
             f"/mis-jugadas/{j.id}/editar/",
-            _datos(numeros=["01", "02", "03", "04", "05", "06"], costo="200"),
+            _datos(numeros=["01", "02", "03", "04", "05", "06"], modalidades=[PS.slug, LS.slug]),
             follow=True,
         )
         contenido = r.content.decode()
         assert "Jugada actualizada" in contenido
         j.refresh_from_db()
         assert j.numeros == frozenset({1, 2, 3, 4, 5, 6})
-        assert j.costo == Decimal("200")
+        assert j.modalidades_elegidas == {PS, LS}
+        assert j.costo == Decimal("100")  # RN-09: el costo guardado se conserva
         assert ">01<" in contenido
 
     def test_ac_4_11_eliminar(self, cliente_a, concurso, usuario_a):
@@ -242,16 +318,14 @@ class TestHistorial:
 
 
 class TestCosto:
-    def test_ac_4_16_vacio(self, cliente_a, concurso):
-        r = _registrar(cliente_a, costo="")
-        assert MENSAJES["jugada.costo_vacio"] in r.content.decode()
-        assert not Jugada.objects.exists()
-
-    @pytest.mark.parametrize("costo", ["-1", "abc", "10,505"])
-    def test_ac_4_16_invalido(self, cliente_a, concurso, costo):
-        r = _registrar(cliente_a, costo=costo)
-        assert MENSAJES["jugada.costo_invalido"] in r.content.decode()
-        assert not Jugada.objects.exists()
+    def test_rn_09_suspendida_ninguna_pantalla_lo_muestra(self, cliente_a, concurso, usuario_a):
+        """Enmienda del 22/12/2026: el costo guardado no se muestra."""
+        j = _jugada(usuario_a, concurso, costo=Decimal("1500.50"))
+        rutas = ["", f"{j.id}/", f"{j.id}/editar/", f"{j.id}/eliminar/", "nueva/"]
+        for ruta in rutas:
+            contenido = cliente_a.get(f"/mis-jugadas/{ruta}").content.decode()
+            assert "Costo" not in contenido, ruta
+            assert "1.500,50" not in contenido, ruta
 
 
 class TestRegistrarDesdeElConcurso:

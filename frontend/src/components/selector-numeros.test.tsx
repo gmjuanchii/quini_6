@@ -7,24 +7,12 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { msg } from "@/lib/mensajes";
 
-import { agregarEscrito, SelectorNumeros } from "./selector-numeros";
+import { SelectorNumeros } from "./selector-numeros";
 
 afterEach(cleanup);
 
-describe("agregarEscrito", () => {
-  it("valida rango, repetidos y el máximo", () => {
-    expect(agregarEscrito("7", [])).toEqual({ numero: "07" });
-    expect(agregarEscrito("46", [])).toEqual({ mensaje: msg("jugada.fuera_de_rango") });
-    expect(agregarEscrito("x", [])).toEqual({ mensaje: msg("jugada.fuera_de_rango") });
-    expect(agregarEscrito("07", ["07"])).toEqual({ mensaje: msg("jugada.repetido", { nn: "07" }) });
-    expect(agregarEscrito("08", ["01", "02", "03", "04", "05", "06"])).toEqual({
-      mensaje: msg("jugada.exactamente_seis"),
-    });
-  });
-});
-
 describe("SelectorNumeros", () => {
-  it("contador, no más de seis y Agregar", () => {
+  it("contador y no más de seis; sin campo para escribir números", () => {
     render(<SelectorNumeros iniciales={["01", "02", "03", "04", "05"]} />);
     expect(screen.getByText(msg("jugada.faltan_uno") /* [005] AC-1.4 */)).toBeTruthy();
     fireEvent.click(screen.getByLabelText("06"));
@@ -34,12 +22,8 @@ describe("SelectorNumeros", () => {
     expect(document.getElementById("mensaje-selector")!.textContent).toBe(
       msg("jugada.exactamente_seis"),
     );
-    fireEvent.click(screen.getByLabelText("06"));
-    fireEvent.change(screen.getByLabelText(msg("jugada.escribir_numero")), {
-      target: { value: "45" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: msg("rot.agregar") }));
-    expect((screen.getByLabelText("45") as HTMLInputElement).checked).toBe(true);
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("errores del servidor junto al grupo", () => {

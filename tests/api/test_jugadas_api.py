@@ -30,6 +30,13 @@ pytestmark = pytest.mark.django_db
 
 API = "/api/v1/jugadas/"
 SEIS = ["03", "08", "14", "21", "32", "40"]
+TODAS = ["primer-sorteo", "la-segunda", "revancha", "siempre-sale", "premio-extra"]
+
+
+@pytest.fixture(autouse=True)
+def hoy_fijo(monkeypatch):
+    """RN-07 (enmienda del 22/12/2026): los sorteos de estas pruebas todavía no ocurrieron."""
+    monkeypatch.setattr("quini6.fechas.hoy_buenos_aires", lambda: date(2025, 3, 1))
 
 
 def _cliente(correo):
@@ -64,7 +71,7 @@ def _enviar(cliente, metodo, ruta, datos=None, clave=None):
 
 
 def _datos(**extra):
-    return {"sorteo": "9001", "numeros": SEIS, "costo": "1500,50", **extra}
+    return {"sorteo": "9001", "numeros": SEIS, "modalidades": TODAS, **extra}
 
 
 def _jugada(usuario, concurso, numeros=(3, 8, 14, 21, 32, 40)):
@@ -81,7 +88,7 @@ def test_registrar_201_con_aviso_e_idempotencia(ana, sorteo):
     jugada = respuesta.json()
     assert jugada["sorteo"] == {"numero": 9001, "fecha": "2025-03-02"}
     assert jugada["numeros"] == [3, 8, 14, 21, 32, 40]
-    assert jugada["costo"] == "1500.50"
+    assert "costo" not in jugada  # [001] RN-09 suspendida
     assert jugada["modificable"] is True
     assert "REVANCHA" in jugada["modalidades"]
     otra = _enviar(ana, "POST", API, _datos(), clave)
@@ -98,7 +105,12 @@ def test_registrar_201_con_aviso_e_idempotencia(ana, sorteo):
         ({"sorteo": ""}, "sorteo", MENSAJES["jugada.elegi_concurso"]),
         ({"numeros": SEIS[:4]}, "numeros", mensaje("jugada.faltan", n=2)),
         ({"numeros": [*SEIS[:5], "46"]}, "numeros", MENSAJES["jugada.fuera_de_rango"]),
-        ({"costo": ""}, "costo", MENSAJES["jugada.costo_vacio"]),
+        ({"modalidades": []}, "modalidades", MENSAJES["jugada.falta_modalidad"]),
+        (
+            {"modalidades": ["premio-extra"]},
+            "modalidades",
+            MENSAJES["admin.premio_extra_requiere"],
+        ),
     ],
 )
 def test_registrar_422_con_los_textos_del_formulario(ana, sorteo, datos, campo, texto):
@@ -106,6 +118,18 @@ def test_registrar_422_con_los_textos_del_formulario(ana, sorteo, datos, campo, 
     assert respuesta.status_code == 422
     assert (campo, texto) in {(e["campo"], e["mensaje"]) for e in respuesta.json()["errores"]}
     assert not Jugada.objects.exists()
+
+
+def test_registrar_solo_algunas_modalidades(ana, sorteo):
+    """[001] RN-05 (enmienda del 22/12/2026)."""
+    respuesta = _enviar(ana, "POST", API, _datos(modalidades=["la-segunda", "primer-sorteo"]))
+    assert respuesta.status_code == 201
+    jugada = respuesta.json()
+    assert jugada["modalidades"] == ["TRADICIONAL", "LA SEGUNDA"]
+    assert [c["modalidad"]["slug"] for c in jugada["comparacion"]] == [
+        "primer-sorteo",
+        "la-segunda",
+    ]
 
 
 def test_duplicada_409_con_confirmar_y_luego_se_guarda(ana, sorteo):
@@ -166,6 +190,7 @@ def test_jugada_fija_409(ana):
 def test_sorteos_disponibles(ana, sorteo):
     cerrado = crear_concurso(9100, date(2025, 3, 5))
     cargar_numeros(cerrado, Modalidad.PRIMER_SORTEO, frozenset({1, 2, 3, 4, 5, 6}))
+    crear_concurso(8999, date(2025, 2, 26))  # ya pasó, sin resultados (RN-07)
     disponibles = ana.get(f"{API}sorteos-disponibles/").json()
     assert [s["numero"] for s in disponibles] == [9001]
     assert disponibles[0]["modalidades"][0]["nombre"] == "TRADICIONAL"
