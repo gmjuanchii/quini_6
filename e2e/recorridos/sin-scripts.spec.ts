@@ -1,6 +1,7 @@
 // [003] T142 (quickstart #19, NFR-007): sin scripts todo sigue funcionando con su versión básica.
 import { expect, test } from "@playwright/test";
 import { msg } from "../apoyo/mensajes";
+import { elegirModalidades } from "../apoyo/jugada";
 import { ingresarComo } from "../apoyo/sesion";
 
 test.beforeEach(async ({}, info) => {
@@ -51,7 +52,7 @@ test("ingresar y registrar una jugada", async ({ page }) => {
   while (elegidos.size < 6) elegidos.add(String(Math.floor(Math.random() * 46)).padStart(2, "0"));
   // Sin scripts, la casilla visible es la etiqueta (la entrada está oculta a la vista).
   for (const n of elegidos) await page.locator("label", { has: page.locator(`input[value="${n}"]`) }).click();
-  await page.getByLabel(/^Costo/).fill("100");
+  await elegirModalidades(page);
   await page.getByRole("button", { name: "Registrar jugada" }).click();
   await expect(page).toHaveURL(/\/mis-jugadas\/$/);
   await expect(page.locator("main [data-aviso=success]")).toContainText(msg("jugada.registrada"));

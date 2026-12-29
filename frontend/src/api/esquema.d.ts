@@ -1920,10 +1920,10 @@ export interface components {
              */
             confirmar_duplicado: boolean;
             /**
-             * Costo
-             * @default
+             * Modalidades
+             * @default []
              */
-            costo: string;
+            modalidades: string[];
             /**
              * Numeros
              * @default []
@@ -1985,8 +1985,6 @@ export interface components {
         JugadaDTO: {
             /** Comparacion */
             comparacion: components["schemas"]["ComparacionModalidad"][];
-            /** Costo */
-            costo: string;
             /** Creada En */
             creada_en: string;
             estado: components["schemas"]["EstadoJugada"];
@@ -2005,8 +2003,6 @@ export interface components {
         };
         /** JugadaResumen */
         JugadaResumen: {
-            /** Costo */
-            costo: string;
             estado: components["schemas"]["EstadoJugada"];
             /** Id */
             id: number;

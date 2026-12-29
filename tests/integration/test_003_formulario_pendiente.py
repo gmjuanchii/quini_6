@@ -22,7 +22,7 @@ NUEVA = "/mis-jugadas/nueva/"
 DATOS = {
     "concurso": "9001",
     "numeros": ["03", "08", "14", "21", "32", "40"],
-    "costo": "1500,50",
+    "modalidades": ["primer-sorteo", "la-segunda"],
     "csrfmiddlewaretoken": "token-csrf",
     "clave_idempotencia": "8d5e0c4e-0000-4000-8000-000000000000",
 }
@@ -60,7 +60,7 @@ def test_post_sin_sesion_muestra_ingresar_con_lo_escrito_firmado(concurso):
     datos = signing.loads(_pendiente(contenido), salt=formulario_pendiente.SAL)
     assert datos["ruta"] == NUEVA
     assert datos["campos"]["numeros"] == DATOS["numeros"]
-    assert datos["campos"]["costo"] == ["1500,50"]
+    assert datos["campos"]["modalidades"] == DATOS["modalidades"]
     assert not {"csrfmiddlewaretoken", "clave_idempotencia"} & set(datos["campos"])
     assert not Jugada.objects.exists()
 
@@ -92,7 +92,8 @@ def test_al_ingresar_se_muestra_el_formulario_precargado_sin_registrar(concurso)
     assert 'id="form-jugada"' in contenido
     for numero in DATOS["numeros"]:
         assert re.search(rf'<input[^>]*value="{numero}"[^>]*checked', contenido), numero
-    assert 'value="1500,50"' in contenido
+    for slug in DATOS["modalidades"]:
+        assert re.search(rf'<input[^>]*value="{slug}"[^>]*checked', contenido), slug
     assert re.search(r'<option value="9001"[^>]*selected', contenido)
     assert not Jugada.objects.exists()  # nada se envía solo
     assert cliente.get("/mis-jugadas/").status_code == 200  # quedó la sesión iniciada

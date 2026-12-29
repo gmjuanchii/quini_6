@@ -82,8 +82,8 @@ Con estos datos se reproducen los **ejemplos de referencia** de la spec. Los nú
    - al intentar elegir un séptimo → "La jugada admite exactamente seis números" (AC-4.3);
    - al escribir `46` o `abc` → se rechaza con el rango permitido (AC-4.4);
    - al escribir dos veces `07` → "El 07 ya está en tu jugada" (AC-4.5);
-   - con el costo vacío → "Ingresá el costo de tu jugada" (AC-4.16).
-6. Registrar estas jugadas, todas con costo `1500,50`:
+   - sin marcar ninguna modalidad → "Falta elegir al menos una modalidad" (AC-4.19, enmienda del 22/12/2026).
+6. Registrar estas jugadas, todas con las cinco modalidades marcadas:
    - concurso 9001: `03 08 14 21 32 40` (Ejemplo 1);
    - concurso 9002: `01 07 12 19 28 44` (Ejemplo 2);
    - concurso 9003: `02 09 16 23 31 42` (Ejemplo 3).

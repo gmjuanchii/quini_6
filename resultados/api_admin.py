@@ -717,7 +717,7 @@ def revision_dto(revision) -> dict:
 def panel_dto(concurso: Concurso) -> dict:
     return {
         **sorteo_dto(concurso),
-        "admite_jugadas": consultas.admite_jugadas(concurso),
+        "admite_jugadas": consultas.admite_jugadas_nuevas(concurso),
         "tiene_publicaciones": consultas.tiene_publicaciones(concurso),
         # [004] AC-7.5: la misma situación que la columna "Revisión".
         "revision": revision_dto(servicios.revision_de_sorteos([concurso.id])[concurso.id]),

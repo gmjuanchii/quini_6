@@ -3,6 +3,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { sinDesplazamientoHorizontal } from "../apoyo/desborde";
 import { msg } from "../apoyo/mensajes";
+import { elegirModalidades } from "../apoyo/jugada";
 import { ingresarComo } from "../apoyo/sesion";
 
 const NUEVA = "/mis-jugadas/nueva/";
@@ -13,10 +14,10 @@ function numerosAlAzar(): string[] {
   return [...elegidos];
 }
 
-async function completarJugada(page: Page, numeros: string[], costo: string) {
+async function completarJugada(page: Page, numeros: string[]) {
   await page.getByLabel(/^(Concurso|Sorteo)$/).selectOption({ index: 1 });
   for (const n of numeros) await page.getByLabel(n, { exact: true }).check({ force: true });
-  await page.getByLabel(/^Costo/).fill(costo);
+  await elegirModalidades(page);
 }
 
 async function cantidadDeJugadas(page: Page): Promise<number> {
@@ -29,7 +30,7 @@ test("sin conexión no se envía; 'Reintentar' crea una sola jugada (FR-031)", a
   await ingresarComo(page, "usuaria", "/mis-jugadas/");
   const antes = await cantidadDeJugadas(page);
   await page.goto(NUEVA);
-  await completarJugada(page, numerosAlAzar(), "1234,56");
+  await completarJugada(page, numerosAlAzar());
   await context.setOffline(true);
   await page.getByRole("button", { name: "Registrar jugada" }).click();
   const aviso = page.locator("[data-sin-conexion]");
@@ -52,7 +53,7 @@ test("sesión vencida: ingresar y ver el formulario precargado sin enviarse (FR-
   const antes = await cantidadDeJugadas(page);
   await page.goto(NUEVA);
   const numeros = numerosAlAzar();
-  await completarJugada(page, numeros, "777,70");
+  await completarJugada(page, numeros);
   const cookies = await context.cookies();
   await context.clearCookies();
   await context.addCookies(cookies.filter((c) => c.name !== "sessionid"));
@@ -66,9 +67,11 @@ test("sesión vencida: ingresar y ver el formulario precargado sin enviarse (FR-
   await page.getByRole("button", { name: "Ingresar" }).click();
   // [003] AC-14.4: si el formulario vive en Next.js e "Ingresar" en Django, un paso más y explícito.
   const volver = page.getByRole("button", { name: msg("cuenta.volver_formulario") });
-  await expect(volver.or(page.getByLabel(/^Costo/))).toBeVisible();
+  const segunda = page.getByRole("checkbox", { name: "LA SEGUNDA" });
+  await expect(volver.or(segunda)).toBeVisible();
   if (await volver.isVisible()) await volver.click();
-  await expect(page.getByLabel(/^Costo/)).toHaveValue("777,70");
+  await expect(segunda).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "REVANCHA" })).not.toBeChecked();
   for (const n of numeros) await expect(page.getByLabel(n, { exact: true })).toBeChecked();
   expect(await cantidadDeJugadas(page)).toBe(antes); // nada se envió solo
 });

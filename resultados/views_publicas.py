@@ -127,7 +127,7 @@ def detalle(request, numero: int):
             "vista": consultas.vista_publica_concurso(concurso),
             "concurso": concurso,
             "estado": _estado(concurso),
-            "admite_jugadas": consultas.admite_jugadas(concurso),
+            "admite_jugadas": consultas.admite_jugadas_nuevas(concurso),
             "color_tema": COLOR_TEMA_RESULTADOS,
             "simulados": [formatear(n) for n in simulacion[1]] if simulacion else None,
             "volver_href": f"{simulacion[0]}#premios" if simulacion else "/resultados/",

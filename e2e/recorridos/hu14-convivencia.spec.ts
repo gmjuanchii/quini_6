@@ -9,6 +9,7 @@ import { expect, test } from "@playwright/test";
 
 import { DJANGO_DIRECTO, URL_SIN_NEXT, atiende, interfaz, irA, soloEnConvivencia } from "../apoyo/convivencia";
 import { msg } from "../apoyo/mensajes";
+import { elegirModalidades } from "../apoyo/jugada";
 import { ingresarComo } from "../apoyo/sesion";
 
 const EXTRACCIONES = "/administracion/extracciones/";
@@ -72,7 +73,7 @@ test("sesión vencida en un formulario de Next.js → 'Volver al formulario' (AC
   await ingresarComo(page, "usuaria", "/mis-jugadas/nueva/");
   await page.getByLabel(/^(Concurso|Sorteo)$/).selectOption({ index: 1 });
   for (const n of ["02", "11", "23", "34", "39", "44"]) await page.getByLabel(n, { exact: true }).check({ force: true });
-  await page.getByLabel(/^Costo/).fill("321,00");
+  await elegirModalidades(page);
   // Una respuesta en camino (avisos, precarga) volvería a escribir la sesión que se borra.
   await page.waitForLoadState("networkidle");
   const cookies = await context.cookies();
@@ -88,7 +89,7 @@ test("sesión vencida en un formulario de Next.js → 'Volver al formulario' (AC
   await page.getByRole("button", { name: "Ingresar" }).click();
   // Django ("Ingresar") ofrece volver; el POST explícito lo atiende Next.js, que precarga sin enviar.
   await page.getByRole("button", { name: msg("cuenta.volver_formulario") }).click();
-  await expect(page.getByLabel(/^Costo/)).toHaveValue("321,00");
+  await expect(page.getByRole("checkbox", { name: "LA SEGUNDA" })).toBeChecked();
   await expect(page.getByLabel("23", { exact: true })).toBeChecked();
 });
 

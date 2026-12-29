@@ -4,6 +4,7 @@ import { expect, test } from "@playwright/test";
 import { sinIncidenciasGraves } from "../apoyo/accesibilidad";
 import { sinDesplazamientoHorizontal } from "../apoyo/desborde";
 import { msg } from "../apoyo/mensajes";
+import { elegirModalidades } from "../apoyo/jugada";
 import { ingresarComo } from "../apoyo/sesion";
 
 const toasts = (page) => page.locator("[data-aviso-toast]");
@@ -17,7 +18,7 @@ async function registrarJugada(page) {
   for (const n of elegidos) {
     await page.getByLabel(n, { exact: true }).check({ force: true });
   }
-  await page.getByLabel(/^Costo/).fill("100");
+  await elegirModalidades(page);
   await page.getByRole("button", { name: "Registrar jugada" }).click();
   await page.waitForURL(/\/mis-jugadas\/(\d+\/)?$/);
 }

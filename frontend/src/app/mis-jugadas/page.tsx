@@ -13,7 +13,7 @@ import { Icono } from "@/components/icono";
 import { PageHeader } from "@/components/page-header";
 import { Insignia, insigniaDeClase } from "@/components/status-badge";
 import { boton, columna } from "@/components/ui/variantes";
-import { dosDigitos, fecha, pesos } from "@/lib/formato";
+import { dosDigitos, fecha } from "@/lib/formato";
 import { msg, msgCantidad } from "@/lib/mensajes";
 import { verificarRespuesta } from "@/lib/sesion";
 import { cn } from "@/lib/utils";
@@ -67,9 +67,6 @@ export default async function MisJugadas() {
                   <th scope="col" className={columna({ tipo: "estado" })}>
                     {msg("rot.aciertos")}
                   </th>
-                  <th scope="col" className={columna({ tipo: "cifra" })}>
-                    {msg("rot.costo")}
-                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -103,9 +100,6 @@ export default async function MisJugadas() {
                     </td>
                     <td data-rotulo={msg("rot.aciertos")} className={columna({ tipo: "estado" })}>
                       <Insignia {...insigniaDeClase(j.estado.texto, j.estado.clase)} />
-                    </td>
-                    <td data-rotulo={msg("rot.costo")} className={columna({ tipo: "cifra" })}>
-                      {pesos(j.costo)}
                     </td>
                   </tr>
                 ))}

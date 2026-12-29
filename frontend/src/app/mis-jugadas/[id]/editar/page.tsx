@@ -15,6 +15,7 @@ import { rutaActual } from "@/lib/sesion";
 import { modificarJugada } from "../../acciones";
 import {
   JugadaNoDisponible,
+  modalidadesDelSorteo,
   obtenerJugadaParaEditar,
   SESION_VENCIDA,
   sorteosDisponibles,
@@ -43,7 +44,7 @@ export default async function EditarJugada({ params }: { params: Promise<{ id: s
         <FormularioJugada
           accion={modificarJugada.bind(null, Number(id) || 0)}
           sorteos={await sorteosDisponibles()}
-          inicial={{ sorteo: "", numeros: [], costo: "" }}
+          inicial={{ sorteo: "", modalidades: [], numeros: [] }}
           clave={nuevaClaveIdempotencia()}
           csrf={await tokenCsrf()}
           siguiente={await rutaActual()}
@@ -55,12 +56,11 @@ export default async function EditarJugada({ params }: { params: Promise<{ id: s
   }
   if (!j.modificable) redirect(`/mis-jugadas/avisar/?clave=jugada.fija&id=${j.id}`);
   const disponibles = await sorteosDisponibles();
-  // Como Django: el sorteo actual se ofrece aunque ya no esté entre los disponibles.
+  // Como Django: el sorteo actual se ofrece aunque su fecha ya haya pasado.
   const sorteos = disponibles.some((s) => s.numero === j.sorteo.numero)
     ? disponibles
-    : [{ numero: j.sorteo.numero, fecha: j.sorteo.fecha, modalidades: [] }, ...disponibles];
+    : [{ ...j.sorteo, modalidades: await modalidadesDelSorteo(j.sorteo.numero) }, ...disponibles];
   const reanudado = await formularioReanudado();
-  const costo = j.costo.replace(".", ",");
   return (
     <>
       <PageHeader
@@ -76,8 +76,8 @@ export default async function EditarJugada({ params }: { params: Promise<{ id: s
         sorteos={sorteos}
         inicial={{
           sorteo: reanudado?.sorteo?.[0] ?? String(j.sorteo.numero),
+          modalidades: reanudado?.modalidades ?? j.comparacion.map((c) => c.modalidad.slug),
           numeros: reanudado?.numeros ?? j.numeros.map(String),
-          costo: reanudado?.costo?.[0] ?? costo,
         }}
         clave={nuevaClaveIdempotencia()}
         csrf={await tokenCsrf()}

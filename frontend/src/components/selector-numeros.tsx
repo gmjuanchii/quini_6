@@ -3,34 +3,19 @@
 /**
  * Selector de los seis números de una jugada ([001] R-10, AC-4.2 a AC-4.6; [003] FR-041, T190): el
  * mismo comportamiento que `static/js/selector-numeros.js`. Sin scripts son las casillas comunes del
- * formulario (el servidor valida todo). Con scripts: contador "Faltan N números", no deja marcar más
- * de seis, y el campo "Número" + "Agregar" marca un número escrito (00 a 45, sin repetir). Textos del
- * catálogo (`jugada.faltan`, `jugada.exactamente_seis`, `jugada.fuera_de_rango`, `jugada.repetido`).
+ * formulario (el servidor valida todo). Con scripts: contador "Faltan N números" y no deja marcar más
+ * de seis. Textos del catálogo (`jugada.faltan`, `jugada.exactamente_seis`).
  */
-import { useState, type KeyboardEvent } from "react";
+import { useState } from "react";
 
 import { useHidratado } from "@/lib/hidratado";
 import { Icono } from "@/components/icono";
-import { boton } from "@/components/ui/variantes";
 import { dosDigitos } from "@/lib/formato";
 import { msg, msgCantidad } from "@/lib/mensajes";
 import { cn } from "@/lib/utils";
 
 export const MAXIMO = 6;
 const OPCIONES = Array.from({ length: 46 }, (_, n) => dosDigitos(n));
-
-/** Lo que pasa al agregar un número escrito: el número a marcar o el mensaje. */
-export function agregarEscrito(
-  texto: string,
-  marcados: string[],
-): { numero: string } | { mensaje: string } {
-  const t = texto.trim();
-  if (!/^\d{1,2}$/.test(t) || Number(t) > 45) return { mensaje: msg("jugada.fuera_de_rango") };
-  const numero = dosDigitos(Number(t));
-  if (marcados.includes(numero)) return { mensaje: msg("jugada.repetido", { nn: numero }) };
-  if (marcados.length >= MAXIMO) return { mensaje: msg("jugada.exactamente_seis") };
-  return { numero };
-}
 
 export function SelectorNumeros({
   iniciales = [],
@@ -41,7 +26,6 @@ export function SelectorNumeros({
 }) {
   const hidratado = useHidratado();
   const [marcados, setMarcados] = useState<string[]>(iniciales.map((n) => dosDigitos(Number(n))));
-  const [escrito, setEscrito] = useState("");
   const [mensaje, setMensaje] = useState("");
   const faltan = MAXIMO - marcados.length;
 
@@ -52,17 +36,6 @@ export function SelectorNumeros({
     }
     setMensaje("");
     setMarcados((m) => (marcar ? [...m, numero] : m.filter((x) => x !== numero)));
-  };
-
-  const agregar = () => {
-    const r = agregarEscrito(escrito, marcados);
-    if ("mensaje" in r) {
-      setMensaje(r.mensaje);
-      return;
-    }
-    setMarcados((m) => [...m, r.numero]);
-    setEscrito("");
-    setMensaje("");
   };
 
   return (
@@ -92,55 +65,20 @@ export function SelectorNumeros({
           ))}
         </div>
       )}
-      {/* [005] AC-1.11, UX-FOR-06: la grilla y "Número / Agregar" separados con el gap del
-          formulario (gap-4), como templates/jugadas/formulario.html. */}
-      <div className="flex flex-col gap-4">
-        <div className="grilla-numeros">
-          {OPCIONES.map((n) => (
-            <label key={n} htmlFor={`id_numeros_${Number(n)}`}>
-              <input
-                type="checkbox"
-                name="numeros"
-                value={n}
-                id={`id_numeros_${Number(n)}`}
-                checked={marcados.includes(n)}
-                onChange={(e) => alternar(n, e.currentTarget.checked)}
-              />
-              <span>{n}</span>
-            </label>
-          ))}
-        </div>
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="campo">
-            <label htmlFor="id_numero_escrito">{msg("jugada.escribir_numero")}</label>
+      <div className="grilla-numeros">
+        {OPCIONES.map((n) => (
+          <label key={n} htmlFor={`id_numeros_${Number(n)}`}>
             <input
-              type="text"
-              id="id_numero_escrito"
-              name="numero_escrito"
-              inputMode="numeric"
-              autoComplete="off"
-              maxLength={4}
-              value={escrito}
-              onChange={(e) => setEscrito(e.currentTarget.value)}
-              onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  agregar();
-                }
-              }}
+              type="checkbox"
+              name="numeros"
+              value={n}
+              id={`id_numeros_${Number(n)}`}
+              checked={marcados.includes(n)}
+              onChange={(e) => alternar(n, e.currentTarget.checked)}
             />
-          </div>
-          <button
-            data-variante="secundario"
-            type="button"
-            className={boton({ variante: "secundario" })}
-            id="agregar-numero"
-            hidden={!hidratado}
-            onClick={agregar}
-          >
-            {msg("rot.agregar")}
-          </button>
-        </div>
+            <span>{n}</span>
+          </label>
+        ))}
       </div>
       <p
         className="error"

@@ -156,6 +156,13 @@ test("AC-4.5: el borde de una casilla no elegida contrasta ≥ 3:1 con su fondo"
   expect((a + 0.05) / (b + 0.05)).toBeGreaterThanOrEqual(3);
 });
 
+/** Un cambio cualquiera: Registrar jugada solo tiene casillas ([001], enmienda del 22/12/2026). */
+async function cambiarAlgo(page: Page) {
+  const modalidad = page.getByRole("checkbox", { name: "TRADICIONAL", exact: true });
+  if (await modalidad.count()) await modalidad.check();
+  else await page.locator("main form input[type=text]:visible").first().fill("1");
+}
+
 test("AC-4.6: las ayudas de importe usan el separador de miles", async ({ page }) => {
   await ingresarComo(page, "admin");
   await page.goto(await enlaceDelPanel(page, "/premios/"));
@@ -171,14 +178,13 @@ for (const caso of [
     await ingresarComo(page, caso.perfil);
     const ruta = await caso.ruta(page);
     await page.goto(ruta);
-    const campo = page.locator("main form input[type=text]:visible").first();
     // Sin cambios, ninguna confirmación al salir.
     const dialogos: string[] = [];
     page.on("dialog", (d) => {
       dialogos.push(d.type());
       void d.dismiss();
     });
-    await campo.fill("1");
+    await cambiarAlgo(page);
     // Cerrar o recargar con cambios: el navegador pide confirmar (beforeunload).
     await page.close({ runBeforeUnload: true });
     await expect.poll(() => dialogos).toContain("beforeunload");
@@ -194,7 +200,7 @@ for (const caso of [
       dialogos.push({ tipo: d.type(), mensaje: d.message() });
       void d.dismiss(); // la persona elige quedarse
     });
-    await page.locator("main form input[type=text]:visible").first().fill("1");
+    await cambiarAlgo(page);
     if (atiende(ruta) === "next") {
       // El logotipo ("QUINI_6", AC-1.9) es un enlace interno visible en todos los anchos.
       await page.locator("body > header").getByRole("link", { name: "QUINI_6", exact: true }).click();

@@ -63,7 +63,7 @@ Cada fila se repite en las dos interfaces. "Medir" no exige leer código:
 | 1.8 | 360 px: atajos de período en Estadísticas; enlaces alternativos de Ingresar y Crear cuenta | Cada uno ≥ 44 px de alto | AC-1.8, SC-006 |
 | 1.9 | Control por voz (o inspeccionar el nombre accesible del logotipo) | El nombre del enlace es "QUINI_6" | AC-1.9 |
 | 1.10 | Resultados, Mis jugadas, detalle de extracción a 1280 px | Números de sorteo y fechas a la izquierda bajo su encabezado; importes, cantidades y porcentajes a la derecha con su encabezado también a la derecha | AC-1.10 |
-| 1.11 | "Registrar jugada" a 360 px | "Número" y "Agregar" separados de la grilla con el mismo espacio que el resto del formulario | AC-1.11 |
+| 1.11 | "Registrar jugada" a 360 px | Sin efecto desde el 22/12/2026: el campo "Número" y "Agregar" se retiraron ([001] AC-4.4) | AC-1.11 |
 
 ### HU-02 — Patrones y componentes
 

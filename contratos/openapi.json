@@ -3030,10 +3030,13 @@
             "title": "Confirmar Duplicado",
             "type": "boolean"
           },
-          "costo": {
-            "default": "",
-            "title": "Costo",
-            "type": "string"
+          "modalidades": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Modalidades",
+            "type": "array"
           },
           "numeros": {
             "default": [],
@@ -3163,10 +3166,6 @@
             "title": "Comparacion",
             "type": "array"
           },
-          "costo": {
-            "title": "Costo",
-            "type": "string"
-          },
           "creada_en": {
             "title": "Creada En",
             "type": "string"
@@ -3218,7 +3217,6 @@
           "id",
           "sorteo",
           "numeros",
-          "costo",
           "modalidades",
           "estado",
           "modificable",
@@ -3232,10 +3230,6 @@
       },
       "JugadaResumen": {
         "properties": {
-          "costo": {
-            "title": "Costo",
-            "type": "string"
-          },
           "estado": {
             "$ref": "#/components/schemas/EstadoJugada"
           },
@@ -3269,7 +3263,6 @@
           "id",
           "sorteo",
           "numeros",
-          "costo",
           "modalidades",
           "estado",
           "modificable"

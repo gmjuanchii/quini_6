@@ -65,9 +65,8 @@ Variables: `{N}` número de sorteo, `{fecha}` `dd/mm/aaaa`, `{fecha_hora}` `dd/m
 | `jugada.intro` | Registrá una jugada que hiciste fuera de la aplicación. QUINI_6 no vende apuestas ni realiza pagos. | Registro de una jugada hecha fuera de la aplicación. QUINI_6 no vende apuestas ni realiza pagos. † |
 | `jugada.campo_sorteo` (etiqueta) | Concurso | Sorteo † |
 | `jugada.opcion_sorteo` (opción vacía) | Elegí un concurso | Elegir un sorteo † |
-| `jugada.ayuda_modalidades` | Elegí un concurso para ver en qué modalidades participará tu jugada. | Al elegir el sorteo se muestran las modalidades en las que participa la jugada. † |
+| `jugada.ayuda_modalidades` | Elegí un concurso para ver en qué modalidades participará tu jugada. | Una o varias. POZO EXTRA requiere TRADICIONAL, LA SEGUNDA y REVANCHA. † (22/12/2026, [001] RN-05 enmendada) |
 | `jugada.elegir_numeros` | Elegí seis números (00 a 45) | Seis números (00 a 45) † |
-| `jugada.escribir_numero` | Escribí un número | Número † |
 | `comp.tu_jugada` | Tu jugada (los números acertados están resaltados): | Números de la jugada (los acertados están resaltados): † |
 | `comp.numeros_resaltados` | Conjunto de números del Premio Extra: {n} números distintos. Tus números están resaltados. | Conjunto de números del POZO EXTRA: {n} números distintos. Los números de la jugada están resaltados. † |
 | `comp.aciertos_superan` | Los aciertos de tu jugada superan la categoría ganadora publicada. Verificá los números y el concurso de tu jugada. | Los aciertos de la jugada superan la categoría ganadora publicada. Es necesario verificar los números y el sorteo de la jugada. † |
@@ -347,9 +346,11 @@ Textos que las plantillas de Django de [002] tenían escritos directamente. Se c
 | `rot.editar_jugada` | Editar jugada | `templates/jugadas/` ([001]) |
 | `rot.guardar_igual` | Guardar igual | `templates/jugadas/` ([001]) |
 | `rot.cancelar` | Cancelar | `templates/jugadas/` ([001]) |
-| `rot.participara_en` | Participará en: {modalidades} | `templates/jugadas/` ([001]) |
 | `rot.seis_elegidos` | Seis números elegidos | `templates/jugadas/` ([001]) |
-| `rot.agregar` | Agregar | `templates/jugadas/` ([001]) |
+| `jugada.campo_modalidades` | Modalidades | [001] RN-05 enmendada (22/12/2026) |
+| `jugada.falta_modalidad` | Falta elegir al menos una modalidad | [001] RN-05 enmendada (22/12/2026) |
+| `jugada.modalidad_no_aplicable` | El sorteo elegido no tiene {modalidad} | [001] RN-05 enmendada (22/12/2026) |
+| `jugada.concurso_pasado` | Ya no se pueden registrar jugadas para este sorteo porque su fecha ya pasó | [001] RN-07 enmendada (22/12/2026) |
 | `rot.costo_jugada` | Costo de la jugada (en pesos) | `templates/jugadas/` ([001]) |
 | `rot.costo_ayuda` | Por ejemplo, 1500,50 | `templates/jugadas/` ([001]) |
 | `rot.guardar_cambios` | Guardar cambios | `templates/jugadas/` ([001]) |

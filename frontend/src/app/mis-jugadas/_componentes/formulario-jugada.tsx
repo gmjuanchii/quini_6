@@ -7,7 +7,7 @@
  * jugada repite otra del mismo sorteo, Django responde 409 y se ofrece "Guardar igual".
  */
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { Fragment, useActionState, useState } from "react";
 
 import type { components } from "@/api/esquema";
 import { AccionesFormulario } from "@/components/acciones-formulario";
@@ -23,6 +23,8 @@ import { ESTADO_INICIAL, type EstadoFormulario } from "@/lib/acciones-estado";
 import { fecha } from "@/lib/formato";
 import { msg } from "@/lib/mensajes";
 
+import { modalidadesDe, SelectorModalidades } from "./selector-modalidades";
+
 type SorteoDisponible = components["schemas"]["SorteoDisponible"];
 
 export function FormularioJugada({
@@ -37,7 +39,7 @@ export function FormularioJugada({
 }: {
   accion: (anterior: EstadoFormulario, datos: FormData) => Promise<EstadoFormulario>;
   sorteos: SorteoDisponible[];
-  inicial: { sorteo: string; numeros: string[]; costo: string };
+  inicial: { sorteo: string; modalidades: string[]; numeros: string[] };
   clave: string;
   csrf: string;
   siguiente: string;
@@ -49,13 +51,12 @@ export function FormularioJugada({
   const valores = estado.valores
     ? {
         sorteo: estado.valores.sorteo ?? "",
+        modalidades: (estado.valores.modalidades ?? "").split(",").filter(Boolean),
         numeros: (estado.valores.numeros ?? "").split(",").filter(Boolean),
-        costo: estado.valores.costo ?? "",
       }
     : inicial;
   const [sorteo, setSorteo] = useState(valores.sorteo);
   const duplicado = estado.general === msg("jugada.duplicada");
-  const modalidades = sorteos.find((s) => String(s.numero) === sorteo)?.modalidades ?? [];
   const textoEnviar = edicion ? msg("rot.guardar_cambios") : msg("rot.registrar_jugada_boton");
   const trabajando = edicion ? msg("form.trabajando_guardar") : msg("form.trabajando_registrar");
 
@@ -112,56 +113,40 @@ export function FormularioJugada({
             )
           )}
 
-          <Field
-            id="id_sorteo"
-            etiqueta={msg("jugada.campo_sorteo")}
-            error={estado.errores.sorteo}
-            className="campo"
-          >
-            <select
-              name="sorteo"
-              defaultValue={valores.sorteo}
-              onChange={(e) => setSorteo(e.currentTarget.value)}
+          {/* React reinicia el formulario al terminar la acción: con otros valores enviados, los campos
+              se montan de nuevo con ellos (AC-4.19: lo elegido se conserva). */}
+          <Fragment key={JSON.stringify(valores)}>
+            <Field
+              id="id_sorteo"
+              etiqueta={msg("jugada.campo_sorteo")}
+              error={estado.errores.sorteo}
+              className="campo"
             >
-              <option value="">{msg("jugada.opcion_sorteo")}</option>
-              {sorteos.map((s) => (
-                <option key={s.numero} value={s.numero}>
-                  {msg("rot.opcion_sorteo", { numero: s.numero, fecha: fecha(s.fecha) })}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <p
-            className="-mt-2 mb-0 text-sm text-muted-foreground"
-            id="vista-modalidades"
-            aria-live="polite"
-          >
-            {modalidades.length > 0
-              ? msg("rot.participara_en", {
-                  modalidades: modalidades.map((m) => m.nombre).join(", "),
-                })
-              : msg("jugada.ayuda_modalidades")}
-          </p>
+              <select
+                name="sorteo"
+                defaultValue={valores.sorteo}
+                onChange={(e) => setSorteo(e.currentTarget.value)}
+              >
+                <option value="">{msg("jugada.opcion_sorteo")}</option>
+                {sorteos.map((s) => (
+                  <option key={s.numero} value={s.numero}>
+                    {msg("rot.opcion_sorteo", { numero: s.numero, fecha: fecha(s.fecha) })}
+                  </option>
+                ))}
+              </select>
+            </Field>
 
-          <SelectorNumeros
-            iniciales={valores.numeros}
-            errores={estado.errores.numeros ? [estado.errores.numeros] : []}
-          />
-
-          <Field
-            id="id_costo"
-            etiqueta={msg("rot.costo_jugada")}
-            ayuda={msg("rot.costo_ayuda")}
-            error={estado.errores.costo}
-          >
-            <input
-              type="text"
-              name="costo"
-              inputMode="decimal"
-              autoComplete="off"
-              defaultValue={valores.costo}
+            <SelectorModalidades
+              opciones={modalidadesDe(sorteos, sorteo)}
+              iniciales={valores.modalidades}
+              error={estado.errores.modalidades}
             />
-          </Field>
+
+            <SelectorNumeros
+              iniciales={valores.numeros}
+              errores={estado.errores.numeros ? [estado.errores.numeros] : []}
+            />
+          </Fragment>
 
           {/* [005] RN-01, RN-02, T079: pie común ("Cancelar" secundario a la izquierda). */}
           <AccionesFormulario cancelar={cancelar}>

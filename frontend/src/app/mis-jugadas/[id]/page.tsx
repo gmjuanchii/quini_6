@@ -12,7 +12,7 @@ import { PageHeader } from "@/components/page-header";
 import { SeccionDetalle } from "@/components/seccion-detalle";
 import { Insignia, insigniaDeClase } from "@/components/status-badge";
 import { boton } from "@/components/ui/variantes";
-import { dosDigitos, fecha, pesos } from "@/lib/formato";
+import { dosDigitos, fecha } from "@/lib/formato";
 import { msg } from "@/lib/mensajes";
 import { cn } from "@/lib/utils";
 
@@ -79,7 +79,6 @@ export default async function DetalleJugada({ params }: Props) {
               ),
             },
             { rotulo: msg("rot.fecha_del_sorteo"), valor: fecha(j.sorteo.fecha) },
-            { rotulo: msg("rot.costo"), valor: pesos(j.costo) },
             { rotulo: msg("rot.participa_en_rotulo"), valor: j.modalidades.join(", ") },
           ]}
         />

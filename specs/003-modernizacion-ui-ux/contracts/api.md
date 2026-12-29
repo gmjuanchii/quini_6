@@ -214,7 +214,7 @@ Parámetros: `modalidad`, `desde`, `hasta` (`dd/mm/aaaa` o `AAAA-MM-DD`), `numer
 
 **Pantalla 3 — Mis jugadas** (`jugadas/views.py`, `dominio/comparacion.py`)
 
-`JugadaResumen`: `id`, `sorteo` (`{numero, fecha}`), `numeros` (6 enteros ordenados), `costo` (decimal), `modalidades` (`[nombre]`), `estado` (`{texto, clase}` de `resumir_jugada`: "Con premio", "Sin premio", …), `modificable` (RN-08).
+`JugadaResumen`: `id`, `sorteo` (`{numero, fecha}`), `numeros` (6 enteros ordenados), `modalidades` (`[nombre]`, las elegidas; [001] RN-05), `estado` (`{texto, clase}` de `resumir_jugada`: "Con premio", "Sin premio", …), `modificable` (RN-08).
 
 `Jugada` = `JugadaResumen` + `creada_en`, `modificada_en` (nulo), `comparacion: [ComparacionModalidad]`, `resumen` (`{texto, clase}`).
 
@@ -222,7 +222,7 @@ Parámetros: `modalidad`, `desde`, `hasta` (`dd/mm/aaaa` o `AAAA-MM-DD`), `numer
 
 `SorteoDisponible`: `numero`, `fecha`, `modalidades: [{slug, nombre}]` (`servicios.concursos_disponibles`).
 
-`GuardarJugada` (cuerpo de `POST /jugadas/` y `PUT /jugadas/{id}/`): `sorteo` (número), `numeros` (`[texto]`, como las casillas del formulario), `costo` (texto `1234,56` o `1234.56`, como el formulario), `confirmar_duplicado` (booleano). Errores `422` por campo con los textos de `JugadaForm` (`concurso` → `sorteo`, `numeros`, `costo`); `409` `jugada.duplicada` con `confirmar: true`; `409` `jugada.fija`; jugada ajena o inexistente → `404` con el mismo texto que la vista HTML ("La jugada no existe o no está disponible").
+`GuardarJugada` (cuerpo de `POST /jugadas/` y `PUT /jugadas/{id}/`): `sorteo` (número), `modalidades` (`[slug]`, una o varias del sorteo), `numeros` (`[texto]`, como las casillas del formulario), `confirmar_duplicado` (booleano). Errores `422` por campo con los textos de `JugadaForm` (`concurso` → `sorteo`, `modalidades`, `numeros`); `409` `jugada.duplicada` con `confirmar: true`; `409` `jugada.fija`; jugada ajena o inexistente → `404` con el mismo texto que la vista HTML ("La jugada no existe o no está disponible"). Enmienda del 22/12/2026 ([001] RN-05, RN-07, RN-09): se agrega `modalidades`, se quita `costo` y `sorteos-disponibles` solo trae sorteos de hoy o posteriores.
 
 **Pantalla 4 — Resultados** (`resultados/views_publicas.py`, `consultas.vista_publica_concurso`)
 

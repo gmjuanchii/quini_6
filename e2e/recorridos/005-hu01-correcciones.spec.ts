@@ -170,15 +170,3 @@ test("AC-1.10: cada encabezado de columna con la alineación de sus cifras", asy
   await page.locator('main a[href^="/administracion/extracciones/"][href$="/"]').first().click();
   await alineacionesIguales();
 });
-
-test("AC-1.11: en Registrar jugada, Número y Agregar separados de la grilla con el espacio del formulario", async ({ page }, info) => {
-  test.skip(info.project.name !== "movil", "A 360 px");
-  await ingresarComo(page, "usuaria", "/mis-jugadas/nueva/");
-  const medidas = await page.evaluate(() => {
-    const grilla = document.querySelector(".grilla-numeros")!.getBoundingClientRect();
-    const campo = document.querySelector('label[for="id_numero_escrito"]')!.closest(".campo")!.getBoundingClientRect();
-    const formulario = document.querySelector("#form-jugada")!;
-    return { distancia: campo.top - grilla.bottom, gap: parseFloat(getComputedStyle(formulario).rowGap) };
-  });
-  expect(Math.round(medidas.distancia)).toBe(Math.round(medidas.gap));
-});

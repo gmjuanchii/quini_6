@@ -34,7 +34,7 @@ router = Router(tags=["Mis jugadas"])
 
 _CLAVE_DE_TEXTO = {texto: clave for clave, texto in MENSAJES.items()}
 #: Nombre del campo en la API ← nombre en ``JugadaForm``.
-_CAMPOS = {"concurso": "sorteo", "numeros": "numeros", "costo": "costo", "__all__": ""}
+_CAMPOS = {"concurso": "sorteo", "modalidades": "modalidades", "numeros": "numeros", "__all__": ""}
 
 
 class SorteoBreve(Schema):
@@ -51,7 +51,6 @@ class JugadaResumen(Schema):
     id: int
     sorteo: SorteoBreve
     numeros: list[int]
-    costo: str
     modalidades: list[str]
     estado: EstadoJugada
     modificable: bool
@@ -100,8 +99,8 @@ class SorteoDisponible(Schema):
 
 class GuardarJugada(Schema):
     sorteo: str = ""
+    modalidades: list[str] = []
     numeros: list[str] = []
-    costo: str = ""
     confirmar_duplicado: bool = False
 
 
@@ -124,7 +123,7 @@ def _comparacion(jugada: Jugada, cache: dict | None = None):
         datos = consultas.datos_concurso(jugada.concurso)
         if cache is not None:
             cache[jugada.concurso_id] = datos
-    return comparar_jugada(jugada.numeros, datos)
+    return comparar_jugada(jugada.numeros, datos, jugada.modalidades_elegidas)
 
 
 def resumen_dto(jugada: Jugada, cache: dict | None = None) -> dict:
@@ -132,8 +131,7 @@ def resumen_dto(jugada: Jugada, cache: dict | None = None) -> dict:
         "id": jugada.pk,
         "sorteo": {"numero": jugada.concurso.numero, "fecha": jugada.concurso.fecha_sorteo},
         "numeros": jugada.numeros_ordenados,
-        "costo": f"{jugada.costo:.2f}",
-        "modalidades": _modalidades(jugada.concurso),
+        "modalidades": _modalidades(jugada),
         "estado": _resumen(_comparacion(jugada, cache)),
         "modificable": servicios.es_modificable(jugada),
     }
@@ -173,7 +171,9 @@ def _comparacion_dto(r, actualizado) -> dict:
 def jugada_dto(jugada: Jugada) -> dict:
     resultados = _comparacion(jugada)
     actualizaciones = cambio_por_correccion(
-        jugada.numeros, consultas.historial_versiones(jugada.concurso)
+        jugada.numeros,
+        consultas.historial_versiones(jugada.concurso),
+        jugada.modalidades_elegidas,
     )
     return {
         **resumen_dto(jugada),
@@ -199,7 +199,7 @@ def _form(datos: GuardarJugada, concurso_actual=None) -> JugadaForm:
     entrada = QueryDict(mutable=True)
     entrada["concurso"] = datos.sorteo
     entrada.setlist("numeros", list(datos.numeros))
-    entrada["costo"] = datos.costo
+    entrada.setlist("modalidades", list(datos.modalidades))
     entrada["confirmar_duplicado"] = "1" if datos.confirmar_duplicado else ""
     return JugadaForm(entrada, concurso_actual=concurso_actual)
 
@@ -219,7 +219,7 @@ def _invalido(form: JugadaForm) -> ProblemaAPI:
 
 def _guardar(request, form: JugadaForm, jugada: Jugada | None = None):
     datos = form.cleaned_data
-    argumentos = (datos["concurso"], datos["numeros_validos"], datos["costo"])
+    argumentos = (datos["concurso"], datos["numeros_validos"], datos["modalidades"])
     if jugada is None:
         resultado = servicios.registrar_jugada(
             request.user, *argumentos, datos["confirmar_duplicado"]
